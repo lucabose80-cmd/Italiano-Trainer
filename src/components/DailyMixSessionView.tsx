@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, RotateCcw } from 'lucide-react';
 import { CefrLevel, SessionExercise, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
-import { speakItalian } from '../utils/tts';
+import { speakItalian, stopSpeaking, unlockWebTts } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 
 interface DailyMixSessionViewProps {
@@ -18,6 +18,44 @@ interface DailyMixSessionViewProps {
 }
 
 const ACCENTS = ['à', 'è', 'é', 'ì', 'ò', 'ù', "'"];
+
+function getCardAppearSpeakText(ex: SessionExercise | undefined): string | null {
+  if (!ex) return null;
+  switch (ex.kind) {
+    case 'learn_vocab':
+      return ex.speakText ?? ex.promptIt ?? null;
+    case 'learn_grammar':
+      return ex.exampleIt ?? ex.speakText ?? null;
+    case 'vocab_it_de':
+      return ex.speakText ?? ex.promptIt ?? null;
+    case 'dialogue_reply':
+      return ex.speakText ?? ex.promptIt ?? null;
+    default:
+      // Do not spoil the answer on vocab_de_it, vocab_type, phrase_builder, grammar_drill, reading_comprehension
+      return null;
+  }
+}
+
+function getAnswerFeedbackSpeakText(ex: SessionExercise | undefined): string | null {
+  if (!ex) return null;
+  switch (ex.kind) {
+    case 'vocab_it_de':
+      return ex.promptIt ?? ex.speakText ?? null;
+    case 'vocab_de_it':
+    case 'vocab_type':
+    case 'phrase_builder':
+    case 'dialogue_reply':
+      return ex.answer;
+    case 'grammar_drill':
+      if (ex.speakText) return ex.speakText;
+      if (ex.promptIt) return ex.promptIt.replace(/_{2,}/g, ex.answer);
+      return ex.answer;
+    case 'reading_comprehension':
+      return null;
+    default:
+      return null;
+  }
+}
 
 export function DailyMixSessionView({
   title,
@@ -39,6 +77,7 @@ export function DailyMixSessionView({
   const [sessionCorrect, setSessionCorrect] = useState(0);
   const [quizCount, setQuizCount] = useState(0);
   const [checkReported, setCheckReported] = useState(false);
+  const lastAutoSpokenIdRef = useRef<string | null>(null);
 
   const activeExercises = useMemo(
     () =>
@@ -56,8 +95,20 @@ export function DailyMixSessionView({
   const isTeachCard = ex?.kind === 'learn_vocab' || ex?.kind === 'learn_grammar';
 
   useEffect(() => {
-    if ((autoSpeak || isTeachCard) && ex?.speakText && !done) {
-      speakItalian(ex.speakText, ttsSpeed);
+    unlockWebTts();
+    return () => {
+      stopSpeaking();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (done || !ex) return;
+    if (!(autoSpeak || isTeachCard)) return;
+    if (lastAutoSpokenIdRef.current === ex.id) return;
+    const text = getCardAppearSpeakText(ex);
+    if (text) {
+      lastAutoSpokenIdRef.current = ex.id;
+      speakItalian(text, ttsSpeed);
     }
   }, [autoSpeak, isTeachCard, done, ex, ttsSpeed]);
 
@@ -80,14 +131,39 @@ export function DailyMixSessionView({
     setQuizCount((q) => q + 1);
     if (evalRes.correct) setSessionCorrect((c) => c + 1);
     onRecordAnswer(ex.srsKey, evalRes.correct);
+
+    if (autoSpeak) {
+      const feedbackText = getAnswerFeedbackSpeakText(ex);
+      if (feedbackText) {
+        speakItalian(feedbackText, ttsSpeed);
+      }
+    }
+  };
+
+  const handleExit = () => {
+    stopSpeaking();
+    onExit();
   };
 
   const next = () => {
+    const upcoming = activeExercises[index + 1];
     setIndex((i) => i + 1);
     setSelectedChoice(null);
     setBuiltChunks([]);
     setTyped('');
     setChecked(null);
+
+    if (upcoming) {
+      const upcomingIsTeach =
+        upcoming.kind === 'learn_vocab' || upcoming.kind === 'learn_grammar';
+      if (autoSpeak || upcomingIsTeach) {
+        const text = getCardAppearSpeakText(upcoming);
+        if (text) {
+          lastAutoSpokenIdRef.current = upcoming.id;
+          speakItalian(text, ttsSpeed);
+        }
+      }
+    }
   };
 
   if (done) {
@@ -119,7 +195,7 @@ export function DailyMixSessionView({
             : ' · Lernstand wurde gespeichert.'}
         </p>
         <div className="row-wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
-          <button type="button" className="btn-primary" onClick={onExit}>
+          <button type="button" className="btn-primary" onClick={handleExit}>
             Zur Übersicht
           </button>
         </div>
@@ -133,7 +209,7 @@ export function DailyMixSessionView({
     return (
       <div className="stack">
         <div className="space-between">
-          <button type="button" className="btn-ghost" onClick={onExit}>
+          <button type="button" className="btn-ghost" onClick={handleExit}>
             <ArrowLeft size={16} />
             <span>{title}</span>
           </button>
@@ -214,7 +290,7 @@ export function DailyMixSessionView({
     return (
       <div className="stack">
         <div className="space-between">
-          <button type="button" className="btn-ghost" onClick={onExit}>
+          <button type="button" className="btn-ghost" onClick={handleExit}>
             <ArrowLeft size={16} />
             <span>{title}</span>
           </button>
@@ -267,11 +343,14 @@ export function DailyMixSessionView({
 
   const useBuilder = Boolean(ex.chunks && ex.chunks.length > 0);
   const useChoices = !useBuilder && Boolean(ex.choices && ex.choices.length > 0);
+  const topSpeakText =
+    getCardAppearSpeakText(ex) ?? (ex.kind === 'reading_comprehension' ? ex.speakText ?? null : null);
+  const feedbackSpeakText = getAnswerFeedbackSpeakText(ex);
 
   return (
     <div className="stack">
       <div className="space-between">
-        <button type="button" className="btn-ghost" onClick={onExit}>
+        <button type="button" className="btn-ghost" onClick={handleExit}>
           <ArrowLeft size={16} />
           <span>{title}</span>
         </button>
@@ -315,10 +394,10 @@ export function DailyMixSessionView({
           </div>
         )}
 
-        {ex.speakText && (
+        {topSpeakText && (
           <div className="row-wrap">
-            <SpeakButton text={ex.speakText} speed="normal" label="Anhören" />
-            <SpeakButton text={ex.speakText} speed="slow" label="Langsam" />
+            <SpeakButton text={topSpeakText} speed="normal" label="Anhören" />
+            <SpeakButton text={topSpeakText} speed="slow" label="Langsam" />
           </div>
         )}
 
@@ -385,7 +464,10 @@ export function DailyMixSessionView({
                     className="chip"
                     disabled={disabled}
                     style={disabled ? { opacity: 0.4 } : undefined}
-                    onClick={() => setBuiltChunks((prev) => [...prev, c])}
+                    onClick={() => {
+                      if (autoSpeak) speakItalian(c, ttsSpeed);
+                      setBuiltChunks((prev) => [...prev, c]);
+                    }}
                   >
                     {c}
                   </button>
@@ -455,14 +537,17 @@ export function DailyMixSessionView({
             {checked.accentWarning && <span>{checked.accentWarning}</span>}
             <span className="muted">{ex.explanationDe}</span>
             {ex.tip && <span style={{ fontSize: '0.84rem' }}>Tipp: {ex.tip}</span>}
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ marginTop: 8, alignSelf: 'flex-start' }}
-              onClick={next}
-            >
-              {index + 1 >= activeExercises.length ? 'Ergebnis ansehen' : 'Weiter'}
-            </button>
+            <div className="row-wrap" style={{ marginTop: 8 }}>
+              {feedbackSpeakText && (
+                <>
+                  <SpeakButton text={feedbackSpeakText} speed="normal" label="Anhören" />
+                  <SpeakButton text={feedbackSpeakText} speed="slow" label="Langsam" />
+                </>
+              )}
+              <button type="button" className="btn-primary" onClick={next}>
+                {index + 1 >= activeExercises.length ? 'Ergebnis ansehen' : 'Weiter'}
+              </button>
+            </div>
           </div>
         )}
       </article>

@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DIALOGUE_BANK } from '../data/dialogueBank';
-import { CoreCefrLevel, LevelFocus } from '../types/italian';
+import { CoreCefrLevel, LevelFocus, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { speakItalian, stopSpeaking } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 
 interface SmalltalkTrainerViewProps {
   defaultLevelFocus?: LevelFocus;
+  autoSpeak?: boolean;
+  ttsSpeed?: TtsSpeed;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
 }
 
@@ -14,6 +17,8 @@ type ReplyMode = 'choice' | 'builder' | 'type';
 
 export function SmalltalkTrainerView({
   defaultLevelFocus = 'ALL',
+  autoSpeak = true,
+  ttsSpeed = 'normal',
   onRecordAnswer,
 }: SmalltalkTrainerViewProps) {
   const [levelFilter, setLevelFilter] = useState<'ALL' | CoreCefrLevel>(
@@ -35,11 +40,23 @@ export function SmalltalkTrainerView({
   const scenario = pool[idx % pool.length];
   const choices = [scenario.bestReplyIt, ...scenario.distractors].sort((a, b) => a.localeCompare(b));
 
+  useEffect(() => {
+    if (autoSpeak && scenario?.speakerLineIt) {
+      speakItalian(scenario.speakerLineIt, ttsSpeed);
+    }
+    return () => {
+      stopSpeaking();
+    };
+  }, [autoSpeak, scenario?.id, scenario?.speakerLineIt, ttsSpeed]);
+
   const submit = (answer: string) => {
     if (checked) return;
     const res = evaluateItalianAnswer(answer, scenario.acceptedReplies);
     setChecked({ ok: res.correct, hint: res.accentWarning });
     onRecordAnswer(`dlg:${scenario.id}`, res.correct);
+    if (autoSpeak) {
+      speakItalian(scenario.bestReplyIt, ttsSpeed);
+    }
   };
 
   const next = () => {
@@ -186,7 +203,10 @@ export function SmalltalkTrainerView({
                   className="chip"
                   disabled={Boolean(checked) || built.includes(chunk)}
                   style={built.includes(chunk) ? { opacity: 0.4 } : undefined}
-                  onClick={() => setBuilt((b) => [...b, chunk])}
+                  onClick={() => {
+                    if (autoSpeak) speakItalian(chunk, ttsSpeed);
+                    setBuilt((b) => [...b, chunk]);
+                  }}
                 >
                   {chunk}
                 </button>

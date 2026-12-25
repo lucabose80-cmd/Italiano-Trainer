@@ -388,17 +388,22 @@ export function App() {
             defaultTtsSpeed={state.settings.ttsSpeed}
             showTranscriptDefault={state.settings.showTranscriptInAudio}
             initialDifficulty={state.settings.targetLevel === 'ALL' ? 'A1' : state.settings.targetLevel}
+            autoSpeak={state.settings.autoSpeak}
             onRecordAnswer={handleRecordAnswer}
           />
         ) : tab === 'smalltalk' ? (
           <PracticeHubView
             defaultLevelFocus={state.settings.targetLevel}
+            autoSpeak={state.settings.autoSpeak}
+            ttsSpeed={state.settings.ttsSpeed}
             onRecordAnswer={handleRecordAnswer}
           />
         ) : tab === 'grammar' ? (
           <GrammarView
             defaultLevelFocus={state.settings.targetLevel}
             isBeginner={Object.keys(state.srs).length < 20}
+            autoSpeak={state.settings.autoSpeak}
+            ttsSpeed={state.settings.ttsSpeed}
             onRecordAnswer={handleRecordAnswer}
           />
         ) : (

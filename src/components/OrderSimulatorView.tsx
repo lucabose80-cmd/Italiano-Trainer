@@ -3,7 +3,7 @@ import { Coffee, Eye, EyeOff, RefreshCw, Trash2 } from 'lucide-react';
 import { ORDER_MODIFIERS } from '../data/defaultCafeMenu';
 import { CafeMenuItem, CoreCefrLevel, OrderExercise, OrderPlace, TtsSpeed } from '../types/italian';
 import { formatEur, generateOrderExercise, getPlaceLabel } from '../utils/orderGenerator';
-import { speakItalian } from '../utils/tts';
+import { speakItalian, stopSpeaking } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 
 interface OrderSimulatorViewProps {
@@ -11,6 +11,7 @@ interface OrderSimulatorViewProps {
   defaultTtsSpeed: TtsSpeed;
   showTranscriptDefault: boolean;
   initialDifficulty?: CoreCefrLevel;
+  autoSpeak?: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
 }
 
@@ -19,6 +20,7 @@ export function OrderSimulatorView({
   defaultTtsSpeed,
   showTranscriptDefault,
   initialDifficulty = 'A1',
+  autoSpeak = true,
   onRecordAnswer,
 }: OrderSimulatorViewProps) {
   const [difficulty, setDifficulty] = useState<CoreCefrLevel>(initialDifficulty);
@@ -36,6 +38,16 @@ export function OrderSimulatorView({
   useEffect(() => {
     setShowText(showTranscriptDefault || difficulty === 'A1');
   }, [showTranscriptDefault, difficulty]);
+
+  useEffect(() => {
+    if (autoSpeak && order?.spokenScriptIt) {
+      speakItalian(order.spokenScriptIt, defaultTtsSpeed);
+    }
+    return () => {
+      stopSpeaking();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const activeItems = menu.filter((m) => m.active);
   const pool = activeItems.length > 0 ? activeItems : menu;

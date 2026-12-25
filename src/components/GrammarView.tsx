@@ -2,13 +2,16 @@ import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, RefreshCw, Search } from 'lucide-react';
 import { GRAMMAR_BANK } from '../data/grammarBank';
 import { VERB_BANK } from '../data/verbBank';
-import { CefrLevel, LevelFocus, VerbPronoun, VerbTense } from '../types/italian';
+import { CefrLevel, LevelFocus, TtsSpeed, VerbPronoun, VerbTense } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { speakItalian } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 
 interface GrammarViewProps {
   defaultLevelFocus?: LevelFocus;
   isBeginner?: boolean;
+  autoSpeak?: boolean;
+  ttsSpeed?: TtsSpeed;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
 }
 
@@ -38,6 +41,8 @@ const TENSE_LABELS: Record<VerbTense, string> = {
 export function GrammarView({
   defaultLevelFocus = 'ALL',
   isBeginner = false,
+  autoSpeak = true,
+  ttsSpeed = 'normal',
   onRecordAnswer,
 }: GrammarViewProps) {
   const [tab, setTab] = useState<'rules' | 'verbs'>('rules');
@@ -106,13 +111,21 @@ export function GrammarView({
     const res = evaluateItalianAnswer(verbTyped, [expected.form]);
     setVerbChecked({ ok: res.correct, hint: res.accentWarning });
     onRecordAnswer(`verb:${currentVerb.id}:${tense}`, res.correct);
+    if (autoSpeak) {
+      speakItalian(expected.form, ttsSpeed);
+    }
   };
 
   const nextVerb = () => {
-    setVerbIdx((i) => i + 1);
+    const nextIdx = verbIdx + 1;
+    const nextItem = verbPool[nextIdx % verbPool.length];
+    setVerbIdx(nextIdx);
     setPronounIdx((p) => (p + 1 + Math.floor(Math.random() * 4)) % PRONOUNS.length);
     setVerbTyped('');
     setVerbChecked(null);
+    if (autoSpeak && nextItem) {
+      speakItalian(nextItem.infinitive, ttsSpeed);
+    }
   };
 
   return (
@@ -275,6 +288,12 @@ export function GrammarView({
                                       const ok = c.toLowerCase() === drill.answer.toLowerCase();
                                       setDrillResults((prev) => ({ ...prev, [drill.id]: ok }));
                                       onRecordAnswer(`grammar:${drill.id}`, ok);
+                                      if (autoSpeak) {
+                                        const text = drill.sentenceIt
+                                          ? drill.sentenceIt.replace(/___+/g, drill.answer)
+                                          : drill.answer;
+                                        speakItalian(text, ttsSpeed);
+                                      }
                                     }}
                                   >
                                     {c}
@@ -338,9 +357,12 @@ export function GrammarView({
           </select>
 
           <div>
-            <h2 style={{ fontSize: '1.35rem' }}>
-              {currentVerb.infinitive} <span className="muted">({currentVerb.meaningDe})</span>
-            </h2>
+            <div className="row-wrap" style={{ alignItems: 'center', gap: 8 }}>
+              <h2 style={{ fontSize: '1.35rem', margin: 0 }}>
+                {currentVerb.infinitive} <span className="muted">({currentVerb.meaningDe})</span>
+              </h2>
+              <SpeakButton text={currentVerb.infinitive} compact />
+            </div>
             <p className="muted" style={{ margin: '4px 0 0' }}>
               Konjugiere für: <strong style={{ color: 'var(--ink)' }}>{expected.label}</strong>
             </p>

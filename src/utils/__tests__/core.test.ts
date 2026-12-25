@@ -19,6 +19,7 @@ import {
   recordAnswerResult,
 } from '../srsEngine';
 import { createDefaultState, normalizeLoadedState } from '../storage';
+import { cleanTextForTts } from '../tts';
 
 describe('Italiano-Trainer A1 → B2 core', () => {
   it('validates curriculum data integrity with zero duplicates across A1-B2', () => {
@@ -140,5 +141,25 @@ describe('Italiano-Trainer A1 → B2 core', () => {
     };
     const migrated = normalizeLoadedState(legacy as Parameters<typeof normalizeLoadedState>[0]);
     expect(migrated.settings.targetLevel).toBe('ALL');
+  });
+
+  it('cleans blanks and slashes for TTS and migrates v2 autoSpeak false to true on v3', () => {
+    expect(cleanTextForTts('Io ___ italiano / inglese  ')).toBe('Io italiano, inglese');
+
+    const v2 = {
+      ...createDefaultState('2026-12-25'),
+      version: 2,
+      settings: { ...createDefaultState('2026-12-25').settings, autoSpeak: false },
+    };
+    const migratedV3 = normalizeLoadedState(v2);
+    expect(migratedV3.version).toBe(3);
+    expect(migratedV3.settings.autoSpeak).toBe(true);
+
+    const v3Off = {
+      ...createDefaultState('2026-12-25'),
+      version: 3,
+      settings: { ...createDefaultState('2026-12-25').settings, autoSpeak: false },
+    };
+    expect(normalizeLoadedState(v3Off).settings.autoSpeak).toBe(false);
   });
 });

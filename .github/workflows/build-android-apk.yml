@@ -63,7 +63,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_VERSION_CODE: ${{ github.run_number }}
-          ANDROID_VERSION_NAME: "1.0.${{ github.run_number }}"
+          ANDROID_VERSION_NAME: "2.1.${{ github.run_number }}"
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
@@ -84,8 +84,9 @@ jobs:
           tag_name: android-latest
           name: Italiano-Trainer Android APK (Latest)
           body: |
-            Fest signierte Android-APK (`v1.0.${{ github.run_number }}`, versionCode ${{ github.run_number }}) — zukünftige Updates können direkt drüberinstalliert werden:
-            - **A1 → B1 Italienisch + Kaffeebar & Smalltalk** auf Deutsch
+            Fest signierte Android-APK (`v2.1.${{ github.run_number }}`, versionCode ${{ github.run_number }}) — zukünftige Updates können direkt drüberinstalliert werden:
+            - **A1 → B2 Italienisch + Kaffeebar & Smalltalk** auf Deutsch mit **„Bei 0 starten“**-Lernkarten
+            - **Natives Android `it-IT` TTS** — zuverlässige Sprachausgabe bei neuen Karten, Auswahl, Satz-Puzzle & richtigen Antworten
             - **Bestell- & Hör-Simulator** (`it-IT` TTS, langsam/normal) mit eigener editierbarer Speisekarte
             - **Firebase Cloud-Sync** (E-Mail/Passwort & natives Google-Login) + Aufgabenliste `dailySync`
             - **100 % Offline-Start + automatische OTA-Updates** über Vercel

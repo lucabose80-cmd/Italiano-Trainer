@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   colorScheme: 'system',
   dailyGoal: 15,
   ttsSpeed: 'normal',
-  autoSpeak: false,
+  autoSpeak: true,
   showTranscriptInAudio: false,
   targetLevel: 'A1',
 };
@@ -25,7 +25,7 @@ function normalizeLevelFocus(value: unknown): LevelFocus {
 
 export function createDefaultState(today = getTodayIso()): UserState {
   return {
-    version: 2,
+    version: 3,
     todayStats: {
       date: today,
       answered: 0,
@@ -64,8 +64,15 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
     ? raw.passedChecks.filter((l): l is CefrLevel => VALID_LEVELS.includes(l as CefrLevel))
     : [];
 
+  const migratedAutoSpeak =
+    (raw.version ?? 1) < 3
+      ? true
+      : typeof raw.settings?.autoSpeak === 'boolean'
+        ? raw.settings.autoSpeak
+        : DEFAULT_SETTINGS.autoSpeak;
+
   return {
-    version: 2,
+    version: 3,
     todayStats,
     streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 0,
     lastActiveDate: typeof raw.lastActiveDate === 'string' ? raw.lastActiveDate : null,
@@ -74,6 +81,7 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
     settings: {
       ...DEFAULT_SETTINGS,
       ...(raw.settings ?? {}),
+      autoSpeak: migratedAutoSpeak,
       targetLevel: normalizeLevelFocus(raw.settings?.targetLevel),
     },
     passedChecks,

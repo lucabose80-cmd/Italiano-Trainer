@@ -1,14 +1,21 @@
 import { useState } from 'react';
-import { LevelFocus } from '../types/italian';
+import { LevelFocus, TtsSpeed } from '../types/italian';
 import { ReadingTrainerView } from './ReadingTrainerView';
 import { SmalltalkTrainerView } from './SmalltalkTrainerView';
 
 interface PracticeHubViewProps {
   defaultLevelFocus: LevelFocus;
+  autoSpeak?: boolean;
+  ttsSpeed?: TtsSpeed;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
 }
 
-export function PracticeHubView({ defaultLevelFocus, onRecordAnswer }: PracticeHubViewProps) {
+export function PracticeHubView({
+  defaultLevelFocus,
+  autoSpeak = true,
+  ttsSpeed = 'normal',
+  onRecordAnswer,
+}: PracticeHubViewProps) {
   const [tab, setTab] = useState<'dialogue' | 'reading'>('dialogue');
 
   return (
@@ -44,6 +51,8 @@ export function PracticeHubView({ defaultLevelFocus, onRecordAnswer }: PracticeH
       {tab === 'dialogue' ? (
         <SmalltalkTrainerView
           defaultLevelFocus={defaultLevelFocus}
+          autoSpeak={autoSpeak}
+          ttsSpeed={ttsSpeed}
           onRecordAnswer={onRecordAnswer}
         />
       ) : (
