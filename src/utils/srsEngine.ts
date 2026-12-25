@@ -13,19 +13,27 @@ import {
   UserState,
   VocabItem,
 } from '../types/italian';
+import { getShiftedDate, loadDailyResetHour } from './resetHour';
 
-export function getTodayIso(date = new Date()): string {
+function formatLocalIso(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
+export function getTodayIso(
+  date: Date = new Date(),
+  resetHour: number = loadDailyResetHour(),
+): string {
+  return formatLocalIso(getShiftedDate(date, resetHour));
+}
+
 export function addDaysIso(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
   dt.setDate(dt.getDate() + days);
-  return getTodayIso(dt);
+  return formatLocalIso(dt);
 }
 
 export function matchesLevelFocus(level: CefrLevel, focus: LevelFocus): boolean {
