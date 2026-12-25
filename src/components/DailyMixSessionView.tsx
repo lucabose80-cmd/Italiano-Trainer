@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, RotateCcw } from 'lucide-react';
-import { SessionExercise, TtsSpeed } from '../types/italian';
+import { ArrowLeft, Award, CheckCircle2, RotateCcw } from 'lucide-react';
+import { CoreCefrLevel, SessionExercise, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { speakItalian } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
@@ -10,7 +10,9 @@ interface DailyMixSessionViewProps {
   exercises: SessionExercise[];
   ttsSpeed: TtsSpeed;
   autoSpeak: boolean;
+  isLevelCheck?: CoreCefrLevel;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
+  onCompleteCheck?: (level: CoreCefrLevel, passed: boolean) => void;
   onExit: () => void;
 }
 
@@ -21,7 +23,9 @@ export function DailyMixSessionView({
   exercises,
   ttsSpeed,
   autoSpeak,
+  isLevelCheck,
   onRecordAnswer,
+  onCompleteCheck,
   onExit,
 }: DailyMixSessionViewProps) {
   const [index, setIndex] = useState(0);
@@ -30,6 +34,7 @@ export function DailyMixSessionView({
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState<{ correct: boolean; accentWarning?: string } | null>(null);
   const [sessionCorrect, setSessionCorrect] = useState(0);
+  const [checkReported, setCheckReported] = useState(false);
 
   const done = index >= exercises.length;
   const ex = exercises[index];
@@ -39,6 +44,14 @@ export function DailyMixSessionView({
       speakItalian(ex.speakText, ttsSpeed);
     }
   }, [autoSpeak, done, ex, ttsSpeed]);
+
+  useEffect(() => {
+    if (done && isLevelCheck && !checkReported && onCompleteCheck && exercises.length > 0) {
+      const pct = Math.round((sessionCorrect / exercises.length) * 100);
+      setCheckReported(true);
+      onCompleteCheck(isLevelCheck, pct >= 80);
+    }
+  }, [done, isLevelCheck, checkReported, onCompleteCheck, sessionCorrect, exercises.length]);
 
   const submitAnswer = (raw: string) => {
     if (!ex || checked) return;
@@ -61,12 +74,28 @@ export function DailyMixSessionView({
 
   if (done) {
     const pct = exercises.length > 0 ? Math.round((sessionCorrect / exercises.length) * 100) : 0;
+    const passed = isLevelCheck ? pct >= 80 : true;
     return (
       <div className="card stack" style={{ textAlign: 'center', alignItems: 'center', padding: 32 }}>
-        <CheckCircle2 size={46} color="var(--sage)" />
-        <h2 className="display-title">Perfetto! Runde geschafft.</h2>
+        {isLevelCheck ? (
+          <Award size={50} color={passed ? 'var(--sage)' : 'var(--crema)'} />
+        ) : (
+          <CheckCircle2 size={46} color="var(--sage)" />
+        )}
+        <h2 className="display-title">
+          {isLevelCheck
+            ? passed
+              ? `Stufe ${isLevelCheck} bestanden!`
+              : `Fast geschafft (${isLevelCheck}-Check)`
+            : 'Perfetto! Runde geschafft.'}
+        </h2>
         <p className="muted" style={{ margin: 0 }}>
-          {sessionCorrect} von {exercises.length} richtig ({pct}%) · Lernstand wurde gespeichert.
+          {sessionCorrect} von {exercises.length} richtig ({pct}%)
+          {isLevelCheck
+            ? passed
+              ? ' · Meilenstein gespeichert!'
+              : ' · Ab 80% gilt die Stufe als bestanden. Probier es gerne nochmal!'
+            : ' · Lernstand wurde gespeichert.'}
         </p>
         <div className="row-wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
           <button type="button" className="btn-primary" onClick={onExit}>
@@ -107,11 +136,15 @@ export function DailyMixSessionView({
           <span className="badge">
             {ex.kind === 'grammar_drill'
               ? 'Grammatik'
-              : ex.kind === 'phrase_builder'
-                ? 'Satz-Puzzle'
-                : ex.kind === 'vocab_it_de'
-                  ? 'Italienisch → Deutsch'
-                  : 'Deutsch → Italienisch'}
+              : ex.kind === 'dialogue_reply'
+                ? 'Dialog-Reaktion'
+                : ex.kind === 'phrase_builder'
+                  ? 'Satz-Puzzle'
+                  : ex.kind === 'vocab_type'
+                    ? 'Aktiv schreiben'
+                    : ex.kind === 'vocab_it_de'
+                      ? 'Italienisch → Deutsch'
+                      : 'Deutsch → Italienisch'}
           </span>
         </div>
 

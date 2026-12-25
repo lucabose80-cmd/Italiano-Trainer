@@ -21,6 +21,7 @@ export function ReferenceAndMenuView({
 }: ReferenceAndMenuViewProps) {
   const [tab, setTab] = useState<'vocab' | 'menu'>(initialTab);
   const [query, setQuery] = useState('');
+  const [levelFilter, setLevelFilter] = useState<'ALL' | 'A1' | 'A2'>('ALL');
   const [sort, setSort] = useState<'default' | 'alpha' | 'cafe' | 'weak'>('default');
 
   const [newDe, setNewDe] = useState('');
@@ -32,10 +33,11 @@ export function ReferenceAndMenuView({
     const q = query.trim().toLowerCase();
     let list = VOCAB_BANK.filter(
       (v) =>
-        !q ||
-        v.it.toLowerCase().includes(q) ||
-        v.de.toLowerCase().includes(q) ||
-        v.category.toLowerCase().includes(q),
+        (levelFilter === 'ALL' || v.level === levelFilter) &&
+        (!q ||
+          v.it.toLowerCase().includes(q) ||
+          v.de.toLowerCase().includes(q) ||
+          v.category.toLowerCase().includes(q)),
     );
     if (sort === 'alpha') {
       list = [...list].sort((a, b) => a.it.localeCompare(b.it));
@@ -47,7 +49,7 @@ export function ReferenceAndMenuView({
       );
     }
     return list;
-  }, [query, sort, srs]);
+  }, [query, levelFilter, sort, srs]);
 
   const addMenuItem = () => {
     if (!newDe.trim() || !newIt.trim()) return;
@@ -98,6 +100,18 @@ export function ReferenceAndMenuView({
 
       {tab === 'vocab' && (
         <div className="stack">
+          <div className="row-wrap">
+            {(['ALL', 'A1', 'A2'] as const).map((lv) => (
+              <button
+                key={lv}
+                type="button"
+                className={`chip ${levelFilter === lv ? 'active' : ''}`}
+                onClick={() => setLevelFilter(lv)}
+              >
+                {lv === 'ALL' ? 'Alle' : `Stufe ${lv}`}
+              </button>
+            ))}
+          </div>
           <div className="row-wrap">
             <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
               <Search

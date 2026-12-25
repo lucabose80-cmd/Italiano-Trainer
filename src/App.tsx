@@ -18,7 +18,7 @@ import { SmalltalkTrainerView } from './components/SmalltalkTrainerView';
 import { UpdateBanner } from './components/UpdateBanner';
 import { getModuleById } from './data/modules';
 import { auth } from './firebase';
-import { AppSettings, CafeMenuItem, SessionExercise, UserState } from './types/italian';
+import { AppSettings, CafeMenuItem, CoreCefrLevel, LevelFocus, SessionExercise, UserState } from './types/italian';
 import { ApkUpdateInfo, checkForApkUpdate, dismissApkUpdate } from './utils/apkUpdateCheck';
 import {
   mergeUserStateWithRemote,
@@ -39,7 +39,7 @@ import {
   notifyNativeAppResumed,
   OtaCheckResult,
 } from './utils/nativeUpdater';
-import { buildDailyMixSession, recordAnswerResult } from './utils/srsEngine';
+import { buildDailyMixSession, buildLevelCheckSession, recordAnswerResult } from './utils/srsEngine';
 import {
   exportUserStateJson,
   importUserStateJson,
@@ -58,6 +58,7 @@ export function App() {
   const [activeSession, setActiveSession] = useState<{
     title: string;
     exercises: SessionExercise[];
+    isLevelCheck?: CoreCefrLevel;
   } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [otaUpdate, setOtaUpdate] = useState<OtaCheckResult | null>(null);
@@ -201,12 +202,39 @@ export function App() {
 
   const startDailyMix = (moduleId?: string) => {
     const mod = moduleId ? getModuleById(moduleId) : undefined;
-    const exercises = buildDailyMixSession(state.srs, 10, moduleId);
+    const exercises = buildDailyMixSession(state.srs, 10, {
+      moduleId,
+      levelFocus: state.settings.targetLevel,
+    });
     setActiveSession({
-      title: mod ? mod.title : 'Tages-Mix',
+      title: mod ? mod.title : `Tages-Mix (${state.settings.targetLevel === 'A1_A2' ? 'A1 + A2' : state.settings.targetLevel})`,
       exercises,
     });
   };
+
+  const startLevelCheck = (level: CoreCefrLevel) => {
+    setActiveSession({
+      title: `Stufe ${level}-Check`,
+      exercises: buildLevelCheckSession(level, state.srs),
+      isLevelCheck: level,
+    });
+  };
+
+  const handleCompleteCheck = useCallback((level: CoreCefrLevel, passed: boolean) => {
+    if (!passed) return;
+    setState((prev) => {
+      if (prev.passedChecks.includes(level)) return prev;
+      return {
+        ...prev,
+        passedChecks: [...prev.passedChecks, level],
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  }, []);
+
+  const handleChangeTargetLevel = useCallback((targetLevel: LevelFocus) => {
+    handleUpdateSettings({ targetLevel });
+  }, [handleUpdateSettings]);
 
   const handleExportBackup = () => {
     const blob = new Blob([exportUserStateJson(state)], { type: 'application/json' });
@@ -267,7 +295,7 @@ export function App() {
           <img src="/icons/icon-192.png" alt="" className="brand-icon" />
           <div>
             <div className="brand-title">Italiano-Trainer</div>
-            <div className="brand-sub">A1–B1 · Kaffeebar</div>
+            <div className="brand-sub">A1 → A2 · Kaffeebar</div>
           </div>
         </button>
 
@@ -308,7 +336,9 @@ export function App() {
             exercises={activeSession.exercises}
             ttsSpeed={state.settings.ttsSpeed}
             autoSpeak={state.settings.autoSpeak}
+            isLevelCheck={activeSession.isLevelCheck}
             onRecordAnswer={handleRecordAnswer}
+            onCompleteCheck={handleCompleteCheck}
             onExit={() => setActiveSession(null)}
           />
         ) : tab === 'home' ? (
@@ -316,9 +346,13 @@ export function App() {
             todayStats={state.todayStats}
             dailyGoal={state.settings.dailyGoal}
             streakDays={state.streakDays}
+            targetLevel={state.settings.targetLevel}
+            passedChecks={state.passedChecks}
             srs={state.srs}
             activeMenuCount={state.cafeMenu.filter((m) => m.active).length}
+            onChangeTargetLevel={handleChangeTargetLevel}
             onStartDailyMix={startDailyMix}
+            onStartLevelCheck={startLevelCheck}
             onOpenOrderSim={() => setTab('order')}
             onOpenSmalltalk={() => setTab('smalltalk')}
             onOpenGrammar={() => setTab('grammar')}
@@ -332,12 +366,19 @@ export function App() {
             menu={state.cafeMenu}
             defaultTtsSpeed={state.settings.ttsSpeed}
             showTranscriptDefault={state.settings.showTranscriptInAudio}
+            initialDifficulty={state.settings.targetLevel === 'A2' ? 'A2' : 'A1'}
             onRecordAnswer={handleRecordAnswer}
           />
         ) : tab === 'smalltalk' ? (
-          <SmalltalkTrainerView onRecordAnswer={handleRecordAnswer} />
+          <SmalltalkTrainerView
+            defaultLevelFocus={state.settings.targetLevel}
+            onRecordAnswer={handleRecordAnswer}
+          />
         ) : tab === 'grammar' ? (
-          <GrammarView onRecordAnswer={handleRecordAnswer} />
+          <GrammarView
+            defaultLevelFocus={state.settings.targetLevel}
+            onRecordAnswer={handleRecordAnswer}
+          />
         ) : (
           <ReferenceAndMenuView
             cafeMenu={state.cafeMenu}

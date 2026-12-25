@@ -1,6 +1,6 @@
 import { doc, onSnapshot, setDoc, Unsubscribe } from 'firebase/firestore';
 import { db } from '../firebase';
-import { SrsEntry, UserState } from '../types/italian';
+import { CoreCefrLevel, SrsEntry, UserState } from '../types/italian';
 
 let cloudTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -27,6 +27,13 @@ export function mergeUserStateWithRemote(
       }
     : local.todayStats;
 
+  const passedSet = new Set<CoreCefrLevel>([
+    ...(local.passedChecks ?? []),
+    ...(Array.isArray(remote.passedChecks)
+      ? remote.passedChecks.filter((l): l is CoreCefrLevel => l === 'A1' || l === 'A2')
+      : []),
+  ]);
+
   const remoteIsNewer =
     typeof remote.updatedAt === 'string' && remote.updatedAt > local.updatedAt;
 
@@ -36,6 +43,7 @@ export function mergeUserStateWithRemote(
     streakDays: Math.max(local.streakDays, remote.streakDays ?? 0),
     lastActiveDate: local.lastActiveDate ?? remote.lastActiveDate ?? null,
     srs: mergedSrs,
+    passedChecks: Array.from(passedSet),
     cafeMenu:
       remoteIsNewer && Array.isArray(remote.cafeMenu) && remote.cafeMenu.length > 0
         ? remote.cafeMenu
@@ -73,6 +81,7 @@ export function scheduleCloudStatePush(uid: string | null, state: UserState): vo
         streakDays: state.streakDays,
         lastActiveDate: state.lastActiveDate,
         srs: state.srs,
+        passedChecks: state.passedChecks,
         cafeMenu: state.cafeMenu,
         settings: state.settings,
         updatedAt: state.updatedAt,

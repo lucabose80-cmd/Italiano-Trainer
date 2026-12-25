@@ -1,4 +1,6 @@
 export type CefrLevel = 'A1' | 'A2' | 'B1';
+export type CoreCefrLevel = 'A1' | 'A2';
+export type LevelFocus = 'A1' | 'A1_A2' | 'A2';
 export type TrackId = 'fundament' | 'kaffeebar' | 'smalltalk' | 'grammatik';
 export type RegisterType = 'lei' | 'tu' | 'neutral';
 export type ColorSchemePreference = 'system' | 'light' | 'dark';
@@ -9,7 +11,7 @@ export interface ModuleMeta {
   id: string;
   title: string;
   subtitle: string;
-  level: CefrLevel;
+  level: CoreCefrLevel;
   track: TrackId;
   description: string;
 }
@@ -17,7 +19,7 @@ export interface ModuleMeta {
 export interface VocabItem {
   id: string;
   moduleId: string;
-  level: CefrLevel;
+  level: CoreCefrLevel;
   track: TrackId;
   category: string;
   it: string;
@@ -52,7 +54,7 @@ export interface GrammarDrill {
 export interface GrammarCard {
   id: string;
   moduleId: string;
-  level: CefrLevel;
+  level: CoreCefrLevel;
   title: string;
   summary: string;
   formation: string;
@@ -63,10 +65,27 @@ export interface GrammarCard {
   drills: GrammarDrill[];
 }
 
+export type VerbPronoun = 'io' | 'tu' | 'lui_lei' | 'noi' | 'voi' | 'loro';
+
+export interface VerbEntry {
+  id: string;
+  infinitive: string;
+  meaningDe: string;
+  level: CoreCefrLevel;
+  irregular?: boolean;
+  presente: Record<VerbPronoun, string>;
+  passatoProssimo?: { aux: 'avere' | 'essere'; participle: string };
+  imperfettoIo?: string;
+  futuroIo?: string;
+  condizionaleIo?: string;
+  exampleIt: string;
+  exampleDe: string;
+}
+
 export interface DialogueScenario {
   id: string;
   moduleId: string;
-  level: CefrLevel;
+  level: CoreCefrLevel;
   track: 'kaffeebar' | 'smalltalk' | 'alltag';
   title: string;
   contextDe: string;
@@ -108,6 +127,7 @@ export interface OrderLine {
 
 export interface OrderExercise {
   id: string;
+  difficulty: CoreCefrLevel;
   guestGreetingIt: string;
   spokenScriptIt: string;
   spokenScriptDe: string;
@@ -141,6 +161,7 @@ export interface AppSettings {
   ttsSpeed: TtsSpeed;
   autoSpeak: boolean;
   showTranscriptInAudio: boolean;
+  targetLevel: LevelFocus;
 }
 
 export interface UserState {
@@ -151,16 +172,23 @@ export interface UserState {
   srs: Record<string, SrsEntry>;
   cafeMenu: CafeMenuItem[];
   settings: AppSettings;
+  passedChecks: CoreCefrLevel[];
   updatedAt: string;
 }
 
-export type SessionExerciseKind = 'vocab_de_it' | 'vocab_it_de' | 'phrase_builder' | 'grammar_drill';
+export type SessionExerciseKind =
+  | 'vocab_de_it'
+  | 'vocab_it_de'
+  | 'vocab_type'
+  | 'phrase_builder'
+  | 'grammar_drill'
+  | 'dialogue_reply';
 
 export interface SessionExercise {
   id: string;
   srsKey: string;
   moduleId: string;
-  level: CefrLevel;
+  level: CoreCefrLevel;
   kind: SessionExerciseKind;
   register: RegisterType;
   promptDe: string;

@@ -1,16 +1,24 @@
 import { useState } from 'react';
 import { DIALOGUE_BANK } from '../data/dialogueBank';
+import { CoreCefrLevel, LevelFocus } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { SpeakButton } from './SpeakButton';
 
 interface SmalltalkTrainerViewProps {
+  defaultLevelFocus?: LevelFocus;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
 }
 
 type FilterTrack = 'all' | 'kaffeebar' | 'smalltalk' | 'alltag';
 type ReplyMode = 'choice' | 'builder' | 'type';
 
-export function SmalltalkTrainerView({ onRecordAnswer }: SmalltalkTrainerViewProps) {
+export function SmalltalkTrainerView({
+  defaultLevelFocus = 'A1_A2',
+  onRecordAnswer,
+}: SmalltalkTrainerViewProps) {
+  const [levelFilter, setLevelFilter] = useState<'ALL' | CoreCefrLevel>(
+    defaultLevelFocus === 'A1' ? 'A1' : defaultLevelFocus === 'A2' ? 'A2' : 'ALL',
+  );
   const [filter, setFilter] = useState<FilterTrack>('all');
   const [mode, setMode] = useState<ReplyMode>('choice');
   const [idx, setIdx] = useState(0);
@@ -18,8 +26,13 @@ export function SmalltalkTrainerView({ onRecordAnswer }: SmalltalkTrainerViewPro
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState<{ ok: boolean; hint?: string } | null>(null);
 
-  const list = filter === 'all' ? DIALOGUE_BANK : DIALOGUE_BANK.filter((d) => d.track === filter);
-  const scenario = list[idx % list.length];
+  const list = DIALOGUE_BANK.filter(
+    (d) =>
+      (levelFilter === 'ALL' || d.level === levelFilter) &&
+      (filter === 'all' || d.track === filter),
+  );
+  const pool = list.length > 0 ? list : DIALOGUE_BANK;
+  const scenario = pool[idx % pool.length];
   const choices = [scenario.bestReplyIt, ...scenario.distractors].sort((a, b) => a.localeCompare(b));
 
   const submit = (answer: string) => {
@@ -45,13 +58,29 @@ export function SmalltalkTrainerView({ onRecordAnswer }: SmalltalkTrainerViewPro
         </h1>
       </div>
 
-      <div className="space-between" style={{ flexWrap: 'wrap' }}>
+      <div className="space-between" style={{ flexWrap: 'wrap', gap: 8 }}>
         <div className="row-wrap">
+          {(['ALL', 'A1', 'A2'] as const).map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              className={`chip ${levelFilter === lv ? 'active' : ''}`}
+              onClick={() => {
+                setLevelFilter(lv);
+                setIdx(0);
+                setBuilt([]);
+                setTyped('');
+                setChecked(null);
+              }}
+            >
+              {lv === 'ALL' ? 'Alle Stufen' : lv}
+            </button>
+          ))}
           {([
-            ['all', 'Alle'],
+            ['all', 'Alle Themen'],
             ['kaffeebar', 'Kaffeebar'],
             ['smalltalk', 'Smalltalk'],
-            ['alltag', 'B1'],
+            ['alltag', 'Alltag'],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -99,7 +128,9 @@ export function SmalltalkTrainerView({ onRecordAnswer }: SmalltalkTrainerViewPro
           <span className="badge crema">
             {scenario.register === 'lei' ? 'Lei (Sie-Form)' : 'tu (Du-Form)'}
           </span>
-          <span className="muted" style={{ fontSize: '0.8rem' }}>{scenario.title}</span>
+          <span className="muted" style={{ fontSize: '0.8rem' }}>
+            {scenario.title} ({(idx % pool.length) + 1}/{pool.length})
+          </span>
         </div>
         <p className="muted" style={{ margin: 0, fontSize: '0.88rem' }}>{scenario.contextDe}</p>
 

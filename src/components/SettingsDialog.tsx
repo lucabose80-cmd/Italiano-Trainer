@@ -122,6 +122,27 @@ export function SettingsDialog({
         </div>
 
         <div className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+          <strong>Lernfokus (A1 → A2)</strong>
+          <div className="segmented" style={{ width: '100%' }}>
+            {([
+              ['A1', 'Fokus: A1'],
+              ['A1_A2', 'A1 + A2'],
+              ['A2', 'Fokus: A2'],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                style={{ flex: 1 }}
+                className={settings.targetLevel === id ? 'active' : ''}
+                onClick={() => onUpdateSettings({ targetLevel: id })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
           <strong>Erscheinungsbild</strong>
           <div className="segmented" style={{ width: '100%' }}>
             {(

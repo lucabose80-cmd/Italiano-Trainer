@@ -1,6 +1,7 @@
+import { DIALOGUE_BANK } from '../data/dialogueBank';
 import { GRAMMAR_BANK } from '../data/grammarBank';
 import { VOCAB_BANK } from '../data/vocabBank';
-import { SessionExercise, SrsEntry, UserState } from '../types/italian';
+import { CoreCefrLevel, LevelFocus, SessionExercise, SrsEntry, UserState } from '../types/italian';
 
 export function getTodayIso(date = new Date()): string {
   const y = date.getFullYear();
@@ -14,6 +15,11 @@ export function addDaysIso(isoDate: string, days: number): string {
   const dt = new Date(y, (m || 1) - 1, d || 1);
   dt.setDate(dt.getDate() + days);
   return getTodayIso(dt);
+}
+
+export function matchesLevelFocus(level: CoreCefrLevel, focus: LevelFocus): boolean {
+  if (focus === 'A1_A2') return true;
+  return level === focus;
 }
 
 const BOX_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
@@ -79,58 +85,86 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
+export interface SessionBuildOptions {
+  moduleId?: string;
+  levelFocus?: LevelFocus;
+}
+
 export function buildDailyMixSession(
   srs: Record<string, SrsEntry>,
   count = 10,
-  moduleId?: string,
+  options?: string | SessionBuildOptions,
   today = getTodayIso(),
 ): SessionExercise[] {
-  const vocabPool = moduleId
-    ? VOCAB_BANK.filter((v) => v.moduleId === moduleId)
-    : VOCAB_BANK;
-  const grammarPool = moduleId
-    ? GRAMMAR_BANK.filter((g) => g.moduleId === moduleId)
-    : GRAMMAR_BANK;
+  const opts: SessionBuildOptions =
+    typeof options === 'string' ? { moduleId: options } : options ?? {};
+  const levelFocus: LevelFocus = opts.levelFocus ?? 'A1_A2';
+
+  const vocabPool = opts.moduleId
+    ? VOCAB_BANK.filter((v) => v.moduleId === opts.moduleId)
+    : VOCAB_BANK.filter((v) => matchesLevelFocus(v.level, levelFocus));
+  const grammarPool = opts.moduleId
+    ? GRAMMAR_BANK.filter((g) => g.moduleId === opts.moduleId)
+    : GRAMMAR_BANK.filter((g) => matchesLevelFocus(g.level, levelFocus));
 
   const vocabWithScore = vocabPool.map((item) => {
     const entry = srs[`vocab:${item.id}`];
     const isDue = !entry || entry.dueAt <= today;
     const priority = !entry ? 2 : isDue ? 3 : 0;
-    return { item, priority: priority + Math.random() };
+    return { item, box: entry?.box ?? 0, priority: priority + Math.random() };
   });
   vocabWithScore.sort((a, b) => b.priority - a.priority);
 
-  const selectedVocab = vocabWithScore.slice(0, Math.max(1, count - 2)).map((x) => x.item);
-  const exercises: SessionExercise[] = selectedVocab.map((item, idx) => {
-    const distractors = shuffle(
-      VOCAB_BANK.filter((v) => v.id !== item.id && v.track === item.track).map((v) => v.de),
-    ).slice(0, 3);
-    const itDistractors = shuffle(
-      VOCAB_BANK.filter((v) => v.id !== item.id && v.track === item.track).map((v) => v.it),
-    ).slice(0, 3);
+  const grammarTarget = Math.min(
+    grammarPool.reduce((sum, g) => sum + g.drills.length, 0),
+    Math.max(1, Math.round(count * 0.25)),
+  );
+  const vocabTarget = Math.max(1, count - grammarTarget);
 
-    if (item.isPhrase && idx % 3 === 0) {
-      const words = item.it.split(/\s+/);
-      if (words.length >= 2) {
-        return {
-          id: `ex-p-${item.id}`,
-          srsKey: `vocab:${item.id}`,
-          moduleId: item.moduleId,
-          level: item.level,
-          kind: 'phrase_builder',
-          register: item.register,
-          promptDe: item.de,
-          speakText: item.it,
-          answer: item.it,
-          acceptedAnswers: [item.it],
-          chunks: shuffle(words),
-          explanationDe: `${item.it} = ${item.de}`,
-          tip: item.tip,
-        };
-      }
+  const selectedVocab = vocabWithScore.slice(0, vocabTarget);
+  const exercises: SessionExercise[] = selectedVocab.map(({ item, box }, idx) => {
+    const sameTrack = VOCAB_BANK.filter((v) => v.id !== item.id && v.track === item.track);
+    const distractors = shuffle(sameTrack.map((v) => v.de)).slice(0, 3);
+    const itDistractors = shuffle(sameTrack.map((v) => v.it)).slice(0, 3);
+    const words = item.it.split(/\s+/);
+
+    // Progressive SRS difficulty: Box 0 = recognition, Box 1 = recall/puzzle, Box 2+ = active typing/puzzle
+    if (box >= 2 && item.isPhrase && words.length >= 2) {
+      return {
+        id: `ex-p-${item.id}`,
+        srsKey: `vocab:${item.id}`,
+        moduleId: item.moduleId,
+        level: item.level,
+        kind: 'phrase_builder',
+        register: item.register,
+        promptDe: item.de,
+        speakText: item.it,
+        answer: item.it,
+        acceptedAnswers: [item.it],
+        chunks: shuffle(words),
+        explanationDe: `${item.it} = ${item.de}`,
+        tip: item.tip,
+      };
     }
 
-    if (idx % 2 === 0) {
+    if (box >= 2 && !item.it.includes('/')) {
+      return {
+        id: `ex-type-${item.id}`,
+        srsKey: `vocab:${item.id}`,
+        moduleId: item.moduleId,
+        level: item.level,
+        kind: 'vocab_type',
+        register: item.register,
+        promptDe: `Schreibe auf Italienisch: „${item.de}“`,
+        speakText: item.it,
+        answer: item.it,
+        acceptedAnswers: item.it.split('/').map((s) => s.trim()),
+        explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
+        tip: item.tip,
+      };
+    }
+
+    if (box === 1 || idx % 2 === 0) {
       return {
         id: `ex-de-${item.id}`,
         srsKey: `vocab:${item.id}`,
@@ -191,6 +225,56 @@ export function buildDailyMixSession(
   return shuffle(exercises).slice(0, count);
 }
 
+export function buildLevelCheckSession(
+  level: CoreCefrLevel,
+  srs: Record<string, SrsEntry>,
+): SessionExercise[] {
+  const vocabExercises = buildDailyMixSession(srs, 10, { levelFocus: level }).filter(
+    (e) => e.kind !== 'grammar_drill',
+  );
+  const allDrills = GRAMMAR_BANK.filter((g) => g.level === level).flatMap((g) =>
+    g.drills.map((d) => ({ g, d })),
+  );
+  const drillExercises: SessionExercise[] = shuffle(allDrills)
+    .slice(0, 5)
+    .map(({ g, d }) => ({
+      id: `chk-g-${d.id}`,
+      srsKey: `grammar:${d.id}`,
+      moduleId: g.moduleId,
+      level: g.level,
+      kind: 'grammar_drill',
+      register: 'neutral',
+      promptDe: d.promptDe,
+      promptIt: d.sentenceIt,
+      speakText: d.sentenceIt ? d.sentenceIt.replace('___', d.answer) : d.answer,
+      answer: d.answer,
+      acceptedAnswers: d.acceptedAnswers ?? [d.answer],
+      choices: d.choices,
+      chunks: d.chunks ? shuffle(d.chunks) : undefined,
+      explanationDe: d.explanationDe,
+    }));
+
+  const dlgExercises: SessionExercise[] = shuffle(DIALOGUE_BANK.filter((d) => d.level === level))
+    .slice(0, 4)
+    .map((d) => ({
+      id: `chk-d-${d.id}`,
+      srsKey: `dlg:${d.id}`,
+      moduleId: d.moduleId,
+      level: d.level,
+      kind: 'dialogue_reply',
+      register: d.register,
+      promptDe: `${d.title}: Wie antwortest du passend?`,
+      promptIt: d.speakerLineIt,
+      speakText: d.speakerLineIt,
+      answer: d.bestReplyIt,
+      acceptedAnswers: d.acceptedReplies,
+      choices: shuffle([d.bestReplyIt, ...d.distractors]),
+      explanationDe: d.tipDe,
+    }));
+
+  return shuffle([...vocabExercises.slice(0, 6), ...drillExercises, ...dlgExercises]).slice(0, 15);
+}
+
 export function getModuleProgress(
   moduleId: string,
   srs: Record<string, SrsEntry>,
@@ -203,4 +287,44 @@ export function getModuleProgress(
   if (all.length === 0) return { total: 0, learned: 0, percent: 0 };
   const learned = all.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
   return { total: all.length, learned, percent: Math.round((learned / all.length) * 100) };
+}
+
+export interface LevelReadiness {
+  level: CoreCefrLevel;
+  vocabLearned: number;
+  vocabTotal: number;
+  grammarLearned: number;
+  grammarTotal: number;
+  dialoguesLearned: number;
+  dialoguesTotal: number;
+  percent: number;
+}
+
+export function getLevelReadiness(
+  level: CoreCefrLevel,
+  srs: Record<string, SrsEntry>,
+): LevelReadiness {
+  const vIds = VOCAB_BANK.filter((v) => v.level === level).map((v) => `vocab:${v.id}`);
+  const gIds = GRAMMAR_BANK.filter((g) => g.level === level).flatMap((g) =>
+    g.drills.map((d) => `grammar:${d.id}`),
+  );
+  const dIds = DIALOGUE_BANK.filter((d) => d.level === level).map((d) => `dlg:${d.id}`);
+
+  const vocabLearned = vIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
+  const grammarLearned = gIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
+  const dialoguesLearned = dIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
+
+  const total = vIds.length + gIds.length + dIds.length;
+  const learned = vocabLearned + grammarLearned + dialoguesLearned;
+
+  return {
+    level,
+    vocabLearned,
+    vocabTotal: vIds.length,
+    grammarLearned,
+    grammarTotal: gIds.length,
+    dialoguesLearned,
+    dialoguesTotal: dIds.length,
+    percent: total > 0 ? Math.round((learned / total) * 100) : 0,
+  };
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Coffee, Eye, EyeOff, RefreshCw, Trash2 } from 'lucide-react';
 import { ORDER_MODIFIERS } from '../data/defaultCafeMenu';
-import { CafeMenuItem, OrderExercise, OrderPlace, TtsSpeed } from '../types/italian';
+import { CafeMenuItem, CoreCefrLevel, OrderExercise, OrderPlace, TtsSpeed } from '../types/italian';
 import { formatEur, generateOrderExercise, getPlaceLabel } from '../utils/orderGenerator';
 import { speakItalian } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
@@ -10,6 +10,7 @@ interface OrderSimulatorViewProps {
   menu: CafeMenuItem[];
   defaultTtsSpeed: TtsSpeed;
   showTranscriptDefault: boolean;
+  initialDifficulty?: CoreCefrLevel;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
 }
 
@@ -17,9 +18,13 @@ export function OrderSimulatorView({
   menu,
   defaultTtsSpeed,
   showTranscriptDefault,
+  initialDifficulty = 'A1',
   onRecordAnswer,
 }: OrderSimulatorViewProps) {
-  const [order, setOrder] = useState<OrderExercise>(() => generateOrderExercise(menu));
+  const [difficulty, setDifficulty] = useState<CoreCefrLevel>(initialDifficulty);
+  const [order, setOrder] = useState<OrderExercise>(() =>
+    generateOrderExercise(menu, initialDifficulty),
+  );
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
   const [selectedModIds, setSelectedModIds] = useState<string[]>([]);
   const [selectedPlace, setSelectedPlace] = useState<OrderPlace | null>(null);
@@ -33,8 +38,8 @@ export function OrderSimulatorView({
   const activeItems = menu.filter((m) => m.active);
   const pool = activeItems.length > 0 ? activeItems : menu;
 
-  const newOrder = () => {
-    const next = generateOrderExercise(menu);
+  const newOrder = (nextDiff: CoreCefrLevel = difficulty) => {
+    const next = generateOrderExercise(menu, nextDiff);
     setOrder(next);
     setSelectedItemIds([]);
     setSelectedModIds([]);
@@ -95,10 +100,30 @@ export function OrderSimulatorView({
             Bestell-Simulator
           </h1>
         </div>
-        <button type="button" className="btn-secondary" onClick={newOrder}>
-          <RefreshCw size={16} />
-          <span>Neue Bestellung</span>
-        </button>
+        <div className="row-wrap">
+          <div className="segmented" role="group" aria-label="Schwierigkeit">
+            {([
+              ['A1', 'A1 (Basis)'],
+              ['A2', 'A2 (Kombi)'],
+            ] as const).map(([lv, label]) => (
+              <button
+                key={lv}
+                type="button"
+                className={difficulty === lv ? 'active' : ''}
+                onClick={() => {
+                  setDifficulty(lv);
+                  newOrder(lv);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn-secondary" onClick={() => newOrder()}>
+            <RefreshCw size={16} />
+            <span>Neu</span>
+          </button>
+        </div>
       </div>
 
       <section className="card stack">
@@ -122,7 +147,9 @@ export function OrderSimulatorView({
           </div>
         ) : (
           <p className="muted" style={{ margin: 0, fontSize: '0.88rem' }}>
-            Hör dir die Bestellung an und tippe sie unten auf dem Barista-Ticket zusammen.
+            {difficulty === 'A1'
+              ? 'A1-Basis: 1 Getränk mit optionalem Wunsch. Hör zu und tippe das Ticket zusammen.'
+              : 'A2-Kombi: 1–2 Produkte mit Sonderwunsch & Preisfrage.'}
           </p>
         )}
       </section>
@@ -230,7 +257,7 @@ export function OrderSimulatorView({
               type="button"
               className="btn-primary"
               style={{ marginTop: 6, alignSelf: 'flex-start' }}
-              onClick={newOrder}
+              onClick={() => newOrder()}
             >
               Nächste Bestellung
             </button>

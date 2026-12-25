@@ -1,5 +1,5 @@
 import { DEFAULT_CAFE_MENU } from '../data/defaultCafeMenu';
-import { AppSettings, CafeMenuItem, UserState } from '../types/italian';
+import { AppSettings, CafeMenuItem, CoreCefrLevel, UserState } from '../types/italian';
 import { getTodayIso } from './srsEngine';
 
 export const STORAGE_KEY = 'italiano_trainer_state_v1';
@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ttsSpeed: 'normal',
   autoSpeak: false,
   showTranscriptInAudio: false,
+  targetLevel: 'A1',
 };
 
 export function createDefaultState(today = getTodayIso()): UserState {
@@ -25,6 +26,7 @@ export function createDefaultState(today = getTodayIso()): UserState {
     srs: {},
     cafeMenu: DEFAULT_CAFE_MENU.map((item) => ({ ...item })),
     settings: { ...DEFAULT_SETTINGS },
+    passedChecks: [],
     updatedAt: new Date().toISOString(),
   };
 }
@@ -48,6 +50,10 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
       ? raw.cafeMenu
       : defaults.cafeMenu;
 
+  const passedChecks: CoreCefrLevel[] = Array.isArray(raw.passedChecks)
+    ? raw.passedChecks.filter((l): l is CoreCefrLevel => l === 'A1' || l === 'A2')
+    : [];
+
   return {
     version: 1,
     todayStats,
@@ -59,6 +65,7 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
       ...DEFAULT_SETTINGS,
       ...(raw.settings ?? {}),
     },
+    passedChecks,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : defaults.updatedAt,
   };
 }
