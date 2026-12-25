@@ -1,6 +1,6 @@
-export type CefrLevel = 'A1' | 'A2' | 'B1';
-export type CoreCefrLevel = 'A1' | 'A2';
-export type LevelFocus = 'A1' | 'A1_A2' | 'A2';
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2';
+export type CoreCefrLevel = CefrLevel;
+export type LevelFocus = CefrLevel | 'ALL';
 export type TrackId = 'fundament' | 'kaffeebar' | 'smalltalk' | 'grammatik';
 export type RegisterType = 'lei' | 'tu' | 'neutral';
 export type ColorSchemePreference = 'system' | 'light' | 'dark';
@@ -11,7 +11,7 @@ export interface ModuleMeta {
   id: string;
   title: string;
   subtitle: string;
-  level: CoreCefrLevel;
+  level: CefrLevel;
   track: TrackId;
   description: string;
 }
@@ -19,7 +19,7 @@ export interface ModuleMeta {
 export interface VocabItem {
   id: string;
   moduleId: string;
-  level: CoreCefrLevel;
+  level: CefrLevel;
   track: TrackId;
   category: string;
   it: string;
@@ -54,7 +54,7 @@ export interface GrammarDrill {
 export interface GrammarCard {
   id: string;
   moduleId: string;
-  level: CoreCefrLevel;
+  level: CefrLevel;
   title: string;
   summary: string;
   formation: string;
@@ -66,18 +66,34 @@ export interface GrammarCard {
 }
 
 export type VerbPronoun = 'io' | 'tu' | 'lui_lei' | 'noi' | 'voi' | 'loro';
+export type VerbTense =
+  | 'presente'
+  | 'passatoProssimo'
+  | 'imperfetto'
+  | 'futuro'
+  | 'condizionale'
+  | 'congiuntivoPresente'
+  | 'imperativo'
+  | 'congiuntivoImperfetto'
+  | 'passatoRemoto';
 
 export interface VerbEntry {
   id: string;
   infinitive: string;
   meaningDe: string;
-  level: CoreCefrLevel;
+  level: CefrLevel;
   irregular?: boolean;
   presente: Record<VerbPronoun, string>;
-  passatoProssimo?: { aux: 'avere' | 'essere'; participle: string };
-  imperfettoIo?: string;
-  futuroIo?: string;
-  condizionaleIo?: string;
+  passatoProssimo: { aux: 'avere' | 'essere'; participle: string; ioForm: string };
+  imperfetto: Record<'io' | 'tu' | 'lui_lei' | 'noi', string>;
+  futuro: Record<'io' | 'tu' | 'lui_lei' | 'noi', string>;
+  condizionale: Record<'io' | 'tu' | 'lui_lei' | 'noi', string>;
+  imperativo: { tu: string; lei: string; noi: string };
+  gerundio: string;
+  congiuntivoPresente: Record<'io' | 'tu' | 'lui_lei' | 'noi', string>;
+  condizionalePassatoIo: string;
+  congiuntivoImperfetto: Record<'io' | 'lui_lei' | 'noi', string>;
+  passatoRemoto: { io: string; lui_lei: string };
   exampleIt: string;
   exampleDe: string;
 }
@@ -85,7 +101,7 @@ export interface VerbEntry {
 export interface DialogueScenario {
   id: string;
   moduleId: string;
-  level: CoreCefrLevel;
+  level: CefrLevel;
   track: 'kaffeebar' | 'smalltalk' | 'alltag';
   title: string;
   contextDe: string;
@@ -98,6 +114,26 @@ export interface DialogueScenario {
   distractors: string[];
   chunks: string[];
   tipDe: string;
+}
+
+export interface ReadingQuestion {
+  id: string;
+  questionDe: string;
+  choices: string[];
+  answer: string;
+  explanationDe: string;
+}
+
+export interface ReadingPassage {
+  id: string;
+  moduleId: string;
+  level: CefrLevel;
+  title: string;
+  genreDe: string;
+  textIt: string;
+  summaryDe: string;
+  glossary: { it: string; de: string }[];
+  questions: ReadingQuestion[];
 }
 
 export interface CafeMenuItem {
@@ -127,7 +163,7 @@ export interface OrderLine {
 
 export interface OrderExercise {
   id: string;
-  difficulty: CoreCefrLevel;
+  difficulty: CefrLevel;
   guestGreetingIt: string;
   spokenScriptIt: string;
   spokenScriptDe: string;
@@ -172,23 +208,26 @@ export interface UserState {
   srs: Record<string, SrsEntry>;
   cafeMenu: CafeMenuItem[];
   settings: AppSettings;
-  passedChecks: CoreCefrLevel[];
+  passedChecks: CefrLevel[];
   updatedAt: string;
 }
 
 export type SessionExerciseKind =
+  | 'learn_vocab'
+  | 'learn_grammar'
   | 'vocab_de_it'
   | 'vocab_it_de'
   | 'vocab_type'
   | 'phrase_builder'
   | 'grammar_drill'
-  | 'dialogue_reply';
+  | 'dialogue_reply'
+  | 'reading_comprehension';
 
 export interface SessionExercise {
   id: string;
   srsKey: string;
   moduleId: string;
-  level: CoreCefrLevel;
+  level: CefrLevel;
   kind: SessionExerciseKind;
   register: RegisterType;
   promptDe: string;
@@ -200,4 +239,9 @@ export interface SessionExercise {
   chunks?: string[];
   explanationDe: string;
   tip?: string;
+  exampleIt?: string;
+  exampleDe?: string;
+  formation?: string;
+  ruleDe?: string;
+  targetSrsKey?: string;
 }

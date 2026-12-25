@@ -13,11 +13,11 @@ type FilterTrack = 'all' | 'kaffeebar' | 'smalltalk' | 'alltag';
 type ReplyMode = 'choice' | 'builder' | 'type';
 
 export function SmalltalkTrainerView({
-  defaultLevelFocus = 'A1_A2',
+  defaultLevelFocus = 'ALL',
   onRecordAnswer,
 }: SmalltalkTrainerViewProps) {
   const [levelFilter, setLevelFilter] = useState<'ALL' | CoreCefrLevel>(
-    defaultLevelFocus === 'A1' ? 'A1' : defaultLevelFocus === 'A2' ? 'A2' : 'ALL',
+    defaultLevelFocus === 'ALL' ? 'ALL' : defaultLevelFocus,
   );
   const [filter, setFilter] = useState<FilterTrack>('all');
   const [mode, setMode] = useState<ReplyMode>('choice');
@@ -51,16 +51,9 @@ export function SmalltalkTrainerView({
 
   return (
     <div className="stack">
-      <div>
-        <span className="eyebrow">Reaktionen &amp; Smalltalk</span>
-        <h1 className="display-title" style={{ fontSize: '1.6rem' }}>
-          Gesprächstrainer
-        </h1>
-      </div>
-
       <div className="space-between" style={{ flexWrap: 'wrap', gap: 8 }}>
         <div className="row-wrap">
-          {(['ALL', 'A1', 'A2'] as const).map((lv) => (
+          {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
             <button
               key={lv}
               type="button"

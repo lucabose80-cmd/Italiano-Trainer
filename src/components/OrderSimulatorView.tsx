@@ -28,12 +28,14 @@ export function OrderSimulatorView({
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
   const [selectedModIds, setSelectedModIds] = useState<string[]>([]);
   const [selectedPlace, setSelectedPlace] = useState<OrderPlace | null>(null);
-  const [showText, setShowText] = useState(showTranscriptDefault);
+  const [showText, setShowText] = useState(
+    showTranscriptDefault || initialDifficulty === 'A1',
+  );
   const [result, setResult] = useState<{ ok: boolean; notes: string[] } | null>(null);
 
   useEffect(() => {
-    setShowText(showTranscriptDefault);
-  }, [showTranscriptDefault]);
+    setShowText(showTranscriptDefault || difficulty === 'A1');
+  }, [showTranscriptDefault, difficulty]);
 
   const activeItems = menu.filter((m) => m.active);
   const pool = activeItems.length > 0 ? activeItems : menu;
@@ -102,10 +104,7 @@ export function OrderSimulatorView({
         </div>
         <div className="row-wrap">
           <div className="segmented" role="group" aria-label="Schwierigkeit">
-            {([
-              ['A1', 'A1 (Basis)'],
-              ['A2', 'A2 (Kombi)'],
-            ] as const).map(([lv, label]) => (
+            {(['A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
               <button
                 key={lv}
                 type="button"
@@ -115,7 +114,7 @@ export function OrderSimulatorView({
                   newOrder(lv);
                 }}
               >
-                {label}
+                {lv}
               </button>
             ))}
           </div>

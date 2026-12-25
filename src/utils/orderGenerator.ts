@@ -1,7 +1,7 @@
 import { ORDER_MODIFIERS } from '../data/defaultCafeMenu';
 import {
   CafeMenuItem,
-  CoreCefrLevel,
+  CefrLevel,
   OrderExercise,
   OrderLine,
   OrderModifier,
@@ -30,7 +30,7 @@ function pickRandom<T>(arr: T[]): T {
 
 export function generateOrderExercise(
   menu: CafeMenuItem[],
-  difficulty: CoreCefrLevel = 'A1',
+  difficulty: CefrLevel = 'A1',
 ): OrderExercise {
   const active = menu.filter((m) => m.active);
   const pool = active.length > 0 ? active : menu;
@@ -41,7 +41,7 @@ export function generateOrderExercise(
   const lines: OrderLine[] = [];
 
   const firstMods: OrderModifier[] = [];
-  const modChance = difficulty === 'A1' ? 0.55 : 0.85;
+  const modChance = difficulty === 'A1' ? 0.5 : difficulty === 'A2' ? 0.8 : 0.95;
   if (firstItem.category === 'kaffee' && Math.random() < modChance) {
     const a1Mods = ['latte-avena', 'senza-lattosio', 'decaffeinato'];
     const allowed = ORDER_MODIFIERS.filter((mod) => {
@@ -56,10 +56,10 @@ export function generateOrderExercise(
   }
   lines.push({ item: firstItem, modifiers: firstMods });
 
-  if (difficulty === 'A2' && extras.length > 0 && Math.random() < 0.85) {
+  if (difficulty !== 'A1' && extras.length > 0 && (difficulty === 'B1' || difficulty === 'B2' || Math.random() < 0.85)) {
     const secondItem = pickRandom(extras);
     const secondMods: OrderModifier[] = [];
-    if (Math.random() < 0.3) {
+    if (Math.random() < 0.35) {
       const gf = ORDER_MODIFIERS.find((m) => m.id === 'senza-glutine');
       if (gf) secondMods.push(gf);
     }
@@ -81,11 +81,29 @@ export function generateOrderExercise(
 
   const joinedIt = partsIt.length === 2 ? `${partsIt[0]} e ${partsIt[1]}` : partsIt[0];
   const joinedDe = partsDe.length === 2 ? `${partsDe[0]} und ${partsDe[1]}` : partsDe[0];
-  const closingIt = register === 'tu' ? 'Grazie!' : difficulty === 'A2' ? 'Quanto viene in tutto?' : 'Grazie mille!';
-  const closingDe = register === 'tu' ? 'Danke!' : difficulty === 'A2' ? 'Was macht das zusammen?' : 'Vielen Dank!';
 
-  const spokenScriptIt = `${greeting} Vorrei ${joinedIt}, ${PLACE_LABELS[place].it}. ${closingIt}`;
-  const spokenScriptDe = `${greeting} Ich hätte gern ${joinedDe}, ${PLACE_LABELS[place].de.toLowerCase()}. ${closingDe}`;
+  let leadIt = 'Vorrei';
+  let leadDe = 'Ich hätte gern';
+  let closingIt = register === 'tu' ? 'Grazie!' : 'Grazie mille!';
+  let closingDe = register === 'tu' ? 'Danke!' : 'Vielen Dank!';
+
+  if (difficulty === 'A2' && register === 'lei') {
+    closingIt = 'Quanto viene in tutto?';
+    closingDe = 'Was macht das zusammen?';
+  } else if (difficulty === 'B1') {
+    leadIt = 'Se possibile, vorrei';
+    leadDe = 'Wenn möglich, hätte ich gern';
+    closingIt = 'Posso pagare con la carta?';
+    closingDe = 'Kann ich mit Karte zahlen?';
+  } else if (difficulty === 'B2') {
+    leadIt = 'Senza fretta, mi farebbe';
+    leadDe = 'Ohne Eile, würden Sie mir zubereiten';
+    closingIt = 'E poi quando ha un attimo, mi porta il conto.';
+    closingDe = 'Und wenn Sie kurz Zeit haben, bringen Sie mir die Rechnung.';
+  }
+
+  const spokenScriptIt = `${greeting} ${leadIt} ${joinedIt}, ${PLACE_LABELS[place].it}. ${closingIt}`;
+  const spokenScriptDe = `${greeting} ${leadDe} ${joinedDe}, ${PLACE_LABELS[place].de.toLowerCase()}. ${closingDe}`;
 
   const totalEur = Number(lines.reduce((sum, l) => sum + l.item.priceEur, 0).toFixed(2));
   const places: OrderPlace[] = ['al_banco', 'al_tavolo', 'da_portare_via'];

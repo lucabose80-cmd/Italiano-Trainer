@@ -122,12 +122,14 @@ export function SettingsDialog({
         </div>
 
         <div className="setting-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <strong>Lernfokus (A1 → A2)</strong>
+          <strong>Lernfokus (A1 → B2)</strong>
           <div className="segmented" style={{ width: '100%' }}>
             {([
-              ['A1', 'Fokus: A1'],
-              ['A1_A2', 'A1 + A2'],
-              ['A2', 'Fokus: A2'],
+              ['A1', 'A1'],
+              ['A2', 'A2'],
+              ['B1', 'B1'],
+              ['B2', 'B2'],
+              ['ALL', 'Alle'],
             ] as const).map(([id, label]) => (
               <button
                 key={id}

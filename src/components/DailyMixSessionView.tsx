@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, Award, CheckCircle2, RotateCcw } from 'lucide-react';
-import { CoreCefrLevel, SessionExercise, TtsSpeed } from '../types/italian';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, RotateCcw } from 'lucide-react';
+import { CefrLevel, SessionExercise, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { speakItalian } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
@@ -10,9 +10,10 @@ interface DailyMixSessionViewProps {
   exercises: SessionExercise[];
   ttsSpeed: TtsSpeed;
   autoSpeak: boolean;
-  isLevelCheck?: CoreCefrLevel;
+  isLevelCheck?: CefrLevel;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
-  onCompleteCheck?: (level: CoreCefrLevel, passed: boolean) => void;
+  onMarkKnown?: (srsKey: string) => void;
+  onCompleteCheck?: (level: CefrLevel, passed: boolean) => void;
   onExit: () => void;
 }
 
@@ -25,41 +26,58 @@ export function DailyMixSessionView({
   autoSpeak,
   isLevelCheck,
   onRecordAnswer,
+  onMarkKnown,
   onCompleteCheck,
   onExit,
 }: DailyMixSessionViewProps) {
   const [index, setIndex] = useState(0);
+  const [skippedKeys, setSkippedKeys] = useState<string[]>([]);
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [builtChunks, setBuiltChunks] = useState<string[]>([]);
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState<{ correct: boolean; accentWarning?: string } | null>(null);
   const [sessionCorrect, setSessionCorrect] = useState(0);
+  const [quizCount, setQuizCount] = useState(0);
   const [checkReported, setCheckReported] = useState(false);
 
-  const done = index >= exercises.length;
-  const ex = exercises[index];
+  const activeExercises = useMemo(
+    () =>
+      exercises.filter(
+        (item) =>
+          item.kind === 'learn_vocab' ||
+          item.kind === 'learn_grammar' ||
+          !skippedKeys.includes(item.srsKey),
+      ),
+    [exercises, skippedKeys],
+  );
+
+  const done = index >= activeExercises.length;
+  const ex = activeExercises[index];
+  const isTeachCard = ex?.kind === 'learn_vocab' || ex?.kind === 'learn_grammar';
 
   useEffect(() => {
-    if (autoSpeak && ex?.speakText && !done) {
+    if ((autoSpeak || isTeachCard) && ex?.speakText && !done) {
       speakItalian(ex.speakText, ttsSpeed);
     }
-  }, [autoSpeak, done, ex, ttsSpeed]);
+  }, [autoSpeak, isTeachCard, done, ex, ttsSpeed]);
 
   useEffect(() => {
     if (done && isLevelCheck && !checkReported && onCompleteCheck && exercises.length > 0) {
-      const pct = Math.round((sessionCorrect / exercises.length) * 100);
+      const pct = Math.round((sessionCorrect / Math.max(1, quizCount)) * 100);
       setCheckReported(true);
       onCompleteCheck(isLevelCheck, pct >= 80);
     }
-  }, [done, isLevelCheck, checkReported, onCompleteCheck, sessionCorrect, exercises.length]);
+  }, [done, isLevelCheck, checkReported, onCompleteCheck, sessionCorrect, quizCount, exercises.length]);
 
   const submitAnswer = (raw: string) => {
     if (!ex || checked) return;
-    const isItToDe = ex.kind === 'vocab_it_de';
-    const evalRes: { correct: boolean; accentWarning?: string } = isItToDe
+    const isDirectChoice =
+      ex.kind === 'vocab_it_de' || ex.kind === 'reading_comprehension';
+    const evalRes: { correct: boolean; accentWarning?: string } = isDirectChoice
       ? { correct: raw.trim().toLowerCase() === ex.answer.trim().toLowerCase() }
       : evaluateItalianAnswer(raw, ex.acceptedAnswers);
     setChecked({ correct: evalRes.correct, accentWarning: evalRes.accentWarning });
+    setQuizCount((q) => q + 1);
     if (evalRes.correct) setSessionCorrect((c) => c + 1);
     onRecordAnswer(ex.srsKey, evalRes.correct);
   };
@@ -73,7 +91,8 @@ export function DailyMixSessionView({
   };
 
   if (done) {
-    const pct = exercises.length > 0 ? Math.round((sessionCorrect / exercises.length) * 100) : 0;
+    const totalQ = Math.max(1, quizCount);
+    const pct = quizCount > 0 ? Math.round((sessionCorrect / totalQ) * 100) : 100;
     const passed = isLevelCheck ? pct >= 80 : true;
     return (
       <div className="card stack" style={{ textAlign: 'center', alignItems: 'center', padding: 32 }}>
@@ -87,10 +106,12 @@ export function DailyMixSessionView({
             ? passed
               ? `Stufe ${isLevelCheck} bestanden!`
               : `Fast geschafft (${isLevelCheck}-Check)`
-            : 'Perfetto! Runde geschafft.'}
+            : 'Perfetto! Lektion geschafft.'}
         </h2>
         <p className="muted" style={{ margin: 0 }}>
-          {sessionCorrect} von {exercises.length} richtig ({pct}%)
+          {quizCount > 0
+            ? `${sessionCorrect} von ${quizCount} Aufgaben richtig (${pct}%)`
+            : 'Alle neuen Karten als bekannt markiert'}
           {isLevelCheck
             ? passed
               ? ' · Meilenstein gespeichert!'
@@ -106,7 +127,144 @@ export function DailyMixSessionView({
     );
   }
 
-  const pct = Math.round((index / Math.max(1, exercises.length)) * 100);
+  const pct = Math.round((index / Math.max(1, activeExercises.length)) * 100);
+
+  if (ex.kind === 'learn_vocab') {
+    return (
+      <div className="stack">
+        <div className="space-between">
+          <button type="button" className="btn-ghost" onClick={onExit}>
+            <ArrowLeft size={16} />
+            <span>{title}</span>
+          </button>
+          <span className="muted" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+            {index + 1} / {activeExercises.length}
+          </span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill sage" style={{ width: `${pct}%` }} />
+        </div>
+
+        <article className="card stack" style={{ padding: 22 }}>
+          <div className="row-wrap" style={{ gap: 6 }}>
+            <span className="badge sage">
+              <BookOpenCheck size={12} /> Neu lernen
+            </span>
+            <span className="badge accent">{ex.level}</span>
+            {ex.register !== 'neutral' && (
+              <span className="badge crema">
+                {ex.register === 'lei' ? 'Lei (Sie-Form)' : 'tu (Du-Form)'}
+              </span>
+            )}
+          </div>
+
+          <div style={{ padding: '8px 0' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem', fontWeight: 700, color: 'var(--accent)', lineHeight: 1.15 }}>
+              {ex.promptIt}
+            </div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 600, marginTop: 6 }}>
+              {ex.promptDe}
+            </div>
+          </div>
+
+          <div className="row-wrap">
+            <SpeakButton text={ex.promptIt ?? ''} speed="normal" label="Anhören" />
+            <SpeakButton text={ex.promptIt ?? ''} speed="slow" label="Langsam (0.7×)" />
+          </div>
+
+          {ex.exampleIt && (
+            <div className="ticket-box">
+              <div className="eyebrow">Beispiel im Kontext</div>
+              <div style={{ fontWeight: 700 }}>{ex.exampleIt}</div>
+              <div className="muted" style={{ fontSize: '0.86rem' }}>{ex.exampleDe}</div>
+              <div style={{ marginTop: 4 }}>
+                <SpeakButton text={ex.exampleIt} speed="normal" label="Beispiel anhören" />
+              </div>
+            </div>
+          )}
+
+          {ex.tip && (
+            <div className="feedback-box" style={{ fontSize: '0.86rem' }}>
+              <strong>Tipp:</strong> {ex.tip}
+            </div>
+          )}
+
+          <div className="row-wrap" style={{ marginTop: 6 }}>
+            <button type="button" className="btn-primary" onClick={next}>
+              Verstanden — weiter
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                onMarkKnown?.(ex.srsKey);
+                setSkippedKeys((prev) => [...prev, ex.srsKey]);
+                next();
+              }}
+            >
+              Kann ich schon
+            </button>
+          </div>
+        </article>
+      </div>
+    );
+  }
+
+  if (ex.kind === 'learn_grammar') {
+    return (
+      <div className="stack">
+        <div className="space-between">
+          <button type="button" className="btn-ghost" onClick={onExit}>
+            <ArrowLeft size={16} />
+            <span>{title}</span>
+          </button>
+          <span className="muted" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+            {index + 1} / {activeExercises.length}
+          </span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill sage" style={{ width: `${pct}%` }} />
+        </div>
+
+        <article className="card stack" style={{ padding: 22 }}>
+          <div className="row-wrap" style={{ gap: 6 }}>
+            <span className="badge sage">
+              <BookOpenCheck size={12} /> Regel lernen
+            </span>
+            <span className="badge accent">{ex.level}</span>
+          </div>
+
+          <h2 style={{ fontSize: '1.35rem' }}>{ex.promptDe}</h2>
+          <p className="muted" style={{ margin: 0 }}>{ex.promptIt}</p>
+
+          {ex.formation && (
+            <div className="ticket-box">
+              <div className="eyebrow">Muster / Bildung</div>
+              <strong style={{ fontSize: '0.94rem' }}>{ex.formation}</strong>
+            </div>
+          )}
+
+          <p style={{ margin: 0, lineHeight: 1.55 }}>{ex.ruleDe}</p>
+
+          {ex.exampleIt && (
+            <div className="ticket-box">
+              <div className="eyebrow">Beispiel</div>
+              <div style={{ fontWeight: 700 }}>{ex.exampleIt}</div>
+              <div className="muted" style={{ fontSize: '0.86rem' }}>{ex.exampleDe}</div>
+              <div style={{ marginTop: 4 }}>
+                <SpeakButton text={ex.exampleIt} speed="normal" label="Anhören" />
+              </div>
+            </div>
+          )}
+
+          <button type="button" className="btn-primary" style={{ alignSelf: 'flex-start' }} onClick={next}>
+            Verstanden — jetzt üben
+          </button>
+        </article>
+      </div>
+    );
+  }
+
   const useBuilder = Boolean(ex.chunks && ex.chunks.length > 0);
   const useChoices = !useBuilder && Boolean(ex.choices && ex.choices.length > 0);
 
@@ -118,7 +276,7 @@ export function DailyMixSessionView({
           <span>{title}</span>
         </button>
         <span className="muted" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-          {index + 1} / {exercises.length}
+          {index + 1} / {activeExercises.length}
         </span>
       </div>
       <div className="progress-track">
@@ -138,19 +296,21 @@ export function DailyMixSessionView({
               ? 'Grammatik'
               : ex.kind === 'dialogue_reply'
                 ? 'Dialog-Reaktion'
-                : ex.kind === 'phrase_builder'
-                  ? 'Satz-Puzzle'
-                  : ex.kind === 'vocab_type'
-                    ? 'Aktiv schreiben'
-                    : ex.kind === 'vocab_it_de'
-                      ? 'Italienisch → Deutsch'
-                      : 'Deutsch → Italienisch'}
+                : ex.kind === 'reading_comprehension'
+                  ? 'Leseverstehen'
+                  : ex.kind === 'phrase_builder'
+                    ? 'Satz-Puzzle'
+                    : ex.kind === 'vocab_type'
+                      ? 'Aktiv schreiben'
+                      : ex.kind === 'vocab_it_de'
+                        ? 'Italienisch → Deutsch'
+                        : 'Deutsch → Italienisch'}
           </span>
         </div>
 
-        <h2 style={{ fontSize: '1.25rem' }}>{ex.promptDe}</h2>
+        <h2 style={{ fontSize: '1.2rem' }}>{ex.promptDe}</h2>
         {ex.promptIt && (
-          <div style={{ fontSize: '1.12rem', fontWeight: 600, color: 'var(--accent)' }}>
+          <div style={{ fontSize: '1.06rem', fontWeight: 600, color: 'var(--accent)', lineHeight: 1.45 }}>
             {ex.promptIt}
           </div>
         )}
@@ -242,11 +402,7 @@ export function DailyMixSessionView({
                 >
                   Prüfen
                 </button>
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => setBuiltChunks([])}
-                >
+                <button type="button" className="btn-ghost" onClick={() => setBuiltChunks([])}>
                   <RotateCcw size={15} /> Zurücksetzen
                 </button>
               </div>
@@ -305,7 +461,7 @@ export function DailyMixSessionView({
               style={{ marginTop: 8, alignSelf: 'flex-start' }}
               onClick={next}
             >
-              {index + 1 >= exercises.length ? 'Ergebnis ansehen' : 'Weiter'}
+              {index + 1 >= activeExercises.length ? 'Ergebnis ansehen' : 'Weiter'}
             </button>
           </div>
         )}

@@ -1,24 +1,28 @@
+import { useState } from 'react';
 import { Award, BookOpen, Coffee, Flame, MessageCircle, Play, Sparkles } from 'lucide-react';
 import { MODULES } from '../data/modules';
-import { CoreCefrLevel, DailyStats, LevelFocus, SrsEntry } from '../types/italian';
-import { getLevelReadiness, getModuleProgress } from '../utils/srsEngine';
+import { CefrLevel, DailyStats, LevelFocus, SrsEntry } from '../types/italian';
+import { getLevelReadiness, getModuleProgress, getNextRecommendedModule } from '../utils/srsEngine';
 
 interface HomeViewProps {
   todayStats: DailyStats;
   dailyGoal: number;
   streakDays: number;
   targetLevel: LevelFocus;
-  passedChecks: CoreCefrLevel[];
+  passedChecks: CefrLevel[];
   srs: Record<string, SrsEntry>;
   activeMenuCount: number;
   onChangeTargetLevel: (level: LevelFocus) => void;
+  onStartGuidedLesson: (moduleId: string) => void;
   onStartDailyMix: (moduleId?: string) => void;
-  onStartLevelCheck: (level: CoreCefrLevel) => void;
+  onStartLevelCheck: (level: CefrLevel) => void;
   onOpenOrderSim: () => void;
   onOpenSmalltalk: () => void;
   onOpenGrammar: () => void;
   onOpenMenu: () => void;
 }
+
+const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2'];
 
 export function HomeView({
   todayStats,
@@ -29,6 +33,7 @@ export function HomeView({
   srs,
   activeMenuCount,
   onChangeTargetLevel,
+  onStartGuidedLesson,
   onStartDailyMix,
   onStartLevelCheck,
   onOpenOrderSim,
@@ -36,6 +41,10 @@ export function HomeView({
   onOpenGrammar,
   onOpenMenu,
 }: HomeViewProps) {
+  const [moduleLevelTab, setModuleLevelTab] = useState<CefrLevel>(
+    targetLevel === 'ALL' ? 'A1' : targetLevel,
+  );
+
   const goalPct = Math.min(100, Math.round((todayStats.answered / Math.max(1, dailyGoal)) * 100));
   const goalDone = todayStats.answered >= dailyGoal;
   const accuracy =
@@ -43,37 +52,27 @@ export function HomeView({
       ? Math.round((todayStats.correct / todayStats.answered) * 100)
       : 0;
 
-  const a1 = getLevelReadiness('A1', srs);
-  const a2 = getLevelReadiness('A2', srs);
-  const a1Modules = MODULES.filter((m) => m.level === 'A1');
-  const a2Modules = MODULES.filter((m) => m.level === 'A2');
-
-  const focusLabel =
-    targetLevel === 'A1' ? 'Fokus: A1' : targetLevel === 'A2' ? 'Fokus: A2' : 'A1 + A2';
-
-  const orderedGroups =
-    targetLevel === 'A2'
-      ? [
-          { level: 'A2' as const, title: 'Stufe A2 (6 Module)', items: a2Modules },
-          { level: 'A1' as const, title: 'Stufe A1 (6 Module)', items: a1Modules },
-        ]
-      : [
-          { level: 'A1' as const, title: 'Stufe A1 (6 Module)', items: a1Modules },
-          { level: 'A2' as const, title: 'Stufe A2 (6 Module)', items: a2Modules },
-        ];
+  const isBrandNew = Object.keys(srs).length === 0;
+  const nextMod = getNextRecommendedModule(targetLevel, srs);
+  const visibleModules = MODULES.filter((m) => m.level === moduleLevelTab);
 
   return (
     <div className="stack" style={{ gap: 22 }}>
       <section className="hero-card">
         <div className="space-between" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <div className="stack" style={{ gap: 6 }}>
-            <span className="eyebrow">A1 → A2 · Kaffeebar &amp; Alltag</span>
+            <span className="eyebrow">A1 → B2 · Kaffeebar &amp; Alltag</span>
             <h1 className="display-title">
-              {goalDone ? 'Bravissimo! Tagesziel erreicht.' : 'Ciao! Bereit für heute?'}
+              {goalDone
+                ? 'Bravissimo! Tagesziel erreicht.'
+                : isBrandNew
+                  ? 'Bei 0 starten — Schritt für Schritt.'
+                  : 'Ciao! Bereit für heute?'}
             </h1>
             <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
-              {todayStats.answered} von {dailyGoal} Aufgaben geschafft
-              {todayStats.answered > 0 ? ` · ${accuracy}% richtig` : ''}
+              {isBrandNew
+                ? 'Erst 5 neue Wörter & 1 Regel mit Aussprache lernen, danach direkt festigen — kein Vorwissen nötig.'
+                : `${todayStats.answered} von ${dailyGoal} Aufgaben geschafft${todayStats.answered > 0 ? ` · ${accuracy}% richtig` : ''}`}
             </p>
           </div>
           <span className="badge crema" style={{ padding: '6px 12px', fontSize: '0.82rem' }}>
@@ -88,15 +87,20 @@ export function HomeView({
         <div className="space-between" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div className="segmented" role="group" aria-label="Lernfokus">
             {([
-              ['A1', 'Fokus: A1'],
-              ['A1_A2', 'A1 + A2'],
-              ['A2', 'Fokus: A2'],
+              ['A1', 'A1'],
+              ['A2', 'A2'],
+              ['B1', 'B1'],
+              ['B2', 'B2'],
+              ['ALL', 'Alle'],
             ] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 className={targetLevel === id ? 'active' : ''}
-                onClick={() => onChangeTargetLevel(id)}
+                onClick={() => {
+                  onChangeTargetLevel(id);
+                  if (id !== 'ALL') setModuleLevelTab(id);
+                }}
               >
                 {label}
               </button>
@@ -104,29 +108,49 @@ export function HomeView({
           </div>
 
           <div className="row-wrap">
-            <button type="button" className="btn-primary" onClick={() => onStartDailyMix()}>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => onStartGuidedLesson(nextMod.id)}
+            >
               <Play size={16} />
-              <span>Tages-Mix ({focusLabel})</span>
+              <span>Lektion: {nextMod.title} ({nextMod.level})</span>
             </button>
-            <button type="button" className="btn-secondary" onClick={onOpenOrderSim}>
-              <Coffee size={16} />
-              <span>Bestell-Simulator</span>
+            <button type="button" className="btn-secondary" onClick={() => onStartDailyMix()}>
+              <span>Tages-Mix</span>
             </button>
           </div>
         </div>
       </section>
 
-      {/* A1 & A2 Meilenstein-Karten */}
+      {isBrandNew && (
+        <section className="card stack" style={{ gap: 8, borderColor: 'var(--sage)' }}>
+          <div className="eyebrow" style={{ color: 'var(--sage)' }}>So lernst du komplett von 0</div>
+          <div style={{ fontSize: '0.9rem', lineHeight: 1.55 }}>
+            <strong>1. Erst kennenlernen:</strong> Du bekommst immer zuerst neue Lernkarten mit
+            it-IT-Sprachausgabe (Normal &amp; Langsam), Übersetzung und Alltagstipp.
+            <br />
+            <strong>2. Sofort anwenden:</strong> Danach übst du genau diese Wörter in sanften
+            Aufgaben — nichts wird unvorbereitet abgefragt.
+            <br />
+            <strong>3. Stufe abschließen:</strong> Arbeite dich von A1 → A2 → B1 → B2 mit
+            jeweils 20-Aufgaben-Meilenstein-Checks hoch.
+          </div>
+        </section>
+      )}
+
+      {/* 4 CEFR Meilenstein-Karten */}
       <section className="stack" style={{ gap: 10 }}>
-        <div className="eyebrow">Dein Weg zu A1 &amp; A2</div>
+        <div className="eyebrow">Dein Weg: A1 → A2 → B1 → B2</div>
         <div className="module-grid">
-          {([a1, a2] as const).map((st) => {
-            const passed = passedChecks.includes(st.level);
+          {LEVELS.map((lv) => {
+            const st = getLevelReadiness(lv, srs);
+            const passed = passedChecks.includes(lv);
             return (
-              <article key={st.level} className="card stack" style={{ gap: 10 }}>
+              <article key={lv} className="card stack" style={{ gap: 10 }}>
                 <div className="space-between">
                   <div className="row" style={{ gap: 8 }}>
-                    <span className="badge accent">Stufe {st.level}</span>
+                    <span className="badge accent">Stufe {lv}</span>
                     {passed && (
                       <span className="badge sage">
                         <Award size={12} /> Bestanden
@@ -138,17 +162,17 @@ export function HomeView({
                 <div className="progress-track">
                   <div className="progress-fill sage" style={{ width: `${st.percent}%` }} />
                 </div>
-                <div className="muted" style={{ fontSize: '0.8rem' }}>
-                  Vokabeln {st.vocabLearned}/{st.vocabTotal} · Grammatik {st.grammarLearned}/{st.grammarTotal} · Dialoge {st.dialoguesLearned}/{st.dialoguesTotal}
+                <div className="muted" style={{ fontSize: '0.78rem' }}>
+                  Vokabeln {st.vocabLearned}/{st.vocabTotal} · Grammatik {st.grammarLearned}/{st.grammarTotal} · Dialoge {st.dialoguesLearned}/{st.dialoguesTotal} · Texte {st.readingsLearned}/{st.readingsTotal}
                 </div>
                 <button
                   type="button"
                   className={passed ? 'btn-secondary' : 'btn-primary'}
                   style={{ minHeight: 38, fontSize: '0.84rem' }}
-                  onClick={() => onStartLevelCheck(st.level)}
+                  onClick={() => onStartLevelCheck(lv)}
                 >
                   <Award size={15} />
-                  <span>{st.level}-Check starten (15 Aufgaben)</span>
+                  <span>{lv}-Check starten (20 Aufgaben)</span>
                 </button>
               </article>
             );
@@ -161,73 +185,85 @@ export function HomeView({
         <div className="quick-grid">
           <button type="button" className="quick-tile" onClick={onOpenOrderSim}>
             <Coffee size={20} color="var(--accent)" />
-            <strong>Bestell- &amp; Hör-Simulator</strong>
-            <span>{activeMenuCount} Produkte · A1/A2-Modus</span>
+            <strong>Bestell-Simulator</strong>
+            <span>{activeMenuCount} Produkte · A1–B2</span>
           </button>
           <button type="button" className="quick-tile" onClick={onOpenSmalltalk}>
             <MessageCircle size={20} color="var(--sage)" />
-            <strong>Smalltalk &amp; Reaktionen</strong>
-            <span>Lei vs. tu · 16 Situationen</span>
+            <strong>Praxis-Studio</strong>
+            <span>32 Dialoge &amp; 12 Hörtexte</span>
           </button>
           <button type="button" className="quick-tile" onClick={onOpenGrammar}>
             <BookOpen size={20} color="var(--crema)" />
             <strong>Grammatik &amp; Verben</strong>
-            <span>12 Regeln + 16 Verb-Trainer</span>
+            <span>48 Regeln &amp; 40 Verben</span>
           </button>
           <button type="button" className="quick-tile" onClick={onOpenMenu}>
             <Sparkles size={20} color="var(--accent)" />
             <strong>Unsere Speisekarte</strong>
-            <span>Produkte &amp; Preise selbst pflegen</span>
+            <span>Produkte &amp; Preise pflegen</span>
           </button>
         </div>
       </section>
 
-      {orderedGroups.map((group) => (
-        <section key={group.level} className="stack" style={{ gap: 10 }}>
-          <div className="eyebrow">{group.title}</div>
-          <div className="module-grid">
-            {group.items.map((mod) => {
-              const prog = getModuleProgress(mod.id, srs);
-              return (
-                <article key={mod.id} className="card stack" style={{ gap: 10 }}>
-                  <div className="space-between" style={{ alignItems: 'flex-start' }}>
-                    <div>
-                      <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
-                        <span className="badge accent">{mod.level}</span>
-                        <span className="badge">
-                          {mod.track === 'kaffeebar'
-                            ? 'Kaffeebar'
-                            : mod.track === 'smalltalk'
-                              ? 'Smalltalk'
-                              : mod.track === 'grammatik'
-                                ? 'Grammatik'
-                                : 'Alltag'}
-                        </span>
-                      </div>
-                      <h3 style={{ fontSize: '1rem' }}>{mod.title}</h3>
-                      <div className="muted" style={{ fontSize: '0.8rem' }}>{mod.subtitle}</div>
-                    </div>
-                    <span className="muted" style={{ fontSize: '0.78rem', fontWeight: 700 }}>
-                      {prog.percent}%
-                    </span>
-                  </div>
-                  <div className="progress-track">
-                    <div className="progress-fill sage" style={{ width: `${prog.percent}%` }} />
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    style={{ minHeight: 38, fontSize: '0.84rem' }}
-                    onClick={() => onStartDailyMix(mod.id)}
-                  >
-                    Modul üben ({prog.learned}/{prog.total})
-                  </button>
-                </article>
-              );
-            })}
+      <section className="stack" style={{ gap: 10 }}>
+        <div className="space-between" style={{ flexWrap: 'wrap' }}>
+          <div className="eyebrow">24 Module nach GER-Stufe</div>
+          <div className="row-wrap" style={{ gap: 6 }}>
+            {LEVELS.map((lv) => (
+              <button
+                key={lv}
+                type="button"
+                className={`chip ${moduleLevelTab === lv ? 'active' : ''}`}
+                onClick={() => setModuleLevelTab(lv)}
+              >
+                {lv} (6)
+              </button>
+            ))}
           </div>
-        </section>
-      ))}
+        </div>
+        <div className="module-grid">
+          {visibleModules.map((mod) => {
+            const prog = getModuleProgress(mod.id, srs);
+            return (
+              <article key={mod.id} className="card stack" style={{ gap: 10 }}>
+                <div className="space-between" style={{ alignItems: 'flex-start' }}>
+                  <div>
+                    <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
+                      <span className="badge accent">{mod.level}</span>
+                      <span className="badge">
+                        {mod.track === 'kaffeebar'
+                          ? 'Kaffeebar'
+                          : mod.track === 'smalltalk'
+                            ? 'Smalltalk'
+                            : mod.track === 'grammatik'
+                              ? 'Grammatik'
+                              : 'Alltag'}
+                      </span>
+                    </div>
+                    <h3 style={{ fontSize: '1rem' }}>{mod.title}</h3>
+                    <div className="muted" style={{ fontSize: '0.8rem' }}>{mod.subtitle}</div>
+                  </div>
+                  <span className="muted" style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+                    {prog.percent}%
+                  </span>
+                </div>
+                <div className="progress-track">
+                  <div className="progress-fill sage" style={{ width: `${prog.percent}%` }} />
+                </div>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ minHeight: 38, fontSize: '0.84rem' }}
+                  onClick={() => onStartGuidedLesson(mod.id)}
+                >
+                  Lektion lernen ({prog.learned}/{prog.total})
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

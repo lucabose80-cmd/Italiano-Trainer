@@ -1,20 +1,21 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronUp, RefreshCw, Search } from 'lucide-react';
 import { GRAMMAR_BANK } from '../data/grammarBank';
 import { VERB_BANK } from '../data/verbBank';
-import { CoreCefrLevel, LevelFocus, VerbPronoun } from '../types/italian';
+import { CefrLevel, LevelFocus, VerbPronoun, VerbTense } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { SpeakButton } from './SpeakButton';
 
 interface GrammarViewProps {
   defaultLevelFocus?: LevelFocus;
+  isBeginner?: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
 }
 
 const PRONOUN_LABELS: Record<VerbPronoun, string> = {
   io: 'io (ich)',
   tu: 'tu (du)',
-  lui_lei: 'lui / lei / Lei (er/sie/Sie)',
+  lui_lei: 'lui / lei / Lei',
   noi: 'noi (wir)',
   voi: 'voi (ihr)',
   loro: 'loro (sie)',
@@ -22,27 +23,51 @@ const PRONOUN_LABELS: Record<VerbPronoun, string> = {
 
 const PRONOUNS: VerbPronoun[] = ['io', 'tu', 'lui_lei', 'noi', 'voi', 'loro'];
 
+const TENSE_LABELS: Record<VerbTense, string> = {
+  presente: 'A1: Presente',
+  passatoProssimo: 'A2: Passato prossimo (io)',
+  imperfetto: 'A2: Imperfetto (io)',
+  futuro: 'A2: Futuro (io)',
+  condizionale: 'A2: Condizionale (io)',
+  congiuntivoPresente: 'B1: Cong. presente (io)',
+  imperativo: 'B1: Imperativo (Lei)',
+  congiuntivoImperfetto: 'B2: Cong. imperfetto (io)',
+  passatoRemoto: 'B2: Passato remoto (lui)',
+};
+
 export function GrammarView({
-  defaultLevelFocus = 'A1_A2',
+  defaultLevelFocus = 'ALL',
+  isBeginner = false,
   onRecordAnswer,
 }: GrammarViewProps) {
   const [tab, setTab] = useState<'rules' | 'verbs'>('rules');
-  const [level, setLevel] = useState<'ALL' | CoreCefrLevel>(
-    defaultLevelFocus === 'A1' ? 'A1' : defaultLevelFocus === 'A2' ? 'A2' : 'ALL',
+  const [level, setLevel] = useState<'ALL' | CefrLevel>(
+    defaultLevelFocus === 'ALL' ? 'ALL' : defaultLevelFocus,
   );
+  const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(GRAMMAR_BANK[0]?.id ?? null);
   const [drillResults, setDrillResults] = useState<Record<string, boolean>>({});
 
   // Verb trainer state
+  const [tense, setTense] = useState<VerbTense>('presente');
+  const [learnMode, setLearnMode] = useState<boolean>(isBeginner);
   const [verbIdx, setVerbIdx] = useState(0);
   const [pronounIdx, setPronounIdx] = useState(0);
   const [verbTyped, setVerbTyped] = useState('');
   const [verbChecked, setVerbChecked] = useState<{ ok: boolean; hint?: string } | null>(null);
 
-  const cards = useMemo(
-    () => (level === 'ALL' ? GRAMMAR_BANK : GRAMMAR_BANK.filter((g) => g.level === level)),
-    [level],
-  );
+  const cards = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return GRAMMAR_BANK.filter(
+      (g) =>
+        (level === 'ALL' || g.level === level) &&
+        (!q ||
+          g.title.toLowerCase().includes(q) ||
+          g.summary.toLowerCase().includes(q) ||
+          g.formation.toLowerCase().includes(q)),
+    );
+  }, [level, query]);
+
   const verbPool = useMemo(() => {
     const filtered = level === 'ALL' ? VERB_BANK : VERB_BANK.filter((v) => v.level === level);
     return filtered.length > 0 ? filtered : VERB_BANK;
@@ -50,13 +75,37 @@ export function GrammarView({
 
   const currentVerb = verbPool[verbIdx % verbPool.length];
   const currentPronoun = PRONOUNS[pronounIdx % PRONOUNS.length];
-  const expectedVerbForm = currentVerb.presente[currentPronoun];
+
+  const getExpectedVerb = (): { label: string; form: string } => {
+    switch (tense) {
+      case 'presente':
+        return { label: PRONOUN_LABELS[currentPronoun], form: currentVerb.presente[currentPronoun] };
+      case 'passatoProssimo':
+        return { label: 'io (Passato prossimo)', form: currentVerb.passatoProssimo.ioForm };
+      case 'imperfetto':
+        return { label: 'io (Imperfetto)', form: currentVerb.imperfetto.io };
+      case 'futuro':
+        return { label: 'io (Futuro semplice)', form: currentVerb.futuro.io };
+      case 'condizionale':
+        return { label: 'io (Condizionale)', form: currentVerb.condizionale.io };
+      case 'congiuntivoPresente':
+        return { label: 'che io (Congiuntivo pres.)', form: currentVerb.congiuntivoPresente.io };
+      case 'imperativo':
+        return { label: 'Lei (Imperativo)', form: currentVerb.imperativo.lei };
+      case 'congiuntivoImperfetto':
+        return { label: 'che io (Congiuntivo imp.)', form: currentVerb.congiuntivoImperfetto.io };
+      case 'passatoRemoto':
+        return { label: 'lui / lei (Passato remoto)', form: currentVerb.passatoRemoto.lui_lei };
+    }
+  };
+
+  const expected = getExpectedVerb();
 
   const checkVerb = () => {
     if (!verbTyped.trim() || verbChecked) return;
-    const res = evaluateItalianAnswer(verbTyped, [expectedVerbForm]);
+    const res = evaluateItalianAnswer(verbTyped, [expected.form]);
     setVerbChecked({ ok: res.correct, hint: res.accentWarning });
-    onRecordAnswer(`verb:${currentVerb.id}`, res.correct);
+    onRecordAnswer(`verb:${currentVerb.id}:${tense}`, res.correct);
   };
 
   const nextVerb = () => {
@@ -69,7 +118,7 @@ export function GrammarView({
   return (
     <div className="stack">
       <div>
-        <span className="eyebrow">Auf Deutsch erklärt · Aktiv üben</span>
+        <span className="eyebrow">Auf Deutsch erklärt · A1 bis B2</span>
         <h1 className="display-title" style={{ fontSize: '1.6rem' }}>
           Grammatik &amp; Verben
         </h1>
@@ -97,7 +146,7 @@ export function GrammarView({
       </div>
 
       <div className="row-wrap">
-        {(['ALL', 'A1', 'A2'] as const).map((lv) => (
+        {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
           <button
             key={lv}
             type="button"
@@ -109,13 +158,29 @@ export function GrammarView({
               setVerbChecked(null);
             }}
           >
-            {lv === 'ALL' ? 'Alle Stufen' : `Stufe ${lv}`}
+            {lv === 'ALL' ? 'Alle' : lv}
           </button>
         ))}
       </div>
 
       {tab === 'rules' && (
         <div className="stack">
+          <div style={{ position: 'relative' }}>
+            <Search
+              size={16}
+              color="var(--ink-muted)"
+              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+            />
+            <input
+              type="search"
+              className="text-input"
+              style={{ paddingLeft: 36 }}
+              placeholder="Regel suchen (z. B. Congiuntivo, Passato, Artikel, Lei)…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+
           {cards.map((card) => {
             const isOpen = openId === card.id;
             return (
@@ -137,7 +202,7 @@ export function GrammarView({
                       <span className="badge accent">{card.level}</span>
                       {card.registerNote && <span className="badge crema">{card.registerNote}</span>}
                     </div>
-                    <h2 style={{ fontSize: '1.08rem' }}>{card.title}</h2>
+                    <h2 style={{ fontSize: '1.05rem' }}>{card.title}</h2>
                     <p className="muted" style={{ margin: '2px 0 0', fontSize: '0.84rem' }}>
                       {card.summary}
                     </p>
@@ -237,30 +302,54 @@ export function GrammarView({
 
       {tab === 'verbs' && (
         <article className="card stack">
-          <div className="space-between">
+          <div className="space-between" style={{ flexWrap: 'wrap', gap: 8 }}>
             <div className="row-wrap" style={{ gap: 6 }}>
               <span className="badge accent">{currentVerb.level}</span>
               {currentVerb.irregular && <span className="badge crema">Unregelmäßig</span>}
-              <span className="badge">Presente</span>
             </div>
-            <button type="button" className="btn-ghost" onClick={nextVerb}>
-              <RefreshCw size={15} /> Überspringen
-            </button>
+            <div className="row-wrap" style={{ gap: 6 }}>
+              <button
+                type="button"
+                className="pill-toggle"
+                aria-pressed={learnMode}
+                onClick={() => setLearnMode((m) => !m)}
+              >
+                {learnMode ? 'Lern-Modus (Tabelle an)' : 'Test-Modus (abgedeckt)'}
+              </button>
+              <button type="button" className="btn-ghost" onClick={nextVerb}>
+                <RefreshCw size={15} /> Nächstes
+              </button>
+            </div>
           </div>
+
+          <select
+            className="text-input"
+            aria-label="Zeitform wählen"
+            value={tense}
+            onChange={(e) => {
+              setTense(e.target.value as VerbTense);
+              setVerbTyped('');
+              setVerbChecked(null);
+            }}
+          >
+            {(Object.keys(TENSE_LABELS) as VerbTense[]).map((t) => (
+              <option key={t} value={t}>{TENSE_LABELS[t]}</option>
+            ))}
+          </select>
 
           <div>
             <h2 style={{ fontSize: '1.35rem' }}>
               {currentVerb.infinitive} <span className="muted">({currentVerb.meaningDe})</span>
             </h2>
             <p className="muted" style={{ margin: '4px 0 0' }}>
-              Konjugiere für: <strong style={{ color: 'var(--ink)' }}>{PRONOUN_LABELS[currentPronoun]}</strong>
+              Konjugiere für: <strong style={{ color: 'var(--ink)' }}>{expected.label}</strong>
             </p>
           </div>
 
           <input
             type="text"
             className="text-input"
-            placeholder="z. B. sono, prendo, faccio…"
+            placeholder="Antwort eintippen…"
             value={verbTyped}
             disabled={Boolean(verbChecked)}
             onChange={(e) => setVerbTyped(e.target.value)}
@@ -282,9 +371,7 @@ export function GrammarView({
           ) : (
             <div className={`feedback-box ${verbChecked.ok ? 'correct' : 'wrong'}`}>
               <strong>
-                {verbChecked.ok
-                  ? `Perfetto! ${currentPronoun === 'lui_lei' ? 'Lei' : currentPronoun} ${expectedVerbForm}`
-                  : `Richtig ist: ${expectedVerbForm}`}
+                {verbChecked.ok ? `Perfetto! ${expected.form}` : `Richtig ist: ${expected.form}`}
               </strong>
               {verbChecked.hint && <span>{verbChecked.hint}</span>}
               <div className="muted" style={{ fontSize: '0.84rem' }}>
@@ -299,31 +386,37 @@ export function GrammarView({
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 6, marginTop: 4 }}>
-            {PRONOUNS.map((p) => (
-              <div
-                key={p}
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: 10,
-                  background: 'var(--surface-2)',
-                  fontSize: '0.82rem',
-                  border: p === currentPronoun ? '1px solid var(--accent)' : '1px solid transparent',
-                }}
-              >
-                <div className="muted" style={{ fontSize: '0.72rem' }}>{p === 'lui_lei' ? 'lui/lei/Lei' : p}</div>
-                <strong>{p === currentPronoun && !verbChecked ? '???' : currentVerb.presente[p]}</strong>
+          {(learnMode || verbChecked) && (
+            <div className="stack" style={{ gap: 8 }}>
+              <div className="eyebrow">Presente-Übersicht</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 6 }}>
+                {PRONOUNS.map((p) => (
+                  <div
+                    key={p}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 10,
+                      background: 'var(--surface-2)',
+                      fontSize: '0.82rem',
+                      border: tense === 'presente' && p === currentPronoun ? '1px solid var(--accent)' : '1px solid transparent',
+                    }}
+                  >
+                    <div className="muted" style={{ fontSize: '0.72rem' }}>{p === 'lui_lei' ? 'lui/lei/Lei' : p}</div>
+                    <strong>{currentVerb.presente[p]}</strong>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-
-          {currentVerb.passatoProssimo && (
-            <div className="ticket-box" style={{ fontSize: '0.82rem' }}>
-              <strong>A2-Zeiten-Spickzettel:</strong>{' '}
-              Passato prossimo: <em>{currentVerb.passatoProssimo.aux} + {currentVerb.passatoProssimo.participle}</em> ·{' '}
-              Imperfetto: <em>{currentVerb.imperfettoIo}</em> ·{' '}
-              Futuro: <em>{currentVerb.futuroIo}</em> ·{' '}
-              Condizionale: <em>{currentVerb.condizionaleIo}</em>
+              <div className="ticket-box" style={{ fontSize: '0.82rem', lineHeight: 1.6 }}>
+                <strong>Alle Zeiten-Überblick:</strong>{' '}
+                Pass. pross.: <em>{currentVerb.passatoProssimo.ioForm}</em> ·{' '}
+                Imperf.: <em>{currentVerb.imperfetto.io}</em> ·{' '}
+                Futuro: <em>{currentVerb.futuro.io}</em> ·{' '}
+                Condiz.: <em>{currentVerb.condizionale.io}</em> ·{' '}
+                Gerundio: <em>{currentVerb.gerundio}</em> ·{' '}
+                Cong. pres.: <em>{currentVerb.congiuntivoPresente.io}</em> ·{' '}
+                Cong. imp.: <em>{currentVerb.congiuntivoImperfetto.io}</em> ·{' '}
+                Pass. rem.: <em>{currentVerb.passatoRemoto.lui_lei}</em>
+              </div>
             </div>
           )}
         </article>

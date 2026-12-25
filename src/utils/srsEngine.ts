@@ -1,7 +1,18 @@
 import { DIALOGUE_BANK } from '../data/dialogueBank';
 import { GRAMMAR_BANK } from '../data/grammarBank';
+import { MODULES } from '../data/modules';
+import { READING_BANK } from '../data/readingBank';
 import { VOCAB_BANK } from '../data/vocabBank';
-import { CoreCefrLevel, LevelFocus, SessionExercise, SrsEntry, UserState } from '../types/italian';
+import {
+  CefrLevel,
+  GrammarCard,
+  LevelFocus,
+  ModuleMeta,
+  SessionExercise,
+  SrsEntry,
+  UserState,
+  VocabItem,
+} from '../types/italian';
 
 export function getTodayIso(date = new Date()): string {
   const y = date.getFullYear();
@@ -17,8 +28,8 @@ export function addDaysIso(isoDate: string, days: number): string {
   return getTodayIso(dt);
 }
 
-export function matchesLevelFocus(level: CoreCefrLevel, focus: LevelFocus): boolean {
-  if (focus === 'A1_A2') return true;
+export function matchesLevelFocus(level: CefrLevel, focus: LevelFocus): boolean {
+  if (focus === 'ALL') return true;
   return level === focus;
 }
 
@@ -40,6 +51,30 @@ export function updateSrsEntry(
     seen: (prev?.seen ?? 0) + 1,
     correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
     lastSeenAt: new Date().toISOString(),
+  };
+}
+
+export function markItemKnown(
+  state: UserState,
+  srsKey: string,
+  today = getTodayIso(),
+): UserState {
+  const prev = state.srs[srsKey];
+  const entry: SrsEntry = {
+    itemId: srsKey,
+    box: Math.max(2, prev?.box ?? 2),
+    dueAt: addDaysIso(today, 3),
+    seen: Math.max(1, prev?.seen ?? 0),
+    correct: Math.max(1, prev?.correct ?? 0),
+    lastSeenAt: new Date().toISOString(),
+  };
+  return {
+    ...state,
+    srs: {
+      ...state.srs,
+      [srsKey]: entry,
+    },
+    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -85,11 +120,219 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
+function isUnseen(srs: Record<string, SrsEntry>, key: string): boolean {
+  const entry = srs[key];
+  return !entry || entry.seen === 0;
+}
+
+function makeLearnVocabCard(item: VocabItem): SessionExercise {
+  return {
+    id: `learn-v-${item.id}`,
+    srsKey: `vocab:${item.id}`,
+    targetSrsKey: `vocab:${item.id}`,
+    moduleId: item.moduleId,
+    level: item.level,
+    kind: 'learn_vocab',
+    register: item.register,
+    promptDe: item.de,
+    promptIt: item.it,
+    speakText: item.it,
+    answer: item.it,
+    acceptedAnswers: [item.it],
+    explanationDe: `${item.it} = ${item.de}`,
+    tip: item.tip,
+    exampleIt: item.exampleIt,
+    exampleDe: item.exampleDe,
+  };
+}
+
+function makeLearnGrammarCard(card: GrammarCard): SessionExercise {
+  const firstEx = card.examples[0];
+  return {
+    id: `learn-g-${card.id}`,
+    srsKey: `grammar_intro:${card.id}`,
+    targetSrsKey: `grammar_intro:${card.id}`,
+    moduleId: card.moduleId,
+    level: card.level,
+    kind: 'learn_grammar',
+    register: 'neutral',
+    promptDe: card.title,
+    promptIt: card.summary,
+    speakText: firstEx?.it,
+    answer: card.formation,
+    acceptedAnswers: [],
+    explanationDe: card.ruleDe,
+    formation: card.formation,
+    ruleDe: card.ruleDe,
+    exampleIt: firstEx?.it,
+    exampleDe: firstEx?.de,
+  };
+}
+
+function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): SessionExercise {
+  const sameTrack = VOCAB_BANK.filter((v) => v.id !== item.id && v.track === item.track);
+  const distractors = shuffle(sameTrack.map((v) => v.de)).slice(0, 3);
+  const itDistractors = shuffle(sameTrack.map((v) => v.it)).slice(0, 3);
+  const words = item.it.split(/\s+/);
+
+  if (box >= 2 && item.isPhrase && words.length >= 2) {
+    return {
+      id: `ex-p-${item.id}`,
+      srsKey: `vocab:${item.id}`,
+      moduleId: item.moduleId,
+      level: item.level,
+      kind: 'phrase_builder',
+      register: item.register,
+      promptDe: item.de,
+      speakText: item.it,
+      answer: item.it,
+      acceptedAnswers: [item.it],
+      chunks: shuffle(words),
+      explanationDe: `${item.it} = ${item.de}`,
+      tip: item.tip,
+    };
+  }
+
+  if (box >= 2 && !item.it.includes('/')) {
+    return {
+      id: `ex-type-${item.id}`,
+      srsKey: `vocab:${item.id}`,
+      moduleId: item.moduleId,
+      level: item.level,
+      kind: 'vocab_type',
+      register: item.register,
+      promptDe: `Schreibe auf Italienisch: „${item.de}“`,
+      speakText: item.it,
+      answer: item.it,
+      acceptedAnswers: item.it.split('/').map((s) => s.trim()),
+      explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
+      tip: item.tip,
+    };
+  }
+
+  if (box === 1 || idx % 2 === 1) {
+    return {
+      id: `ex-de-${item.id}`,
+      srsKey: `vocab:${item.id}`,
+      moduleId: item.moduleId,
+      level: item.level,
+      kind: 'vocab_de_it',
+      register: item.register,
+      promptDe: item.de,
+      speakText: item.it,
+      answer: item.it,
+      acceptedAnswers: item.it.split('/').map((s) => s.trim()),
+      choices: shuffle([item.it, ...itDistractors]),
+      explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
+      tip: item.tip,
+    };
+  }
+
+  return {
+    id: `ex-it-${item.id}`,
+    srsKey: `vocab:${item.id}`,
+    moduleId: item.moduleId,
+    level: item.level,
+    kind: 'vocab_it_de',
+    register: item.register,
+    promptDe: 'Was bedeutet dieser Ausdruck?',
+    promptIt: item.it,
+    speakText: item.it,
+    answer: item.de,
+    acceptedAnswers: [item.de],
+    choices: shuffle([item.de, ...distractors]),
+    explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
+    tip: item.tip,
+  };
+}
+
+/**
+ * Teach-First guided lesson for a module:
+ * Phase 1: Introduces up to `newLimit` unseen vocab items (+ 1 unseen grammar card)
+ * Phase 2: Immediately quizzes those newly taught items + up to 3 due SRS reviews
+ */
+export function buildGuidedLessonSession(
+  moduleId: string,
+  srs: Record<string, SrsEntry>,
+  newLimit = 5,
+  today = getTodayIso(),
+): SessionExercise[] {
+  const modVocab = VOCAB_BANK.filter((v) => v.moduleId === moduleId);
+  const modGrammar = GRAMMAR_BANK.filter((g) => g.moduleId === moduleId);
+
+  const unseenVocab = modVocab.filter((v) => isUnseen(srs, `vocab:${v.id}`)).slice(0, newLimit);
+  const seenDueVocab = modVocab
+    .filter((v) => !isUnseen(srs, `vocab:${v.id}`))
+    .filter((v) => (srs[`vocab:${v.id}`]?.dueAt ?? today) <= today)
+    .slice(0, 3);
+
+  const unseenGrammar = modGrammar.find((g) =>
+    g.drills.some((d) => isUnseen(srs, `grammar:${d.id}`)),
+  );
+
+  const teachingCards: SessionExercise[] = [];
+  const practiceCards: SessionExercise[] = [];
+
+  for (const v of unseenVocab) {
+    teachingCards.push(makeLearnVocabCard(v));
+  }
+  if (unseenGrammar) {
+    teachingCards.push(makeLearnGrammarCard(unseenGrammar));
+  }
+
+  // Practice newly taught vocab: gentle recognition first (box 0), never cold typing!
+  unseenVocab.forEach((v, i) => {
+    practiceCards.push(makeVocabQuizExercise(v, i % 2 === 0 ? 0 : 1, i));
+  });
+
+  if (unseenGrammar) {
+    const drill =
+      unseenGrammar.drills.find((d) => isUnseen(srs, `grammar:${d.id}`)) ??
+      unseenGrammar.drills[0];
+    if (drill) {
+      practiceCards.push({
+        id: `gl-g-${drill.id}`,
+        srsKey: `grammar:${drill.id}`,
+        moduleId: unseenGrammar.moduleId,
+        level: unseenGrammar.level,
+        kind: 'grammar_drill',
+        register: 'neutral',
+        promptDe: drill.promptDe,
+        promptIt: drill.sentenceIt,
+        speakText: drill.sentenceIt ? drill.sentenceIt.replace('___', drill.answer) : drill.answer,
+        answer: drill.answer,
+        acceptedAnswers: drill.acceptedAnswers ?? [drill.answer],
+        choices: drill.choices,
+        chunks: drill.chunks ? shuffle(drill.chunks) : undefined,
+        explanationDe: drill.explanationDe,
+      });
+    }
+  }
+
+  // Add up to 3 reviews of already-seen vocab
+  seenDueVocab.forEach((v, i) => {
+    const box = srs[`vocab:${v.id}`]?.box ?? 1;
+    practiceCards.push(makeVocabQuizExercise(v, box, i));
+  });
+
+  // Fallback if everything in the module is already learned & not due
+  if (teachingCards.length === 0 && practiceCards.length === 0) {
+    return buildDailyMixSession(srs, 8, { moduleId }, today);
+  }
+
+  return [...teachingCards, ...practiceCards];
+}
+
 export interface SessionBuildOptions {
   moduleId?: string;
   levelFocus?: LevelFocus;
 }
 
+/**
+ * Teach-First Daily Mix:
+ * Never cold-quizzes unseen vocab! Any unseen vocab item included in the mix
+ * gets a `learn_vocab` card inserted BEFORE its quiz card.
+ */
 export function buildDailyMixSession(
   srs: Record<string, SrsEntry>,
   count = 10,
@@ -98,7 +341,7 @@ export function buildDailyMixSession(
 ): SessionExercise[] {
   const opts: SessionBuildOptions =
     typeof options === 'string' ? { moduleId: options } : options ?? {};
-  const levelFocus: LevelFocus = opts.levelFocus ?? 'A1_A2';
+  const levelFocus: LevelFocus = opts.levelFocus ?? 'ALL';
 
   const vocabPool = opts.moduleId
     ? VOCAB_BANK.filter((v) => v.moduleId === opts.moduleId)
@@ -107,104 +350,53 @@ export function buildDailyMixSession(
     ? GRAMMAR_BANK.filter((g) => g.moduleId === opts.moduleId)
     : GRAMMAR_BANK.filter((g) => matchesLevelFocus(g.level, levelFocus));
 
-  const vocabWithScore = vocabPool.map((item) => {
-    const entry = srs[`vocab:${item.id}`];
-    const isDue = !entry || entry.dueAt <= today;
-    const priority = !entry ? 2 : isDue ? 3 : 0;
-    return { item, box: entry?.box ?? 0, priority: priority + Math.random() };
+  const dueSeen = vocabPool.filter((v) => {
+    const e = srs[`vocab:${v.id}`];
+    return e && e.seen > 0 && e.dueAt <= today;
   });
-  vocabWithScore.sort((a, b) => b.priority - a.priority);
+  const unseen = vocabPool.filter((v) => isUnseen(srs, `vocab:${v.id}`));
 
   const grammarTarget = Math.min(
     grammarPool.reduce((sum, g) => sum + g.drills.length, 0),
-    Math.max(1, Math.round(count * 0.25)),
+    Math.max(1, Math.round(count * 0.2)),
   );
   const vocabTarget = Math.max(1, count - grammarTarget);
 
-  const selectedVocab = vocabWithScore.slice(0, vocabTarget);
-  const exercises: SessionExercise[] = selectedVocab.map(({ item, box }, idx) => {
-    const sameTrack = VOCAB_BANK.filter((v) => v.id !== item.id && v.track === item.track);
-    const distractors = shuffle(sameTrack.map((v) => v.de)).slice(0, 3);
-    const itDistractors = shuffle(sameTrack.map((v) => v.it)).slice(0, 3);
-    const words = item.it.split(/\s+/);
+  const chosenSeen = shuffle(dueSeen).slice(0, vocabTarget);
+  const remainingSlots = Math.max(0, vocabTarget - chosenSeen.length);
+  const chosenNew = unseen.slice(0, Math.min(4, remainingSlots));
 
-    // Progressive SRS difficulty: Box 0 = recognition, Box 1 = recall/puzzle, Box 2+ = active typing/puzzle
-    if (box >= 2 && item.isPhrase && words.length >= 2) {
-      return {
-        id: `ex-p-${item.id}`,
-        srsKey: `vocab:${item.id}`,
-        moduleId: item.moduleId,
-        level: item.level,
-        kind: 'phrase_builder',
-        register: item.register,
-        promptDe: item.de,
-        speakText: item.it,
-        answer: item.it,
-        acceptedAnswers: [item.it],
-        chunks: shuffle(words),
-        explanationDe: `${item.it} = ${item.de}`,
-        tip: item.tip,
-      };
-    }
+  const result: SessionExercise[] = [];
 
-    if (box >= 2 && !item.it.includes('/')) {
-      return {
-        id: `ex-type-${item.id}`,
-        srsKey: `vocab:${item.id}`,
-        moduleId: item.moduleId,
-        level: item.level,
-        kind: 'vocab_type',
-        register: item.register,
-        promptDe: `Schreibe auf Italienisch: „${item.de}“`,
-        speakText: item.it,
-        answer: item.it,
-        acceptedAnswers: item.it.split('/').map((s) => s.trim()),
-        explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
-        tip: item.tip,
-      };
-    }
+  // Teaching cards FIRST for all unseen items
+  for (const v of chosenNew) {
+    result.push(makeLearnVocabCard(v));
+  }
 
-    if (box === 1 || idx % 2 === 0) {
-      return {
-        id: `ex-de-${item.id}`,
-        srsKey: `vocab:${item.id}`,
-        moduleId: item.moduleId,
-        level: item.level,
-        kind: 'vocab_de_it',
-        register: item.register,
-        promptDe: item.de,
-        speakText: item.it,
-        answer: item.it,
-        acceptedAnswers: item.it.split('/').map((s) => s.trim()),
-        choices: shuffle([item.it, ...itDistractors]),
-        explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
-        tip: item.tip,
-      };
-    }
-
-    return {
-      id: `ex-it-${item.id}`,
-      srsKey: `vocab:${item.id}`,
-      moduleId: item.moduleId,
-      level: item.level,
-      kind: 'vocab_it_de',
-      register: item.register,
-      promptDe: 'Was bedeutet dieser Ausdruck?',
-      promptIt: item.it,
-      speakText: item.it,
-      answer: item.de,
-      acceptedAnswers: [item.de],
-      choices: shuffle([item.de, ...distractors]),
-      explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
-      tip: item.tip,
-    };
+  // Review cards for seen items
+  chosenSeen.forEach((v, idx) => {
+    const box = srs[`vocab:${v.id}`]?.box ?? 0;
+    result.push(makeVocabQuizExercise(v, box, idx));
   });
 
+  // Gentle quiz cards for the newly taught items (always AFTER their learn_vocab card!)
+  chosenNew.forEach((v, idx) => {
+    result.push(makeVocabQuizExercise(v, 0, idx));
+  });
+
+  // Grammar drills (seen first; if unseen, prepend learn_grammar card)
   const allDrills = grammarPool.flatMap((g) => g.drills.map((d) => ({ g, d })));
-  const drillCount = Math.min(allDrills.length, Math.max(0, count - exercises.length));
-  const chosenDrills = shuffle(allDrills).slice(0, drillCount);
+  const seenDrills = allDrills.filter(({ d }) => !isUnseen(srs, `grammar:${d.id}`));
+  const unseenDrills = allDrills.filter(({ d }) => isUnseen(srs, `grammar:${d.id}`));
+  const chosenDrills = shuffle(seenDrills.length >= grammarTarget ? seenDrills : [...seenDrills, ...unseenDrills]).slice(0, grammarTarget);
+
+  const introducedGrammarIds = new Set<string>();
   for (const { g, d } of chosenDrills) {
-    exercises.push({
+    if (isUnseen(srs, `grammar:${d.id}`) && !introducedGrammarIds.has(g.id)) {
+      introducedGrammarIds.add(g.id);
+      result.unshift(makeLearnGrammarCard(g));
+    }
+    result.push({
       id: `ex-g-${d.id}`,
       srsKey: `grammar:${d.id}`,
       moduleId: g.moduleId,
@@ -222,21 +414,23 @@ export function buildDailyMixSession(
     });
   }
 
-  return shuffle(exercises).slice(0, count);
+  return result;
 }
 
 export function buildLevelCheckSession(
-  level: CoreCefrLevel,
+  level: CefrLevel,
   srs: Record<string, SrsEntry>,
 ): SessionExercise[] {
-  const vocabExercises = buildDailyMixSession(srs, 10, { levelFocus: level }).filter(
-    (e) => e.kind !== 'grammar_drill',
+  const vocabPool = shuffle(VOCAB_BANK.filter((v) => v.level === level)).slice(0, 8);
+  const vocabExercises = vocabPool.map((v, i) =>
+    makeVocabQuizExercise(v, Math.max(1, srs[`vocab:${v.id}`]?.box ?? 1), i),
   );
+
   const allDrills = GRAMMAR_BANK.filter((g) => g.level === level).flatMap((g) =>
     g.drills.map((d) => ({ g, d })),
   );
   const drillExercises: SessionExercise[] = shuffle(allDrills)
-    .slice(0, 5)
+    .slice(0, 6)
     .map(({ g, d }) => ({
       id: `chk-g-${d.id}`,
       srsKey: `grammar:${d.id}`,
@@ -255,7 +449,7 @@ export function buildLevelCheckSession(
     }));
 
   const dlgExercises: SessionExercise[] = shuffle(DIALOGUE_BANK.filter((d) => d.level === level))
-    .slice(0, 4)
+    .slice(0, 3)
     .map((d) => ({
       id: `chk-d-${d.id}`,
       srsKey: `dlg:${d.id}`,
@@ -272,7 +466,41 @@ export function buildLevelCheckSession(
       explanationDe: d.tipDe,
     }));
 
-  return shuffle([...vocabExercises.slice(0, 6), ...drillExercises, ...dlgExercises]).slice(0, 15);
+  const allReadQs = READING_BANK.filter((r) => r.level === level).flatMap((r) =>
+    r.questions.map((q) => ({ r, q })),
+  );
+  const readExercises: SessionExercise[] = shuffle(allReadQs)
+    .slice(0, 3)
+    .map(({ r, q }) => ({
+      id: `chk-r-${q.id}`,
+      srsKey: `read:${q.id}`,
+      moduleId: r.moduleId,
+      level: r.level,
+      kind: 'reading_comprehension',
+      register: 'neutral',
+      promptDe: `Text „${r.title}“: ${q.questionDe}`,
+      promptIt: r.textIt,
+      speakText: r.textIt,
+      answer: q.answer,
+      acceptedAnswers: [q.answer],
+      choices: shuffle(q.choices),
+      explanationDe: q.explanationDe,
+    }));
+
+  return shuffle([...vocabExercises, ...drillExercises, ...dlgExercises, ...readExercises]).slice(0, 20);
+}
+
+export function getNextRecommendedModule(
+  focus: LevelFocus,
+  srs: Record<string, SrsEntry>,
+): ModuleMeta {
+  const candidates = MODULES.filter((m) => matchesLevelFocus(m.level, focus));
+  for (const mod of candidates) {
+    if (getModuleProgress(mod.id, srs).percent < 100) {
+      return mod;
+    }
+  }
+  return candidates[0] ?? MODULES[0];
 }
 
 export function getModuleProgress(
@@ -283,25 +511,31 @@ export function getModuleProgress(
   const grammarIds = GRAMMAR_BANK.filter((g) => g.moduleId === moduleId).flatMap((g) =>
     g.drills.map((d) => `grammar:${d.id}`),
   );
-  const all = [...vocabIds, ...grammarIds];
+  const dlgIds = DIALOGUE_BANK.filter((d) => d.moduleId === moduleId).map((d) => `dlg:${d.id}`);
+  const readIds = READING_BANK.filter((r) => r.moduleId === moduleId).flatMap((r) =>
+    r.questions.map((q) => `read:${q.id}`),
+  );
+  const all = [...vocabIds, ...grammarIds, ...dlgIds, ...readIds];
   if (all.length === 0) return { total: 0, learned: 0, percent: 0 };
   const learned = all.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
   return { total: all.length, learned, percent: Math.round((learned / all.length) * 100) };
 }
 
 export interface LevelReadiness {
-  level: CoreCefrLevel;
+  level: CefrLevel;
   vocabLearned: number;
   vocabTotal: number;
   grammarLearned: number;
   grammarTotal: number;
   dialoguesLearned: number;
   dialoguesTotal: number;
+  readingsLearned: number;
+  readingsTotal: number;
   percent: number;
 }
 
 export function getLevelReadiness(
-  level: CoreCefrLevel,
+  level: CefrLevel,
   srs: Record<string, SrsEntry>,
 ): LevelReadiness {
   const vIds = VOCAB_BANK.filter((v) => v.level === level).map((v) => `vocab:${v.id}`);
@@ -309,13 +543,17 @@ export function getLevelReadiness(
     g.drills.map((d) => `grammar:${d.id}`),
   );
   const dIds = DIALOGUE_BANK.filter((d) => d.level === level).map((d) => `dlg:${d.id}`);
+  const rIds = READING_BANK.filter((r) => r.level === level).flatMap((r) =>
+    r.questions.map((q) => `read:${q.id}`),
+  );
 
   const vocabLearned = vIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
   const grammarLearned = gIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
   const dialoguesLearned = dIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
+  const readingsLearned = rIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
 
-  const total = vIds.length + gIds.length + dIds.length;
-  const learned = vocabLearned + grammarLearned + dialoguesLearned;
+  const total = vIds.length + gIds.length + dIds.length + rIds.length;
+  const learned = vocabLearned + grammarLearned + dialoguesLearned + readingsLearned;
 
   return {
     level,
@@ -325,6 +563,8 @@ export function getLevelReadiness(
     grammarTotal: gIds.length,
     dialoguesLearned,
     dialoguesTotal: dIds.length,
+    readingsLearned,
+    readingsTotal: rIds.length,
     percent: total > 0 ? Math.round((learned / total) * 100) : 0,
   };
 }

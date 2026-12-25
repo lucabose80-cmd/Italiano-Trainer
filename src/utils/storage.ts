@@ -1,5 +1,5 @@
 import { DEFAULT_CAFE_MENU } from '../data/defaultCafeMenu';
-import { AppSettings, CafeMenuItem, CoreCefrLevel, UserState } from '../types/italian';
+import { AppSettings, CafeMenuItem, CefrLevel, LevelFocus, UserState } from '../types/italian';
 import { getTodayIso } from './srsEngine';
 
 export const STORAGE_KEY = 'italiano_trainer_state_v1';
@@ -13,9 +13,19 @@ export const DEFAULT_SETTINGS: AppSettings = {
   targetLevel: 'A1',
 };
 
+const VALID_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2'];
+
+function normalizeLevelFocus(value: unknown): LevelFocus {
+  if (value === 'A1' || value === 'A2' || value === 'B1' || value === 'B2' || value === 'ALL') {
+    return value;
+  }
+  if (value === 'A1_A2') return 'ALL';
+  return 'A1';
+}
+
 export function createDefaultState(today = getTodayIso()): UserState {
   return {
-    version: 1,
+    version: 2,
     todayStats: {
       date: today,
       answered: 0,
@@ -50,12 +60,12 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
       ? raw.cafeMenu
       : defaults.cafeMenu;
 
-  const passedChecks: CoreCefrLevel[] = Array.isArray(raw.passedChecks)
-    ? raw.passedChecks.filter((l): l is CoreCefrLevel => l === 'A1' || l === 'A2')
+  const passedChecks: CefrLevel[] = Array.isArray(raw.passedChecks)
+    ? raw.passedChecks.filter((l): l is CefrLevel => VALID_LEVELS.includes(l as CefrLevel))
     : [];
 
   return {
-    version: 1,
+    version: 2,
     todayStats,
     streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 0,
     lastActiveDate: typeof raw.lastActiveDate === 'string' ? raw.lastActiveDate : null,
@@ -64,6 +74,7 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
     settings: {
       ...DEFAULT_SETTINGS,
       ...(raw.settings ?? {}),
+      targetLevel: normalizeLevelFocus(raw.settings?.targetLevel),
     },
     passedChecks,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : defaults.updatedAt,

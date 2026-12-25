@@ -30,7 +30,9 @@ export function mergeUserStateWithRemote(
   const passedSet = new Set<CoreCefrLevel>([
     ...(local.passedChecks ?? []),
     ...(Array.isArray(remote.passedChecks)
-      ? remote.passedChecks.filter((l): l is CoreCefrLevel => l === 'A1' || l === 'A2')
+      ? remote.passedChecks.filter(
+          (l): l is CoreCefrLevel => l === 'A1' || l === 'A2' || l === 'B1' || l === 'B2',
+        )
       : []),
   ]);
 

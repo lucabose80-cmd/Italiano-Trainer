@@ -3,28 +3,42 @@ import { DEFAULT_CAFE_MENU } from '../../data/defaultCafeMenu';
 import { DIALOGUE_BANK } from '../../data/dialogueBank';
 import { GRAMMAR_BANK } from '../../data/grammarBank';
 import { MODULES } from '../../data/modules';
+import { READING_BANK } from '../../data/readingBank';
 import { VERB_BANK } from '../../data/verbBank';
 import { VOCAB_BANK } from '../../data/vocabBank';
+import { CefrLevel } from '../../types/italian';
 import { evaluateItalianAnswer } from '../italianEvaluator';
 import { generateOrderExercise } from '../orderGenerator';
 import {
   buildDailyMixSession,
+  buildGuidedLessonSession,
   buildLevelCheckSession,
   getLevelReadiness,
   getModuleProgress,
+  markItemKnown,
   recordAnswerResult,
 } from '../srsEngine';
 import { createDefaultState, normalizeLoadedState } from '../storage';
 
-describe('Italiano-Trainer A1 → A2 core', () => {
-  it('validates curriculum data integrity with zero duplicates', () => {
-    expect(MODULES.length).toBe(12);
-    expect(MODULES.filter((m) => m.level === 'A1').length).toBe(6);
-    expect(MODULES.filter((m) => m.level === 'A2').length).toBe(6);
-    expect(VOCAB_BANK.length).toBeGreaterThanOrEqual(230);
-    expect(GRAMMAR_BANK.length).toBe(12);
-    expect(VERB_BANK.length).toBe(16);
-    expect(DIALOGUE_BANK.length).toBe(16);
+describe('Italiano-Trainer A1 → B2 core', () => {
+  it('validates curriculum data integrity with zero duplicates across A1-B2', () => {
+    expect(MODULES.length).toBe(24);
+    for (const lvl of ['A1', 'A2', 'B1', 'B2'] as CefrLevel[]) {
+      expect(MODULES.filter((m) => m.level === lvl).length).toBe(6);
+      expect(VOCAB_BANK.filter((v) => v.level === lvl).length).toBeGreaterThanOrEqual(250);
+      expect(GRAMMAR_BANK.filter((g) => g.level === lvl).length).toBe(12);
+      expect(VERB_BANK.filter((v) => v.level === lvl).length).toBe(10);
+      expect(DIALOGUE_BANK.filter((d) => d.level === lvl).length).toBe(8);
+      expect(READING_BANK.filter((r) => r.level === lvl).length).toBe(3);
+    }
+
+    expect(VOCAB_BANK.length).toBeGreaterThanOrEqual(1000);
+    expect(GRAMMAR_BANK.length).toBe(48);
+    expect(GRAMMAR_BANK.reduce((acc, g) => acc + g.drills.length, 0)).toBeGreaterThanOrEqual(144);
+    expect(VERB_BANK.length).toBe(40);
+    expect(DIALOGUE_BANK.length).toBe(32);
+    expect(READING_BANK.length).toBe(12);
+    expect(READING_BANK.reduce((acc, r) => acc + r.questions.length, 0)).toBe(36);
 
     const modIds = new Set(MODULES.map((m) => m.id));
     const seenVocab = new Set<string>();
@@ -33,6 +47,40 @@ describe('Italiano-Trainer A1 → A2 core', () => {
       expect(seenVocab.has(v.id)).toBe(false);
       seenVocab.add(v.id);
     }
+  });
+
+  it('enforces Teach-First invariant for unseen items in guided lessons and daily mix', () => {
+    const guided = buildGuidedLessonSession('a1-begrussung', {}, 5);
+    expect(guided.length).toBeGreaterThan(0);
+
+    const seenTeachKeys = new Set<string>();
+    for (const ex of guided) {
+      if (ex.kind === 'learn_vocab' || ex.kind === 'learn_grammar') {
+        seenTeachKeys.add(ex.targetSrsKey ?? ex.srsKey);
+      } else if (ex.srsKey.startsWith('vocab:')) {
+        expect(seenTeachKeys.has(ex.srsKey)).toBe(true);
+      }
+    }
+
+    const dailyA1 = buildDailyMixSession({}, 10, { levelFocus: 'A1' });
+    expect(dailyA1.length).toBeGreaterThanOrEqual(10);
+    expect(dailyA1.every((e) => e.level === 'A1')).toBe(true);
+
+    const seenDailyTeach = new Set<string>();
+    for (const ex of dailyA1) {
+      if (ex.kind === 'learn_vocab' || ex.kind === 'learn_grammar') {
+        seenDailyTeach.add(ex.targetSrsKey ?? ex.srsKey);
+      } else if (ex.srsKey.startsWith('vocab:')) {
+        expect(seenDailyTeach.has(ex.srsKey)).toBe(true);
+      }
+    }
+  });
+
+  it('allows fast-tracking known items via markItemKnown', () => {
+    const initial = createDefaultState('2026-12-25');
+    const known = markItemKnown(initial, 'vocab:v-001', '2026-12-25');
+    expect(known.srs['vocab:v-001']).toBeDefined();
+    expect(known.srs['vocab:v-001'].box).toBeGreaterThanOrEqual(2);
   });
 
   it('evaluates Italian answers with apostrophe and accent hints', () => {
@@ -56,46 +104,41 @@ describe('Italiano-Trainer A1 → A2 core', () => {
 
     const readiness = getLevelReadiness('A1', next.srs);
     expect(readiness.vocabLearned).toBe(1);
-    expect(readiness.vocabTotal).toBeGreaterThan(100);
+    expect(readiness.vocabTotal).toBeGreaterThanOrEqual(250);
   });
 
-  it('builds level-filtered daily mix sessions', () => {
-    const a1Session = buildDailyMixSession({}, 10, { levelFocus: 'A1' });
-    expect(a1Session.length).toBe(10);
-    expect(a1Session.every((e) => e.level === 'A1')).toBe(true);
-
-    const a2Session = buildDailyMixSession({}, 10, { levelFocus: 'A2' });
-    expect(a2Session.length).toBe(10);
-    expect(a2Session.every((e) => e.level === 'A2')).toBe(true);
+  it('builds 20-question milestone check sessions for A1, A2, B1, and B2', () => {
+    for (const lvl of ['A1', 'A2', 'B1', 'B2'] as CefrLevel[]) {
+      const check = buildLevelCheckSession(lvl, {});
+      expect(check.length).toBe(20);
+      expect(check.every((e) => e.level === lvl)).toBe(true);
+    }
   });
 
-  it('builds 15-question A1 and A2 milestone check sessions', () => {
-    const a1Check = buildLevelCheckSession('A1', {});
-    expect(a1Check.length).toBe(15);
-    expect(a1Check.every((e) => e.level === 'A1')).toBe(true);
-
-    const a2Check = buildLevelCheckSession('A2', {});
-    expect(a2Check.length).toBe(15);
-    expect(a2Check.every((e) => e.level === 'A2')).toBe(true);
-  });
-
-  it('generates A1 (1-item) and A2 guest orders from active cafe menu', () => {
+  it('generates guest orders across A1, A2, B1, and B2 from active cafe menu', () => {
+    for (const lvl of ['A1', 'A2', 'B1', 'B2'] as CefrLevel[]) {
+      const ord = generateOrderExercise(DEFAULT_CAFE_MENU, lvl);
+      expect(ord.lines.length).toBeGreaterThanOrEqual(1);
+      expect(ord.totalEur).toBeGreaterThan(0);
+      expect(ord.difficulty).toBe(lvl);
+    }
     const a1Ord = generateOrderExercise(DEFAULT_CAFE_MENU, 'A1');
     expect(a1Ord.lines.length).toBe(1);
-    expect(a1Ord.difficulty).toBe('A1');
-
-    const a2Ord = generateOrderExercise(DEFAULT_CAFE_MENU, 'A2');
-    expect(a2Ord.lines.length).toBeGreaterThanOrEqual(1);
-    expect(a2Ord.totalEur).toBeGreaterThan(0);
-    expect(a2Ord.difficulty).toBe('A2');
   });
 
-  it('rolls over todayStats when date changes and defaults targetLevel to A1', () => {
+  it('rolls over todayStats when date changes and migrates legacy A1_A2 focus to ALL', () => {
     const stale = createDefaultState('2020-01-01');
     stale.todayStats.answered = 12;
     const loaded = normalizeLoadedState(stale);
     expect(loaded.todayStats.answered).toBe(0);
     expect(loaded.settings.targetLevel).toBe('A1');
     expect(loaded.passedChecks).toEqual([]);
+
+    const legacy = {
+      ...createDefaultState('2026-12-25'),
+      settings: { ...createDefaultState('2026-12-25').settings, targetLevel: 'A1_A2' },
+    };
+    const migrated = normalizeLoadedState(legacy as Parameters<typeof normalizeLoadedState>[0]);
+    expect(migrated.settings.targetLevel).toBe('ALL');
   });
 });

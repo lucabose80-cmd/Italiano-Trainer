@@ -12,13 +12,13 @@ import { DailyMixSessionView } from './components/DailyMixSessionView';
 import { GrammarView } from './components/GrammarView';
 import { HomeView } from './components/HomeView';
 import { OrderSimulatorView } from './components/OrderSimulatorView';
+import { PracticeHubView } from './components/PracticeHubView';
 import { ReferenceAndMenuView } from './components/ReferenceAndMenuView';
 import { SettingsDialog } from './components/SettingsDialog';
-import { SmalltalkTrainerView } from './components/SmalltalkTrainerView';
 import { UpdateBanner } from './components/UpdateBanner';
 import { getModuleById } from './data/modules';
 import { auth } from './firebase';
-import { AppSettings, CafeMenuItem, CoreCefrLevel, LevelFocus, SessionExercise, UserState } from './types/italian';
+import { AppSettings, CafeMenuItem, CefrLevel, LevelFocus, SessionExercise, UserState } from './types/italian';
 import { ApkUpdateInfo, checkForApkUpdate, dismissApkUpdate } from './utils/apkUpdateCheck';
 import {
   mergeUserStateWithRemote,
@@ -39,7 +39,13 @@ import {
   notifyNativeAppResumed,
   OtaCheckResult,
 } from './utils/nativeUpdater';
-import { buildDailyMixSession, buildLevelCheckSession, recordAnswerResult } from './utils/srsEngine';
+import {
+  buildDailyMixSession,
+  buildGuidedLessonSession,
+  buildLevelCheckSession,
+  markItemKnown,
+  recordAnswerResult,
+} from './utils/srsEngine';
 import {
   exportUserStateJson,
   importUserStateJson,
@@ -58,7 +64,7 @@ export function App() {
   const [activeSession, setActiveSession] = useState<{
     title: string;
     exercises: SessionExercise[];
-    isLevelCheck?: CoreCefrLevel;
+    isLevelCheck?: CefrLevel;
   } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [otaUpdate, setOtaUpdate] = useState<OtaCheckResult | null>(null);
@@ -184,6 +190,10 @@ export function App() {
     setState((prev) => recordAnswerResult(prev, srsKey, isCorrect));
   }, []);
 
+  const handleMarkKnown = useCallback((srsKey: string) => {
+    setState((prev) => markItemKnown(prev, srsKey));
+  }, []);
+
   const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
     setState((prev) => ({
       ...prev,
@@ -207,12 +217,21 @@ export function App() {
       levelFocus: state.settings.targetLevel,
     });
     setActiveSession({
-      title: mod ? mod.title : `Tages-Mix (${state.settings.targetLevel === 'A1_A2' ? 'A1 + A2' : state.settings.targetLevel})`,
+      title: mod ? mod.title : `Tages-Mix (${state.settings.targetLevel === 'ALL' ? 'A1 → B2' : state.settings.targetLevel})`,
       exercises,
     });
   };
 
-  const startLevelCheck = (level: CoreCefrLevel) => {
+  const startGuidedLesson = (moduleId: string) => {
+    const mod = getModuleById(moduleId);
+    const exercises = buildGuidedLessonSession(moduleId, state.srs, 5);
+    setActiveSession({
+      title: mod ? `Lernen: ${mod.title}` : 'Geführte Lektion',
+      exercises,
+    });
+  };
+
+  const startLevelCheck = (level: CefrLevel) => {
     setActiveSession({
       title: `Stufe ${level}-Check`,
       exercises: buildLevelCheckSession(level, state.srs),
@@ -220,7 +239,7 @@ export function App() {
     });
   };
 
-  const handleCompleteCheck = useCallback((level: CoreCefrLevel, passed: boolean) => {
+  const handleCompleteCheck = useCallback((level: CefrLevel, passed: boolean) => {
     if (!passed) return;
     setState((prev) => {
       if (prev.passedChecks.includes(level)) return prev;
@@ -295,7 +314,7 @@ export function App() {
           <img src="/icons/icon-192.png" alt="" className="brand-icon" />
           <div>
             <div className="brand-title">Italiano-Trainer</div>
-            <div className="brand-sub">A1 → A2 · Kaffeebar</div>
+            <div className="brand-sub">A1 → B2 · Kaffeebar</div>
           </div>
         </button>
 
@@ -338,6 +357,7 @@ export function App() {
             autoSpeak={state.settings.autoSpeak}
             isLevelCheck={activeSession.isLevelCheck}
             onRecordAnswer={handleRecordAnswer}
+            onMarkKnown={handleMarkKnown}
             onCompleteCheck={handleCompleteCheck}
             onExit={() => setActiveSession(null)}
           />
@@ -352,6 +372,7 @@ export function App() {
             activeMenuCount={state.cafeMenu.filter((m) => m.active).length}
             onChangeTargetLevel={handleChangeTargetLevel}
             onStartDailyMix={startDailyMix}
+            onStartGuidedLesson={startGuidedLesson}
             onStartLevelCheck={startLevelCheck}
             onOpenOrderSim={() => setTab('order')}
             onOpenSmalltalk={() => setTab('smalltalk')}
@@ -366,17 +387,18 @@ export function App() {
             menu={state.cafeMenu}
             defaultTtsSpeed={state.settings.ttsSpeed}
             showTranscriptDefault={state.settings.showTranscriptInAudio}
-            initialDifficulty={state.settings.targetLevel === 'A2' ? 'A2' : 'A1'}
+            initialDifficulty={state.settings.targetLevel === 'ALL' ? 'A1' : state.settings.targetLevel}
             onRecordAnswer={handleRecordAnswer}
           />
         ) : tab === 'smalltalk' ? (
-          <SmalltalkTrainerView
+          <PracticeHubView
             defaultLevelFocus={state.settings.targetLevel}
             onRecordAnswer={handleRecordAnswer}
           />
         ) : tab === 'grammar' ? (
           <GrammarView
             defaultLevelFocus={state.settings.targetLevel}
+            isBeginner={Object.keys(state.srs).length < 20}
             onRecordAnswer={handleRecordAnswer}
           />
         ) : (

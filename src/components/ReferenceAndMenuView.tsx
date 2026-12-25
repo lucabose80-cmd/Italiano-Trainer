@@ -21,8 +21,9 @@ export function ReferenceAndMenuView({
 }: ReferenceAndMenuViewProps) {
   const [tab, setTab] = useState<'vocab' | 'menu'>(initialTab);
   const [query, setQuery] = useState('');
-  const [levelFilter, setLevelFilter] = useState<'ALL' | 'A1' | 'A2'>('ALL');
+  const [levelFilter, setLevelFilter] = useState<'ALL' | 'A1' | 'A2' | 'B1' | 'B2'>('ALL');
   const [sort, setSort] = useState<'default' | 'alpha' | 'cafe' | 'weak'>('default');
+  const [visibleCount, setVisibleCount] = useState(60);
 
   const [newDe, setNewDe] = useState('');
   const [newIt, setNewIt] = useState('');
@@ -101,14 +102,17 @@ export function ReferenceAndMenuView({
       {tab === 'vocab' && (
         <div className="stack">
           <div className="row-wrap">
-            {(['ALL', 'A1', 'A2'] as const).map((lv) => (
+            {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
               <button
                 key={lv}
                 type="button"
                 className={`chip ${levelFilter === lv ? 'active' : ''}`}
-                onClick={() => setLevelFilter(lv)}
+                onClick={() => {
+                  setLevelFilter(lv);
+                  setVisibleCount(60);
+                }}
               >
-                {lv === 'ALL' ? 'Alle' : `Stufe ${lv}`}
+                {lv === 'ALL' ? 'Alle' : lv}
               </button>
             ))}
           </div>
@@ -123,9 +127,12 @@ export function ReferenceAndMenuView({
                 type="search"
                 className="text-input"
                 style={{ paddingLeft: 36 }}
-                placeholder="Suchen (z. B. Hafermilch, schiuma, Lei)…"
+                placeholder="Suchen (z. B. Hafermilch, schiuma, Lei, Congiuntivo)…"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setVisibleCount(60);
+                }}
               />
             </div>
             <div className="segmented">
@@ -148,7 +155,7 @@ export function ReferenceAndMenuView({
           </div>
 
           <div className="stack" style={{ gap: 8 }}>
-            {filteredVocab.map((item) => (
+            {filteredVocab.slice(0, visibleCount).map((item) => (
               <div key={item.id} className="card space-between" style={{ padding: '12px 14px' }}>
                 <div style={{ minWidth: 0 }}>
                   <div className="row-wrap" style={{ gap: 6, marginBottom: 2 }}>
@@ -164,6 +171,15 @@ export function ReferenceAndMenuView({
                 <SpeakButton text={item.it} compact />
               </div>
             ))}
+            {filteredVocab.length > visibleCount && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setVisibleCount((c) => c + 60)}
+              >
+                Mehr anzeigen ({filteredVocab.length - visibleCount} weitere)
+              </button>
+            )}
           </div>
         </div>
       )}
