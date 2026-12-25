@@ -1,0 +1,24 @@
+{
+  "firestore": {
+    "database": "(default)",
+    "location": "europe-west3",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Nihongo Trainer",
+        "supportEmail": "lucabose80@gmail.com",
+        "authorizedRedirectUris": [
+          "https://nihongo-trainer-lb80.firebaseapp.com/__/auth/handler",
+          "https://bunpou-trainer.vercel.app/__/auth/handler",
+          "https://kanji-trainer-fawn.vercel.app/__/auth/handler",
+          "https://italiano-trainer.vercel.app/__/auth/handler",
+          "http://localhost"
+        ]
+      }
+    }
+  }
+}

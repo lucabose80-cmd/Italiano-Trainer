@@ -1,0 +1,17 @@
+{
+  "appId": "de.lucabose.italianotrainer",
+  "appName": "Italiano-Trainer",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#16110E"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}

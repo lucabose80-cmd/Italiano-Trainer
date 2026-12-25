@@ -1,0 +1,410 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import {
+  createUserWithEmailAndPassword,
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  User,
+} from 'firebase/auth';
+import { BookOpen, Coffee, Home, Library, MessageCircle, Settings } from 'lucide-react';
+import { DailyMixSessionView } from './components/DailyMixSessionView';
+import { GrammarView } from './components/GrammarView';
+import { HomeView } from './components/HomeView';
+import { OrderSimulatorView } from './components/OrderSimulatorView';
+import { ReferenceAndMenuView } from './components/ReferenceAndMenuView';
+import { SettingsDialog } from './components/SettingsDialog';
+import { SmalltalkTrainerView } from './components/SmalltalkTrainerView';
+import { UpdateBanner } from './components/UpdateBanner';
+import { getModuleById } from './data/modules';
+import { auth } from './firebase';
+import { AppSettings, CafeMenuItem, SessionExercise, UserState } from './types/italian';
+import { ApkUpdateInfo, checkForApkUpdate, dismissApkUpdate } from './utils/apkUpdateCheck';
+import {
+  mergeUserStateWithRemote,
+  scheduleCloudStatePush,
+  subscribeCloudState,
+} from './utils/cloudSync';
+import {
+  ensureDailySyncCode,
+  loadCachedSyncCode,
+  rotateDailySyncCode,
+  scheduleDailySyncPush,
+} from './utils/dailySyncWriter';
+import { signInWithGoogleUnified, signOutUnified } from './utils/nativeAuth';
+import {
+  checkOtaUpdate,
+  initOfflineFirstOtaUpdater,
+  isNativeAndroid,
+  notifyNativeAppResumed,
+  OtaCheckResult,
+} from './utils/nativeUpdater';
+import { buildDailyMixSession, recordAnswerResult } from './utils/srsEngine';
+import {
+  exportUserStateJson,
+  importUserStateJson,
+  loadUserState,
+  resetUserState,
+  saveUserState,
+} from './utils/storage';
+import { applyColorScheme, COLOR_SCHEME_STORAGE_KEY } from './utils/theme';
+
+type Tab = 'home' | 'order' | 'smalltalk' | 'grammar' | 'ref';
+
+export function App() {
+  const [state, setState] = useState<UserState>(() => loadUserState());
+  const [tab, setTab] = useState<Tab>('home');
+  const [refInitialTab, setRefInitialTab] = useState<'vocab' | 'menu'>('vocab');
+  const [activeSession, setActiveSession] = useState<{
+    title: string;
+    exercises: SessionExercise[];
+  } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [otaUpdate, setOtaUpdate] = useState<OtaCheckResult | null>(null);
+  const [apkUpdate, setApkUpdate] = useState<ApkUpdateInfo | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [dailySyncCode, setDailySyncCode] = useState<string | null>(() => loadCachedSyncCode());
+  const dismissedApkSessionRef = useRef<string | null>(null);
+  const lastResumeCheckRef = useRef<number>(0);
+
+  useEffect(() => {
+    saveUserState(state);
+  }, [state]);
+
+  useEffect(() => {
+    applyColorScheme(state.settings.colorScheme);
+  }, [state.settings.colorScheme]);
+
+  // Firebase Auth & Cloud-Sync listeners
+  useEffect(() => {
+    void getRedirectResult(auth).catch(() => undefined);
+    let unsubCloud: (() => void) | null = null;
+    const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      if (unsubCloud) {
+        unsubCloud();
+        unsubCloud = null;
+      }
+      if (nextUser) {
+        unsubCloud = subscribeCloudState(nextUser.uid, (remote) => {
+          setState((prev) => mergeUserStateWithRemote(prev, remote));
+        });
+        void ensureDailySyncCode(nextUser.uid)
+          .then((code) => setDailySyncCode(code))
+          .catch((err) => console.warn('Daily sync code init deferred:', err));
+      } else {
+        setDailySyncCode(null);
+      }
+    });
+    return () => {
+      unsubAuth();
+      if (unsubCloud) unsubCloud();
+    };
+  }, []);
+
+  // Debounced Firestore Cloud-Sync push
+  useEffect(() => {
+    scheduleCloudStatePush(user?.uid ?? null, state);
+  }, [user?.uid, state]);
+
+  // Debounced Aufgabenliste dailySync push
+  useEffect(() => {
+    scheduleDailySyncPush(user?.uid ?? null, dailySyncCode, {
+      date: state.todayStats.date,
+      answered: state.todayStats.answered,
+      correct: state.todayStats.correct,
+      goal: state.settings.dailyGoal,
+      streakDays: state.streakDays,
+    });
+  }, [
+    user?.uid,
+    dailySyncCode,
+    state.todayStats.date,
+    state.todayStats.answered,
+    state.todayStats.correct,
+    state.settings.dailyGoal,
+    state.streakDays,
+  ]);
+
+  // Cross-tab color scheme sync
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === COLOR_SCHEME_STORAGE_KEY) {
+        const next = e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'system';
+        setState((prev) => ({
+          ...prev,
+          settings: { ...prev.settings, colorScheme: next },
+        }));
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // OTA & App-Hub APK update checks on Android startup & resume (60 s cooldown)
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+    let active = true;
+    void initOfflineFirstOtaUpdater((res) => {
+      if (active) setOtaUpdate(res);
+    });
+    void checkForApkUpdate({ force: true }).then((info) => {
+      if (active && info && dismissedApkSessionRef.current !== info.versionKey) {
+        setApkUpdate(info);
+      }
+    });
+
+    const listenerPromise = CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) return;
+      void notifyNativeAppResumed();
+      const now = Date.now();
+      if (now - lastResumeCheckRef.current > 60_000) {
+        lastResumeCheckRef.current = now;
+        void checkOtaUpdate().then((res) => {
+          if (active && res.status === 'ready' && res.applyNow) {
+            setOtaUpdate(res);
+          }
+        });
+        void checkForApkUpdate({ force: true }).then((info) => {
+          if (active && info && dismissedApkSessionRef.current !== info.versionKey) {
+            setApkUpdate(info);
+          }
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+      void listenerPromise.then((l) => l.remove());
+    };
+  }, []);
+
+  const handleRecordAnswer = useCallback((srsKey: string, isCorrect: boolean) => {
+    setState((prev) => recordAnswerResult(prev, srsKey, isCorrect));
+  }, []);
+
+  const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, ...patch },
+      updatedAt: new Date().toISOString(),
+    }));
+  }, []);
+
+  const handleUpdateCafeMenu = useCallback((cafeMenu: CafeMenuItem[]) => {
+    setState((prev) => ({
+      ...prev,
+      cafeMenu,
+      updatedAt: new Date().toISOString(),
+    }));
+  }, []);
+
+  const startDailyMix = (moduleId?: string) => {
+    const mod = moduleId ? getModuleById(moduleId) : undefined;
+    const exercises = buildDailyMixSession(state.srs, 10, moduleId);
+    setActiveSession({
+      title: mod ? mod.title : 'Tages-Mix',
+      exercises,
+    });
+  };
+
+  const handleExportBackup = () => {
+    const blob = new Blob([exportUserStateJson(state)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `italiano-trainer-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBackup = (json: string) => {
+    setState(importUserStateJson(json));
+  };
+
+  const handleCheckUpdates = async (): Promise<string> => {
+    if (!isNativeAndroid()) {
+      return 'Im Browser aktualisiert sich die App automatisch über Vercel.';
+    }
+    dismissedApkSessionRef.current = null;
+    const apk = await checkForApkUpdate({ force: true });
+    if (apk) {
+      setApkUpdate(apk);
+      return `Neue APK verfügbar (${apk.latestVersion || 'Update'}).`;
+    }
+    const ota = await checkOtaUpdate();
+    if (ota.status === 'ready') setOtaUpdate(ota);
+    return ota.message;
+  };
+
+  const handleSignInEmail = async (email: string, pass: string, isRegister: boolean) => {
+    if (isRegister) {
+      await createUserWithEmailAndPassword(auth, email, pass);
+    } else {
+      await signInWithEmailAndPassword(auth, email, pass);
+    }
+  };
+
+  const navItems: { id: Tab; label: string; icon: typeof Home }[] = [
+    { id: 'home', label: 'Start', icon: Home },
+    { id: 'order', label: 'Bar', icon: Coffee },
+    { id: 'smalltalk', label: 'Dialog', icon: MessageCircle },
+    { id: 'grammar', label: 'Grammatik', icon: BookOpen },
+    { id: 'ref', label: 'Karte', icon: Library },
+  ];
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <button
+          type="button"
+          className="brand-btn"
+          onClick={() => {
+            setActiveSession(null);
+            setTab('home');
+          }}
+        >
+          <img src="/icons/icon-192.png" alt="" className="brand-icon" />
+          <div>
+            <div className="brand-title">Italiano-Trainer</div>
+            <div className="brand-sub">A1–B1 · Kaffeebar</div>
+          </div>
+        </button>
+
+        <nav className="desktop-nav" aria-label="Hauptnavigation">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`nav-btn ${!activeSession && tab === item.id ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveSession(null);
+                  setTab(item.id);
+                }}
+              >
+                <Icon size={16} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Einstellungen öffnen"
+          onClick={() => setSettingsOpen(true)}
+        >
+          <Settings size={20} />
+        </button>
+      </header>
+
+      <main className="app-main">
+        {activeSession ? (
+          <DailyMixSessionView
+            title={activeSession.title}
+            exercises={activeSession.exercises}
+            ttsSpeed={state.settings.ttsSpeed}
+            autoSpeak={state.settings.autoSpeak}
+            onRecordAnswer={handleRecordAnswer}
+            onExit={() => setActiveSession(null)}
+          />
+        ) : tab === 'home' ? (
+          <HomeView
+            todayStats={state.todayStats}
+            dailyGoal={state.settings.dailyGoal}
+            streakDays={state.streakDays}
+            srs={state.srs}
+            activeMenuCount={state.cafeMenu.filter((m) => m.active).length}
+            onStartDailyMix={startDailyMix}
+            onOpenOrderSim={() => setTab('order')}
+            onOpenSmalltalk={() => setTab('smalltalk')}
+            onOpenGrammar={() => setTab('grammar')}
+            onOpenMenu={() => {
+              setRefInitialTab('menu');
+              setTab('ref');
+            }}
+          />
+        ) : tab === 'order' ? (
+          <OrderSimulatorView
+            menu={state.cafeMenu}
+            defaultTtsSpeed={state.settings.ttsSpeed}
+            showTranscriptDefault={state.settings.showTranscriptInAudio}
+            onRecordAnswer={handleRecordAnswer}
+          />
+        ) : tab === 'smalltalk' ? (
+          <SmalltalkTrainerView onRecordAnswer={handleRecordAnswer} />
+        ) : tab === 'grammar' ? (
+          <GrammarView onRecordAnswer={handleRecordAnswer} />
+        ) : (
+          <ReferenceAndMenuView
+            cafeMenu={state.cafeMenu}
+            srs={state.srs}
+            initialTab={refInitialTab}
+            onUpdateCafeMenu={handleUpdateCafeMenu}
+          />
+        )}
+      </main>
+
+      <nav className="bottom-nav" aria-label="Mobile Navigation">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`bottom-nav-btn ${!activeSession && tab === item.id ? 'active' : ''}`}
+              onClick={() => {
+                setActiveSession(null);
+                setTab(item.id);
+              }}
+            >
+              <Icon size={20} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={state.settings}
+        onUpdateSettings={handleUpdateSettings}
+        onExportBackup={handleExportBackup}
+        onImportBackup={handleImportBackup}
+        onResetProgress={() => {
+          if (window.confirm('Gesamten Lernfortschritt wirklich zurücksetzen?')) {
+            setState(resetUserState());
+          }
+        }}
+        onCheckUpdates={handleCheckUpdates}
+        user={user}
+        dailySyncCode={dailySyncCode}
+        onRotateDailySyncCode={async () => {
+          if (!user) return;
+          const next = await rotateDailySyncCode(user.uid, dailySyncCode);
+          setDailySyncCode(next);
+        }}
+        onSignInEmail={handleSignInEmail}
+        onSignInGoogle={() => signInWithGoogleUnified()}
+        onSignOut={() => signOutUnified()}
+      />
+
+      <UpdateBanner
+        otaUpdate={otaUpdate}
+        apkUpdate={apkUpdate}
+        onDismissApk={() => {
+          if (apkUpdate?.versionKey) {
+            dismissedApkSessionRef.current = apkUpdate.versionKey;
+            dismissApkUpdate(apkUpdate.versionKey);
+          }
+          setApkUpdate(null);
+        }}
+        onDismissOta={() => setOtaUpdate(null)}
+      />
+    </div>
+  );
+}
