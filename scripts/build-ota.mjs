@@ -10,7 +10,7 @@ const BASE_URL =
   process.env.OTA_BASE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : 'https://italiano-trainer.vercel.app');
+    : 'https://italiano-trainer-liart.vercel.app');
 
 // Standard CRC32 table for ZIP format
 const crcTable = new Uint32Array(256);
