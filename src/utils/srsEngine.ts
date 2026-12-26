@@ -133,6 +133,12 @@ function isUnseen(srs: Record<string, SrsEntry>, key: string): boolean {
   return !entry || entry.seen === 0;
 }
 
+function vocabComplexityTier(item: VocabItem): number {
+  if (item.isPhrase) return 2;
+  const wordCount = item.it.trim().split(/\s+/).length;
+  return wordCount <= 2 ? 0 : 1;
+}
+
 function makeLearnVocabCard(item: VocabItem): SessionExercise {
   return {
     id: `learn-v-${item.id}`,
@@ -151,6 +157,7 @@ function makeLearnVocabCard(item: VocabItem): SessionExercise {
     tip: item.tip,
     exampleIt: item.exampleIt,
     exampleDe: item.exampleDe,
+    breakdown: item.breakdown,
   };
 }
 
@@ -174,6 +181,7 @@ function makeLearnGrammarCard(card: GrammarCard): SessionExercise {
     ruleDe: card.ruleDe,
     exampleIt: firstEx?.it,
     exampleDe: firstEx?.de,
+    grammarTable: card.table,
   };
 }
 
@@ -288,7 +296,10 @@ export function buildGuidedLessonSession(
   const modVocab = VOCAB_BANK.filter((v) => v.moduleId === moduleId);
   const modGrammar = GRAMMAR_BANK.filter((g) => g.moduleId === moduleId);
 
-  const unseenVocab = modVocab.filter((v) => isUnseen(srs, `vocab:${v.id}`)).slice(0, newLimit);
+  const unseenVocab = modVocab
+    .filter((v) => isUnseen(srs, `vocab:${v.id}`))
+    .sort((a, b) => vocabComplexityTier(a) - vocabComplexityTier(b))
+    .slice(0, newLimit);
   const seenDueVocab = modVocab
     .filter((v) => !isUnseen(srs, `vocab:${v.id}`))
     .filter((v) => (srs[`vocab:${v.id}`]?.dueAt ?? today) <= today)
@@ -321,10 +332,16 @@ export function buildGuidedLessonSession(
   });
 
   if (unseenGrammar) {
-    const drill =
-      unseenGrammar.drills.find((d) => isUnseen(srs, `grammar:${d.id}`)) ??
-      unseenGrammar.drills[0];
-    if (drill) {
+    const candidateDrills = unseenGrammar.drills.filter((d) =>
+      isUnseen(srs, `grammar:${d.id}`),
+    );
+    const orderedDrills = [
+      ...candidateDrills.filter((d) => d.type === 'builder'),
+      ...candidateDrills.filter((d) => d.type !== 'builder'),
+    ].slice(0, 2);
+    const drillsToUse =
+      orderedDrills.length > 0 ? orderedDrills : unseenGrammar.drills.slice(0, 1);
+    for (const drill of drillsToUse) {
       practiceCards.push(makeGrammarDrillExercise(unseenGrammar, drill, 0, 'gl-g'));
     }
   }

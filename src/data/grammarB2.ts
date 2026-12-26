@@ -53,6 +53,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
       { id: 'gd-p3-1', grammarId: 'g-periodo-3', type: 'cloze', promptDe: '„Wenn ich es gewusst hätte…“:', sentenceIt: 'Se ___ saputo, ti avrei avvisato.', answer: 'avessi', choices: ['avessi', 'avrei', 'avevo', 'abbia'], explanationDe: 'Typ 3 im se-Satz: avessi saputo.' },
       { id: 'gd-p3-2', grammarId: 'g-periodo-3', type: 'cloze', promptDe: '„…wäre ich früher losgefahren“:', sentenceIt: 'Se non avesse piovuto, ___ uscito.', answer: 'sarei', choices: ['sarei', 'fossi', 'ero', 'sono'], explanationDe: 'Im Hauptsatz Typ 3: Condizionale passato (sarei uscito).' },
       { id: 'gd-p3-3', grammarId: 'g-periodo-3', type: 'cloze', promptDe: '„Wäre es nach mir gegangen…“:', sentenceIt: '___ stato per me, avremmo aperto.', answer: 'Fosse', acceptedAnswers: ['fosse', 'Fosse'], choices: ['Fosse', 'Sarebbe', 'Era', 'Sia'], explanationDe: 'Feste B2-Struktur: fosse stato per me.' },
+      { id: 'gd-p3-b1', grammarId: 'g-periodo-3', type: 'builder', promptDe: 'Baue: „Wenn ich es gewusst hätte, wäre ich losgefahren.“', answer: 'Se avessi saputo sarei partito', chunks: ['Se', 'avessi saputo', 'sarei partito'], explanationDe: 'Typ 3: se + Congiuntivo trapassato → Condizionale passato.' },
     ],
   },
   {

@@ -52,6 +52,7 @@ export function GrammarView({
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(GRAMMAR_BANK[0]?.id ?? null);
   const [drillResults, setDrillResults] = useState<Record<string, boolean>>({});
+  const [drillBuilt, setDrillBuilt] = useState<Record<string, string[]>>({});
 
   // Verb trainer state
   const [tense, setTense] = useState<VerbTense>('presente');
@@ -301,6 +302,106 @@ export function GrammarView({
                                 ))}
                               </div>
                             )}
+                            {!drill.choices && drill.chunks && drill.chunks.length > 0 && (() => {
+                              const built = drillBuilt[drill.id] ?? [];
+                              return (
+                                <div className="stack" style={{ gap: 6 }}>
+                                  <div
+                                    className="row-wrap"
+                                    style={{
+                                      minHeight: 36,
+                                      padding: '6px 8px',
+                                      borderRadius: 10,
+                                      background: 'var(--surface-2)',
+                                    }}
+                                  >
+                                    {built.length === 0 ? (
+                                      <span className="muted" style={{ fontSize: '0.8rem' }}>
+                                        Bausteine in der richtigen Reihenfolge antippen…
+                                      </span>
+                                    ) : (
+                                      built.map((chunk, i) => (
+                                        <button
+                                          key={`${chunk}-${i}`}
+                                          type="button"
+                                          className="chip active"
+                                          disabled={answered !== undefined}
+                                          onClick={() =>
+                                            setDrillBuilt((prev) => ({
+                                              ...prev,
+                                              [drill.id]: (prev[drill.id] ?? []).filter(
+                                                (_, idx) => idx !== i,
+                                              ),
+                                            }))
+                                          }
+                                        >
+                                          {chunk}
+                                        </button>
+                                      ))
+                                    )}
+                                  </div>
+                                  <div className="row-wrap">
+                                    {drill.chunks.map((chunk, i) => {
+                                      const usedCount = built.filter((b) => b === chunk).length;
+                                      const totalCount = drill.chunks!.filter((x) => x === chunk).length;
+                                      const disabled = answered !== undefined || usedCount >= totalCount;
+                                      return (
+                                        <button
+                                          key={`${chunk}-pool-${i}`}
+                                          type="button"
+                                          className="chip"
+                                          disabled={disabled}
+                                          style={disabled ? { opacity: 0.4 } : undefined}
+                                          onClick={() => {
+                                            if (autoSpeak) speakItalian(chunk, ttsSpeed);
+                                            setDrillBuilt((prev) => ({
+                                              ...prev,
+                                              [drill.id]: [...(prev[drill.id] ?? []), chunk],
+                                            }));
+                                          }}
+                                        >
+                                          {chunk}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                  {answered === undefined && (
+                                    <div className="row-wrap">
+                                      <button
+                                        type="button"
+                                        className="btn-primary"
+                                        style={{ minHeight: 36, fontSize: '0.84rem' }}
+                                        disabled={built.length === 0}
+                                        onClick={() => {
+                                          const evalRes = evaluateItalianAnswer(
+                                            built.join(' '),
+                                            drill.acceptedAnswers ?? [drill.answer],
+                                          );
+                                          setDrillResults((prev) => ({
+                                            ...prev,
+                                            [drill.id]: evalRes.correct,
+                                          }));
+                                          onRecordAnswer(`grammar:${drill.id}`, evalRes.correct);
+                                          if (autoSpeak) speakItalian(drill.answer, ttsSpeed);
+                                        }}
+                                      >
+                                        Prüfen
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn-ghost"
+                                        style={{ minHeight: 36, fontSize: '0.84rem' }}
+                                        onClick={() =>
+                                          setDrillBuilt((prev) => ({ ...prev, [drill.id]: [] }))
+                                        }
+                                      >
+                                        Zurücksetzen
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
                             {answered !== undefined && (
                               <div className="muted" style={{ fontSize: '0.82rem' }}>
                                 {answered ? '✓ Richtig! ' : `✗ Lösung: ${drill.answer}. `}

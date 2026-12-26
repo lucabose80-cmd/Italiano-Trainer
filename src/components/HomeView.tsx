@@ -77,7 +77,7 @@ export function HomeView({
             </h1>
             <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
               {isBrandNew
-                ? 'Erst 5 neue Wörter & 1 Regel mit Aussprache lernen, danach direkt festigen — kein Vorwissen nötig.'
+                ? 'Erst Bausteine, Pronomen & Satzbau mit Aussprache verstehen — danach sofort aktiv Sätze bauen.'
                 : `${todayStats.answered} von ${dailyGoal} Aufgaben geschafft${todayStats.answered > 0 ? ` · ${accuracy}% richtig` : ''}`}
             </p>
           </div>
@@ -133,11 +133,11 @@ export function HomeView({
         <section className="card stack" style={{ gap: 8, borderColor: 'var(--sage)' }}>
           <div className="eyebrow" style={{ color: 'var(--sage)' }}>So lernst du komplett von 0</div>
           <div style={{ fontSize: '0.9rem', lineHeight: 1.55 }}>
-            <strong>1. Erst kennenlernen:</strong> Du bekommst immer zuerst neue Lernkarten mit
-            it-IT-Sprachausgabe (Normal &amp; Langsam), Übersetzung und Alltagstipp.
+            <strong>1. Bausteine &amp; Satzbau zuerst:</strong> Jede Stufe startet mit Grundwörtern,
+            Pronomen und Grammatik-Strukturen — ganze Sätze bekommst du mit Wort-für-Wort-Aufschlüsselung.
             <br />
-            <strong>2. Sofort anwenden:</strong> Danach übst du genau diese Wörter in sanften
-            Aufgaben — nichts wird unvorbereitet abgefragt.
+            <strong>2. Sofort aktiv anwenden:</strong> Danach baust du eigene Sätze im Satz-Puzzle und
+            übst mit `it-IT`-Sprachausgabe (Normal &amp; Langsam).
             <br />
             <strong>3. Stufe abschließen:</strong> Arbeite dich von A1 → A2 → B1 → B2 mit
             jeweils 20-Aufgaben-Meilenstein-Checks hoch.

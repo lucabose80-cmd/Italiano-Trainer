@@ -3,7 +3,7 @@ import { GrammarCard } from '../types/italian';
 export const GRAMMAR_A1: GrammarCard[] = [
   {
     id: 'g-aussprache',
-    moduleId: 'a1-begrussung',
+    moduleId: 'a1-bausteine-satzbau',
     level: 'A1',
     title: 'Aussprache-Kompass (c, g, ch, sc, gn, gl)',
     summary: 'Die wichtigsten italienischen Buchstaben-Regeln in 30 Sekunden.',
@@ -17,6 +17,32 @@ export const GRAMMAR_A1: GrammarCard[] = [
       { id: 'gd-aus-1', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie spricht man „ch“ in „macchiato“ aus?', sentenceIt: 'un mac___iato', answer: 'k', choices: ['k', 'tsch', 'sch', 'ch (ach)'], explanationDe: 'ch vor i oder e klingt im Italienischen immer wie ein k.' },
       { id: 'gd-aus-2', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie spricht man „c“ in „cappuccino“ vor i/e aus?', sentenceIt: 'un cappuc___ino', answer: 'tsch', choices: ['tsch', 'k', 's', 'z'], explanationDe: 'c vor e oder i wird weich wie „tsch“ gesprochen.' },
       { id: 'gd-aus-3', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie klingt „gn“ in „bagno“ / „lasagna“?', sentenceIt: 'il ba___o', answer: 'nj', choices: ['nj', 'gn (hart)', 'ng', 'n'], explanationDe: 'gn klingt immer weich wie „nj“ in Lasagne.' },
+    ],
+  },
+  {
+    id: 'g-satzbau-basis',
+    moduleId: 'a1-bausteine-satzbau',
+    level: 'A1',
+    title: 'Grund-Satzbau, Pronomen & Verneinung',
+    summary: 'Wie man eigene italienische Sätze, Fragen und Verneinungen baut.',
+    formation: '(Subjekt) + Verb + Objekt · Verneinung: non + Verb · Frage: gleiche Wortstellung + ?',
+    ruleDe: 'Im Italienischen ist der Satzbau sehr logisch: Subjekt – Verb – Objekt (z. B. „Io bevo un caffè“). Oft lässt man das Pronomen weg, weil die Verb-Endung schon zeigt, wer spricht. Für die Verneinung setzt du einfach „non“ direkt VOR das Verb. Für Fragen bleibt die Wortstellung gleich — nur die Stimme geht am Ende hoch!',
+    table: [
+      { pronoun: 'io', form: 'ich', note: 'Endung meist -o' },
+      { pronoun: 'tu', form: 'du', note: 'Endung meist -i' },
+      { pronoun: 'lui / lei / Lei', form: 'er / sie / Sie', note: '3. Person Sg.' },
+      { pronoun: 'noi', form: 'wir', note: 'Endung -iamo' },
+      { pronoun: 'voi', form: 'ihr', note: 'Endung -ate/-ete/-ite' },
+      { pronoun: 'loro', form: 'sie (Plural)', note: 'Endung -ano/-ono' },
+    ],
+    examples: [
+      { it: 'Io bevo un caffè.', de: 'Ich trinke einen Espresso. (Subjekt – Verb – Objekt)' },
+      { it: 'Non parlo italiano.', de: 'Ich spreche kein Italienisch. (non direkt vor dem Verb)' },
+    ],
+    drills: [
+      { id: 'gd-sb-1', grammarId: 'g-satzbau-basis', type: 'builder', promptDe: 'Baue den Satz: „Ich trinke einen Espresso.“', answer: 'Io bevo un caffè', chunks: ['Io', 'bevo', 'un', 'caffè'], explanationDe: 'Subjekt (Io) + Verb (bevo) + Objekt (un caffè).' },
+      { id: 'gd-sb-2', grammarId: 'g-satzbau-basis', type: 'builder', promptDe: 'Baue die Verneinung: „Ich spreche kein Italienisch.“', answer: 'Non parlo italiano', chunks: ['Non', 'parlo', 'italiano'], explanationDe: '„non“ steht im Italienischen immer direkt vor dem konjugierten Verb.' },
+      { id: 'gd-sb-3', grammarId: 'g-satzbau-basis', type: 'builder', promptDe: 'Baue den Satz: „Wir arbeiten heute hier.“', answer: 'Noi lavoriamo qui oggi', chunks: ['Noi', 'lavoriamo', 'qui', 'oggi'], explanationDe: 'Subjekt (Noi) + Verb (lavoriamo) + Ort (qui) + Zeit (oggi).' },
     ],
   },
   {
@@ -94,11 +120,12 @@ export const GRAMMAR_A1: GrammarCard[] = [
       { id: 'gd-art-1', grammarId: 'g-artikel-unbestimmt', type: 'cloze', promptDe: 'Artikel für Wasser (acqua, weiblich):', sentenceIt: 'Vorrei ___ acqua frizzante.', answer: "un'", acceptedAnswers: ["un'", 'un’'], choices: ["un'", 'un', 'uno', 'una'], explanationDe: 'Acqua ist weiblich und beginnt mit Vokal → un’ (mit Apostroph).' },
       { id: 'gd-art-6', grammarId: 'g-artikel-unbestimmt', type: 'cloze', promptDe: 'Artikel für Espresso (männlich):', sentenceIt: 'Prendo ___ espresso doppio.', answer: 'un', choices: ['un', "un'", 'uno', 'una'], explanationDe: 'Männlich vor Vokal bleibt „un“ ohne Apostroph!' },
       { id: 'gd-art-7', grammarId: 'g-artikel-unbestimmt', type: 'cloze', promptDe: 'Artikel für Spritz (s + Konsonant):', sentenceIt: 'Vorrei ___ spritz, per favore.', answer: 'uno', choices: ['uno', 'un', 'una', "un'"], explanationDe: 'Vor s + Konsonant (sp-) steht männlich „uno“.' },
+      { id: 'gd-art-8', grammarId: 'g-artikel-unbestimmt', type: 'builder', promptDe: 'Baue: „Ich hätte gern einen heißen Espresso.“', answer: 'Vorrei un espresso caldo', chunks: ['Vorrei', 'un', 'espresso', 'caldo'], explanationDe: 'Artikel „un“ (männlich ohne Apostroph) + Adjektiv „caldo“ nach dem Nomen.' },
     ],
   },
   {
     id: 'g-essere-avere',
-    moduleId: 'a1-alltag-familie',
+    moduleId: 'a1-bausteine-satzbau',
     level: 'A1',
     title: 'essere, avere & c’è / ci sono',
     summary: 'Die wichtigsten Grundbausteine für „sein“, „haben“ und „es gibt“.',
@@ -112,6 +139,7 @@ export const GRAMMAR_A1: GrammarCard[] = [
       { id: 'gd-ess-1', grammarId: 'g-essere-avere', type: 'cloze', promptDe: 'Plural: „Es gibt viele Gäste heute Morgen“:', sentenceIt: 'Stamattina ___ tanti clienti.', answer: 'ci sono', choices: ['ci sono', "c'è", 'abbiamo', 'è'], explanationDe: 'Vor dem Plural „tanti clienti“ nutzt man „ci sono“.' },
       { id: 'gd-ess-2', grammarId: 'g-essere-avere', type: 'cloze', promptDe: 'Ich habe großen Durst (avere sete):', sentenceIt: '___ molta sete, vorrei un’acqua.', answer: 'Ho', acceptedAnswers: ['ho', 'Ho'], choices: ['Ho', 'Sono', 'Hai', 'È'], explanationDe: 'Im Italienischen „hat“ man Durst: ho sete.' },
       { id: 'gd-ess-3', grammarId: 'g-essere-avere', type: 'cloze', promptDe: 'Singular: „Ist hier eine Toilette?“:', sentenceIt: 'Scusi, ___ un bagno qui?', answer: "c'è", acceptedAnswers: ["c'è", 'c’è'], choices: ["c'è", 'ci sono', 'sono', 'ho'], explanationDe: 'Im Singular fragt man „c’è…?“. ' },
+      { id: 'gd-ess-4', grammarId: 'g-essere-avere', type: 'builder', promptDe: 'Baue: „Ich habe großen Durst.“', answer: 'Ho molta sete', chunks: ['Ho', 'molta', 'sete'], explanationDe: 'Im Italienischen nutzt man „avere“ (ho = ich habe) für Durst.' },
     ],
   },
   {
@@ -148,6 +176,7 @@ export const GRAMMAR_A1: GrammarCard[] = [
       { id: 'gd-pres-1', grammarId: 'g-presente', type: 'conjugation', promptDe: 'prendere für „noi“ (wir):', sentenceIt: 'Oggi noi ___ due cornetti.', answer: 'prendiamo', choices: ['prendiamo', 'prendete', 'prendono', 'prendo'], explanationDe: 'Die wir-Form (noi) endet regelmäßig auf -iamo.' },
       { id: 'gd-pres-2', grammarId: 'g-presente', type: 'conjugation', promptDe: 'lavorare für „io“ (ich):', sentenceIt: 'Io ___ al bar dei miei genitori.', answer: 'lavoro', choices: ['lavoro', 'lavori', 'lavora', 'lavoriamo'], explanationDe: 'Die ich-Form (io) endet fast immer auf -o.' },
       { id: 'gd-pres-3', grammarId: 'g-presente', type: 'conjugation', promptDe: 'capire (-isc-) für „io“:', sentenceIt: 'Non ___ bene, può ripetere?', answer: 'capisco', choices: ['capisco', 'capo', 'capisce', 'capiamo'], explanationDe: 'capire gehört zur -isc-Gruppe: io capisco.' },
+      { id: 'gd-pres-4', grammarId: 'g-presente', type: 'builder', promptDe: 'Baue: „Wir öffnen die Bar um sieben.“', answer: 'Apriamo il bar alle sette', chunks: ['Apriamo', 'il bar', 'alle', 'sette'], explanationDe: 'noi-Form auf -iamo + Objekt + Uhrzeit.' },
     ],
   },
   {
@@ -184,6 +213,7 @@ export const GRAMMAR_A1: GrammarCard[] = [
       { id: 'gd-mod-1', grammarId: 'g-modalverben', type: 'cloze', promptDe: '„Können wir draußen sitzen?“ (potere → noi):', sentenceIt: '___ sederci fuori?', answer: 'Possiamo', acceptedAnswers: ['possiamo', 'Possiamo'], choices: ['Possiamo', 'Posso', 'Potete', 'Possono'], explanationDe: 'Die wir-Form von potere ist „possiamo“.' },
       { id: 'gd-mod-2', grammarId: 'g-modalverben', type: 'cloze', promptDe: 'Verneinung: „Ich verstehe nicht“:', sentenceIt: 'Scusi, ___ capisco.', answer: 'non', choices: ['non', 'no', 'niente', 'mai'], explanationDe: 'Vor Verben steht immer „non“ (niemals „no“).' },
       { id: 'gd-mod-3', grammarId: 'g-modalverben', type: 'cloze', promptDe: '„Ich muss arbeiten“ (dovere → io):', sentenceIt: 'Sabato ___ lavorare.', answer: 'devo', choices: ['devo', 'devi', 'deve', 'dobbiamo'], explanationDe: 'io devo = ich muss.' },
+      { id: 'gd-mod-4', grammarId: 'g-modalverben', type: 'builder', promptDe: 'Baue: „Kann ich mit Karte zahlen?“', answer: 'Posso pagare con la carta', chunks: ['Posso', 'pagare', 'con', 'la carta'], explanationDe: 'Modalverb (Posso) + Infinitiv (pagare) + Ergänzung (con la carta).' },
     ],
   },
   {

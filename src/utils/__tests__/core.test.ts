@@ -23,19 +23,32 @@ import { cleanTextForTts } from '../tts';
 
 describe('Italiano-Trainer A1 → B2 core', () => {
   it('validates curriculum data integrity with zero duplicates across A1-B2', () => {
-    expect(MODULES.length).toBe(24);
-    for (const lvl of ['A1', 'A2', 'B1', 'B2'] as CefrLevel[]) {
+    expect(MODULES.length).toBe(25);
+    expect(MODULES.filter((m) => m.level === 'A1').length).toBe(7);
+    expect(GRAMMAR_BANK.filter((g) => g.level === 'A1').length).toBe(13);
+
+    for (const lvl of ['A2', 'B1', 'B2'] as CefrLevel[]) {
       expect(MODULES.filter((m) => m.level === lvl).length).toBe(6);
-      expect(VOCAB_BANK.filter((v) => v.level === lvl).length).toBeGreaterThanOrEqual(250);
       expect(GRAMMAR_BANK.filter((g) => g.level === lvl).length).toBe(12);
+    }
+
+    for (const lvl of ['A1', 'A2', 'B1', 'B2'] as CefrLevel[]) {
+      expect(VOCAB_BANK.filter((v) => v.level === lvl).length).toBeGreaterThanOrEqual(250);
       expect(VERB_BANK.filter((v) => v.level === lvl).length).toBe(10);
       expect(DIALOGUE_BANK.filter((d) => d.level === lvl).length).toBe(8);
       expect(READING_BANK.filter((r) => r.level === lvl).length).toBe(3);
+      const firstMod = MODULES.find((m) => m.level === lvl);
+      expect(firstMod?.track).toBe('grammatik');
     }
 
-    expect(VOCAB_BANK.length).toBeGreaterThanOrEqual(1000);
-    expect(GRAMMAR_BANK.length).toBe(48);
-    expect(GRAMMAR_BANK.reduce((acc, g) => acc + g.drills.length, 0)).toBeGreaterThanOrEqual(144);
+    expect(MODULES.find((m) => m.level === 'A1')?.id).toBe('a1-bausteine-satzbau');
+    expect(MODULES.find((m) => m.level === 'A2')?.id).toBe('a2-vergangenheit');
+    expect(MODULES.find((m) => m.level === 'B1')?.id).toBe('b1-erzaehlen-zeiten');
+    expect(MODULES.find((m) => m.level === 'B2')?.id).toBe('b2-hypothesen-konjunktiv');
+
+    expect(VOCAB_BANK.length).toBeGreaterThanOrEqual(1024);
+    expect(GRAMMAR_BANK.length).toBe(49);
+    expect(GRAMMAR_BANK.reduce((acc, g) => acc + g.drills.length, 0)).toBeGreaterThanOrEqual(150);
     expect(VERB_BANK.length).toBe(40);
     expect(DIALOGUE_BANK.length).toBe(32);
     expect(READING_BANK.length).toBe(12);
@@ -47,6 +60,28 @@ describe('Italiano-Trainer A1 → B2 core', () => {
       expect(modIds.has(v.moduleId)).toBe(true);
       expect(seenVocab.has(v.id)).toBe(false);
       seenVocab.add(v.id);
+    }
+
+    // Core A1/A2 phrases should include Wort-für-Wort breakdowns
+    const a1a2WithBreakdown = VOCAB_BANK.filter(
+      (v) => (v.level === 'A1' || v.level === 'A2') && Boolean(v.breakdown && v.breakdown.trim().length > 0),
+    );
+    expect(a1a2WithBreakdown.length).toBeGreaterThanOrEqual(25);
+  });
+
+  it('teaches building blocks before phrases in guided lessons', () => {
+    const starter = buildGuidedLessonSession('a1-bausteine-satzbau', {}, 5);
+    expect(starter.some((e) => e.kind === 'learn_vocab')).toBe(true);
+    expect(starter.some((e) => e.kind === 'grammar_drill')).toBe(true);
+
+    const begrussung = buildGuidedLessonSession('a1-begrussung', {}, 5);
+    const introVocabIds = begrussung
+      .filter((e) => e.kind === 'learn_vocab')
+      .map((e) => e.srsKey.replace('vocab:', ''));
+    const introItems = introVocabIds.map((id) => VOCAB_BANK.find((v) => v.id === id)!);
+    const firstPhraseIdx = introItems.findIndex((v) => Boolean(v?.isPhrase));
+    if (firstPhraseIdx >= 0) {
+      expect(introItems.slice(0, firstPhraseIdx).every((v) => !v?.isPhrase)).toBe(true);
     }
   });
 

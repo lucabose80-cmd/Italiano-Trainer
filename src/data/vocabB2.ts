@@ -3,13 +3,13 @@ import { mkVocab } from './vocabHelper';
 
 export const VOCAB_B2: VocabItem[] = [
   ...mkVocab('B2', 'b2-nuancen-rhetorik', 'smalltalk', 'Nuancen & Diplomatie', [
-    ['v-b2-001', 'ci tengo a precisare', 'es ist mir wichtig klarzustellen', 'Ci tengo a precisare che ogni prodotto è artigianale.', 'Ich möchte betonen, dass jedes Produkt handwerklich ist.', 'neutral'],
-    ['v-b2-002', 'se mi permette un’osservazione', 'wenn Sie mir eine Bemerkung erlauben', 'Se mi permette un’osservazione, lo servirei più caldo.', 'Wenn ich anmerken darf, ich würde es heißer servieren.', 'lei'],
-    ['v-b2-003', 'non vorrei sbagliarmi, ma…', 'ich möchte mich nicht irren, aber…', 'Non vorrei sbagliarmi, ma credo sia il signor Bianchi.', 'Ich will mich nicht irren, aber das ist Herr Bianchi.', 'neutral'],
+    ['v-b2-001', 'ci tengo a precisare', 'es ist mir wichtig klarzustellen', 'Ci tengo a precisare che ogni prodotto è artigianale.', 'Ich möchte betonen, dass jedes Produkt handwerklich ist.', 'neutral', undefined, undefined, 'ci tengo (mir liegt daran) + a precisare (klarzustellen)'],
+    ['v-b2-002', 'se mi permette un’osservazione', 'wenn Sie mir eine Bemerkung erlauben', 'Se mi permette un’osservazione, lo servirei più caldo.', 'Wenn ich anmerken darf, ich würde es heißer servieren.', 'lei', undefined, undefined, 'se (wenn) + mi permette (Sie mir erlauben) + un’osservazione (eine Bemerkung)'],
+    ['v-b2-003', 'non vorrei sbagliarmi, ma…', 'ich möchte mich nicht irren, aber…', 'Non vorrei sbagliarmi, ma credo sia il signor Bianchi.', 'Ich will mich nicht irren, aber das ist Herr Bianchi.', 'neutral', undefined, undefined, 'non vorrei (ich möchte nicht) + sbagliarmi (mich irren) + ma (aber)'],
     ['v-b2-004', 'in un certo senso', 'in gewisser Weise', 'In un certo senso hai ragione anche tu.', 'In gewisser Weise hast du auch recht.', 'tu'],
     ['v-b2-005', 'tutto sommato', 'alles in allem', 'Tutto sommato è andata meglio del previsto.', 'Alles in allem lief es besser als erwartet.', 'neutral'],
-    ['v-b2-006', 'senza mezzi termini', 'ohne Umschweife / klipp und klar', 'Te lo dico senza mezzi termini.', 'Ich sage es dir klipp und klar.', 'tu'],
-    ['v-b2-007', 'con il dovuto rispetto', 'bei allem Respekt', 'Con il dovuto rispetto, non sono d’accordo.', 'Bei allem Respekt, da stimme ich nicht zu.', 'lei'],
+    ['v-b2-006', 'senza mezzi termini', 'ohne Umschweife / klipp und klar', 'Te lo dico senza mezzi termini.', 'Ich sage es dir klipp und klar.', 'tu', undefined, undefined, 'senza (ohne) + mezzi (halbe) + termini (Begriffe/Worte)'],
+    ['v-b2-007', 'con il dovuto rispetto', 'bei allem Respekt', 'Con il dovuto rispetto, non sono d’accordo.', 'Bei allem Respekt, da stimme ich nicht zu.', 'lei', undefined, undefined, 'con (mit) + il dovuto (dem gebührenden) + rispetto (Respekt)'],
     ['v-b2-008', 'mettere in evidenza', 'hervorheben', 'Il rapporto mette in evidenza i nostri punti di forza.', 'Der Bericht hebt unsere Stärken hervor.', 'neutral'],
     ['v-b2-009', 'sottovalutare / sopravvalutare', 'unterschätzen / überschätzen', 'Non bisogna mai sottovalutare il primo impatto.', 'Man darf den ersten Eindruck nie unterschätzen.', 'neutral'],
     ['v-b2-010', 'trarre una conclusione', 'eine Schlussfolgerung ziehen', 'È ancora presto per trarre conclusioni.', 'Es ist noch zu früh, um Schlüsse zu ziehen.', 'neutral'],

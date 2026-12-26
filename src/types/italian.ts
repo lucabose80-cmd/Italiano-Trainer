@@ -30,6 +30,7 @@ export interface VocabItem {
   exampleDe: string;
   tip?: string;
   isPhrase?: boolean;
+  breakdown?: string;
 }
 
 export interface ConjugationRow {
@@ -244,4 +245,6 @@ export interface SessionExercise {
   formation?: string;
   ruleDe?: string;
   targetSrsKey?: string;
+  breakdown?: string;
+  grammarTable?: ConjugationRow[];
 }

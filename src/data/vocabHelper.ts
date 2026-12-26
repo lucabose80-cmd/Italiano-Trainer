@@ -9,6 +9,7 @@ export type VocabTuple = [
   register?: RegisterType,
   tip?: string,
   isPhrase?: boolean,
+  breakdown?: string,
 ];
 
 export function mkVocab(
@@ -18,7 +19,7 @@ export function mkVocab(
   category: string,
   rows: VocabTuple[],
 ): VocabItem[] {
-  return rows.map(([id, it, de, exampleIt, exampleDe, register = 'neutral', tip, isPhrase]) => ({
+  return rows.map(([id, it, de, exampleIt, exampleDe, register = 'neutral', tip, isPhrase, breakdown]) => ({
     id,
     moduleId,
     level,
@@ -31,5 +32,6 @@ export function mkVocab(
     exampleDe,
     ...(tip ? { tip } : {}),
     ...(isPhrase ? { isPhrase } : {}),
+    ...(breakdown ? { breakdown } : {}),
   }));
 }

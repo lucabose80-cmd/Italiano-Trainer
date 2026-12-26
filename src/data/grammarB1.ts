@@ -88,6 +88,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
     drills: [
       { id: 'gd-rel-1', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Die Bar, in der ich arbeite“:', sentenceIt: 'Il bar in ___ lavoro è vicino.', answer: 'cui', choices: ['cui', 'che', 'chi', 'dove'], explanationDe: 'Nach Präpositionen (in, con, di) steht „cui“.' },
       { id: 'gd-rel-2', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Der Kuchen, den du gemacht hast“:', sentenceIt: 'La torta ___ hai fatto è ottima.', answer: 'che', choices: ['che', 'cui', 'chi', 'quale'], explanationDe: 'Als direktes Objekt ohne Präposition steht „che“.' },
+      { id: 'gd-rel-b1', grammarId: 'g-relativ', type: 'builder', promptDe: 'Baue: „Die Bar, in der ich arbeite.“', answer: 'Il bar in cui lavoro', chunks: ['Il bar', 'in cui', 'lavoro'], explanationDe: 'Präposition (in) + Relativpronomen (cui) + Verb (lavoro).' },
       { id: 'gd-rel-3', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Der Kollege, mit dem ich arbeite“:', sentenceIt: 'Il collega con ___ lavoro è bravo.', answer: 'cui', choices: ['cui', 'che', 'il quale', 'chi'], explanationDe: 'Nach „con“ verwendet man „cui“.' },
     ],
   },

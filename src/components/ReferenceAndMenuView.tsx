@@ -167,6 +167,11 @@ export function ReferenceAndMenuView({
                   </div>
                   <div style={{ fontWeight: 700 }}>{item.it}</div>
                   <div className="muted" style={{ fontSize: '0.84rem' }}>{item.de}</div>
+                  {item.breakdown && (
+                    <div style={{ fontSize: '0.76rem', color: 'var(--sage)', marginTop: 2 }}>
+                      Aufbau: {item.breakdown}
+                    </div>
+                  )}
                 </div>
                 <SpeakButton text={item.it} compact />
               </div>

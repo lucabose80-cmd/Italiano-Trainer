@@ -3,8 +3,8 @@ import { mkVocab } from './vocabHelper';
 
 export const VOCAB_B1: VocabItem[] = [
   ...mkVocab('B1', 'b1-meinungen-diskussion', 'smalltalk', 'Meinung & Argumentation', [
-    ['v-b1-001', 'a mio parere', 'meiner Ansicht nach', 'A mio parere conviene puntare sulla qualità.', 'Meiner Ansicht nach lohnt es sich, auf Qualität zu setzen.', 'neutral'],
-    ['v-b1-002', 'dal mio punto di vista', 'aus meiner Sicht', 'Dal mio punto di vista il servizio conta quanto il caffè.', 'Aus meiner Sicht zählt Service genauso wie der Kaffee.', 'neutral'],
+    ['v-b1-001', 'a mio parere', 'meiner Ansicht nach', 'A mio parere conviene puntare sulla qualità.', 'Meiner Ansicht nach lohnt es sich, auf Qualität zu setzen.', 'neutral', undefined, undefined, 'a (nach) + mio (meiner) + parere (Ansicht/Meinung)'],
+    ['v-b1-002', 'dal mio punto di vista', 'aus meiner Sicht', 'Dal mio punto di vista il servizio conta quanto il caffè.', 'Aus meiner Sicht zählt Service genauso wie der Kaffee.', 'neutral', undefined, undefined, 'dal (aus dem · da+il) + mio (meinem) + punto di vista (Gesichtspunkt)'],
     ['v-b1-003', 'sostenere / affermare', 'vertreten / behaupten', 'Molti clienti sostengono che sia il miglior bar del quartiere.', 'Viele Gäste behaupten, es sei die beste Bar im Viertel.', 'neutral'],
     ['v-b1-004', 'essere contrario / favorevole', 'dagegen / dafür sein', 'Sono favorevole a introdurre nuove opzioni vegane.', 'Ich bin dafür, neue vegane Optionen einzuführen.', 'neutral'],
     ['v-b1-005', 'contraddire / obiettare', 'widersprechen / einwenden', 'Non voglio contraddirti, ma ho un’idea diversa.', 'Ich will dir nicht widersprechen, aber ich habe eine andere Idee.', 'tu'],
@@ -13,11 +13,11 @@ export const VOCAB_B1: VocabItem[] = [
     ['v-b1-008', 'convincere', 'überzeugen', 'Il tuo argomento mi ha convinto.', 'Dein Argument hat mich überzeugt.', 'tu'],
     ['v-b1-009', 'dubitare', 'zweifeln', 'Dubito che domani faccia bello.', 'Ich bezweifle, dass das Wetter morgen schön wird.', 'neutral'],
     ['v-b1-010', 'avere torto', 'unrecht haben', 'Scusa, avevo torto io.', 'Entschuldigung, ich hatte unrecht.', 'tu'],
-    ['v-b1-011', 'prendere una decisione', 'eine Entscheidung treffen', 'Dobbiamo prendere una decisione entro lunedì.', 'Wir müssen bis Montag eine Entscheidung treffen.', 'neutral'],
+    ['v-b1-011', 'prendere una decisione', 'eine Entscheidung treffen', 'Dobbiamo prendere una decisione entro lunedì.', 'Wir müssen bis Montag eine Entscheidung treffen.', 'neutral', undefined, undefined, 'prendere (treffen/nehmen) + una decisione (eine Entscheidung)'],
     ['v-b1-012', 'trovare un compromesso', 'einen Kompromiss finden', 'Cerchiamo di trovare un compromesso.', 'Lass uns einen Kompromiss finden.', 'neutral'],
-    ['v-b1-013', 'da un lato … dall’altro', 'einerseits … andererseits', 'Da un lato è caro, dall’altro dura molto.', 'Einerseits ist es teuer, andererseits hält es lange.', 'neutral'],
+    ['v-b1-013', 'da un lato … dall’altro', 'einerseits … andererseits', 'Da un lato è caro, dall’altro dura molto.', 'Einerseits ist es teuer, andererseits hält es lange.', 'neutral', undefined, undefined, 'da un lato (auf der einen Seite) … dall’altro (auf der anderen)'],
     ['v-b1-014', 'in effetti', 'tatsächlich / in der Tat', 'In effetti è stata una settimana intensa.', 'Tatsächlich war es eine intensive Woche.', 'neutral'],
-    ['v-b1-015', 'a dire il vero', 'ehrlich gesagt', 'A dire il vero preferisco il caffè amaro.', 'Ehrlich gesagt trinke ich Kaffee lieber bitter.', 'neutral'],
+    ['v-b1-015', 'a dire il vero', 'ehrlich gesagt', 'A dire il vero preferisco il caffè amaro.', 'Ehrlich gesagt trinke ich Kaffee lieber bitter.', 'neutral', undefined, undefined, 'a dire (zu sagen) + il vero (die Wahrheit)'],
     ['v-b1-016', 'in pratica', 'im Grunde / praktisch', 'In pratica funziona così.', 'Im Grunde funktioniert es so.', 'neutral'],
     ['v-b1-017', 'il vantaggio / lo svantaggio', 'der Vorteil / der Nachteil', 'Il vantaggio è la posizione centrale.', 'Der Vorteil ist die zentrale Lage.', 'neutral'],
     ['v-b1-018', 'il motivo / la ragione', 'der Grund', 'Qual è il motivo di questo cambiamento?', 'Was ist der Grund für diese Änderung?', 'neutral'],

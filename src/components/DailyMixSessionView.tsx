@@ -248,6 +248,13 @@ export function DailyMixSessionView({
             <SpeakButton text={ex.promptIt ?? ''} speed="slow" label="Langsam (0.7×)" />
           </div>
 
+          {ex.breakdown && (
+            <div className="ticket-box" style={{ borderLeft: '3px solid var(--sage)' }}>
+              <div className="eyebrow" style={{ color: 'var(--sage)' }}>Aufbau (Wort für Wort)</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{ex.breakdown}</div>
+            </div>
+          )}
+
           {ex.exampleIt && (
             <div className="ticket-box">
               <div className="eyebrow">Beispiel im Kontext</div>
@@ -321,6 +328,28 @@ export function DailyMixSessionView({
           )}
 
           <p style={{ margin: 0, lineHeight: 1.55 }}>{ex.ruleDe}</p>
+
+          {ex.grammarTable && ex.grammarTable.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {ex.grammarTable.map((row) => (
+                <div
+                  key={row.pronoun}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    background: 'var(--surface-2)',
+                    fontSize: '0.84rem',
+                  }}
+                >
+                  <div className="muted" style={{ fontSize: '0.74rem' }}>{row.pronoun}</div>
+                  <strong>{row.form}</strong>
+                  {row.note && (
+                    <div className="muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>{row.note}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           {ex.exampleIt && (
             <div className="ticket-box">

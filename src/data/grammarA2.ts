@@ -53,6 +53,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
       { id: 'gd-pp-1', grammarId: 'g-passato-avere', type: 'cloze', promptDe: '„Ich habe schon einen Espresso getrunken“:', sentenceIt: 'Stamattina ___ già ___ un espresso.', answer: 'ho preso', choices: ['ho preso', 'sono preso', 'ho prendo', 'avevo preso'], explanationDe: 'prendere → avere + preso.' },
       { id: 'gd-pp-3', grammarId: 'g-passato-avere', type: 'cloze', promptDe: '„Was hast du gestern gemacht?“:', sentenceIt: 'Cosa ___ ieri sera?', answer: 'hai fatto', choices: ['hai fatto', 'sei fatto', 'hai fado', 'facevi'], explanationDe: 'fare → avere + fatto.' },
       { id: 'gd-pp-4', grammarId: 'g-passato-avere', type: 'cloze', promptDe: '„Er hat viel Wasser getrunken“ (bere):', sentenceIt: 'Oggi ha ___ molta acqua.', answer: 'bevuto', choices: ['bevuto', 'beruto', 'bevo', 'beveva'], explanationDe: 'Das Partizip von bere ist bevuto.' },
+      { id: 'gd-pp-b1', grammarId: 'g-passato-avere', type: 'builder', promptDe: 'Baue: „Gestern habe ich einen Espresso getrunken.“', answer: 'Ieri ho preso un caffè', chunks: ['Ieri', 'ho', 'preso', 'un', 'caffè'], explanationDe: 'Zeit (Ieri) + avere (ho) + Partizip (preso) + Objekt (un caffè).' },
     ],
   },
   {
@@ -143,6 +144,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
       { id: 'gd-cond-1', grammarId: 'g-condizionale', type: 'cloze', promptDe: 'Höflich „Ich hätte gern…“:', sentenceIt: 'Buongiorno, ___ un cappuccino.', answer: 'vorrei', choices: ['vorrei', 'voglio', 'vorrebbe', 'posso'], explanationDe: 'vorrei = höfliches Condizionale von volere.' },
       { id: 'gd-cond-2', grammarId: 'g-condizionale', type: 'cloze', promptDe: 'Höflich (Lei): „Könnten Sie aufwärmen?“:', sentenceIt: 'Scusi, ___ scaldare il panino?', answer: 'potrebbe', choices: ['potrebbe', 'potrei', 'puoi', 'posso'], explanationDe: 'potrebbe richtet sich höflich an Lei (Sie).' },
       { id: 'gd-cond-3', grammarId: 'g-condizionale', type: 'cloze', promptDe: '„Ich würde draußen sitzen bevorzugen“:', sentenceIt: '___ un tavolo fuori.', answer: 'Preferirei', acceptedAnswers: ['preferirei', 'Preferirei'], choices: ['Preferirei', 'Preferisco', 'Preferirebbe', 'Preferivo'], explanationDe: 'io preferirei = ich würde bevorzugen.' },
+      { id: 'gd-cond-b1', grammarId: 'g-condizionale', type: 'builder', promptDe: 'Baue: „Ich hätte gern einen warmen Macchiato.“', answer: 'Vorrei un macchiato caldo', chunks: ['Vorrei', 'un', 'macchiato', 'caldo'], explanationDe: 'Höfliches „Vorrei“ + un + macchiato + caldo.' },
     ],
   },
   {
@@ -215,6 +217,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
       { id: 'gd-kon-1', grammarId: 'g-konnektoren-a2', type: 'cloze', promptDe: '„…deshalb bleiben wir drinnen“:', sentenceIt: 'Piove, ___ restiamo dentro.', answer: 'quindi', choices: ['quindi', 'perché', 'mentre', 'prima'], explanationDe: 'quindi = deshalb / folglich.' },
       { id: 'gd-kon-2', grammarId: 'g-konnektoren-a2', type: 'cloze', promptDe: '„…weil es frisch ist“:', sentenceIt: 'Lo scelgo ___ è fresco.', answer: 'perché', choices: ['perché', 'quindi', 'però', 'poi'], explanationDe: 'perché = weil.' },
       { id: 'gd-kon-3', grammarId: 'g-konnektoren-a2', type: 'cloze', promptDe: '„…aber ich nehme noch einen Tee“:', sentenceIt: 'È tardi, ___ prendo un tè.', answer: 'però', choices: ['però', 'perché', 'quindi', 'mentre'], explanationDe: 'però = aber / jedoch.' },
+      { id: 'gd-kon-b1', grammarId: 'g-konnektoren-a2', type: 'builder', promptDe: 'Baue: „Es regnet, deshalb bleiben wir drinnen.“', answer: 'Piove quindi restiamo dentro', chunks: ['Piove', 'quindi', 'restiamo', 'dentro'], explanationDe: 'Konnektor „quindi“ verbindet Ursache und Folge.' },
     ],
   },
 ];
