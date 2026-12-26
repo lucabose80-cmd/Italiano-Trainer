@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { Award, BookOpen, Coffee, Flame, MessageCircle, Play, Sparkles } from 'lucide-react';
 import { MODULES } from '../data/modules';
 import { CefrLevel, DailyStats, LevelFocus, SrsEntry } from '../types/italian';
-import { getLevelReadiness, getModuleProgress, getNextRecommendedModule } from '../utils/srsEngine';
+import {
+  getDueSrsCount,
+  getLevelReadiness,
+  getModuleProgress,
+  getNextRecommendedModule,
+} from '../utils/srsEngine';
 
 interface HomeViewProps {
   todayStats: DailyStats;
@@ -54,6 +59,7 @@ export function HomeView({
 
   const isBrandNew = Object.keys(srs).length === 0;
   const nextMod = getNextRecommendedModule(targetLevel, srs);
+  const dueCount = getDueSrsCount(srs, targetLevel);
   const visibleModules = MODULES.filter((m) => m.level === moduleLevelTab);
 
   return (
@@ -117,7 +123,7 @@ export function HomeView({
               <span>Lektion: {nextMod.title} ({nextMod.level})</span>
             </button>
             <button type="button" className="btn-secondary" onClick={() => onStartDailyMix()}>
-              <span>Tages-Mix</span>
+              <span>{dueCount > 0 ? `Tages-Mix (${dueCount} fällig)` : 'Tages-Mix'}</span>
             </button>
           </div>
         </div>

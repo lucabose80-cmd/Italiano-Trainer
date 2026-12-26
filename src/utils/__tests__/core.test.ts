@@ -162,4 +162,25 @@ describe('Italiano-Trainer A1 → B2 core', () => {
     };
     expect(normalizeLoadedState(v3Off).settings.autoSpeak).toBe(false);
   });
+
+  it('places SRS-due items strictly before new items and forces active typing at box >= 3', () => {
+    const a1Vocab = VOCAB_BANK.filter((v) => v.level === 'A1');
+    const dueSrs: Record<string, { itemId: string; box: number; dueAt: string; seen: number; correct: number; lastSeenAt: string }> = {};
+    for (let i = 0; i < 6; i += 1) {
+      const v = a1Vocab[i];
+      dueSrs[`vocab:${v.id}`] = {
+        itemId: `vocab:${v.id}`,
+        box: 3,
+        dueAt: '2026-12-20',
+        seen: 4,
+        correct: 3,
+        lastSeenAt: '2026-12-19T10:00:00Z',
+      };
+    }
+
+    const session = buildDailyMixSession(dueSrs, 6, { levelFocus: 'A1' }, '2026-12-25');
+    expect(session.length).toBe(6);
+    expect(session.every((ex) => ex.kind === 'vocab_type')).toBe(true);
+    expect(session.every((ex) => !ex.choices && !ex.chunks)).toBe(true);
+  });
 });
