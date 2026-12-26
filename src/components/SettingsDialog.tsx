@@ -243,6 +243,23 @@ export function SettingsDialog({
           </button>
         </div>
 
+        <div className="setting-row">
+          <div>
+            <strong>Vibration bei Antwort</strong>
+            <div className="muted" style={{ fontSize: '0.82rem' }}>
+              Kurzes Feedback am Handy bei richtig oder falsch.
+            </div>
+          </div>
+          <button
+            type="button"
+            className="pill-toggle"
+            aria-pressed={settings.hapticsEnabled}
+            onClick={() => onUpdateSettings({ hapticsEnabled: !settings.hapticsEnabled })}
+          >
+            {settings.hapticsEnabled ? 'An' : 'Aus'}
+          </button>
+        </div>
+
         <div className="stack" style={{ gap: 6 }}>
           <button
             type="button"

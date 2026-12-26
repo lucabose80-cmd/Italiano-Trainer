@@ -11,6 +11,7 @@ interface ReferenceAndMenuViewProps {
   srs: Record<string, SrsEntry>;
   initialTab?: 'vocab' | 'menu';
   onUpdateCafeMenu: (next: CafeMenuItem[]) => void;
+  onToggleVocabKnown: (vocabId: string, known: boolean) => void;
 }
 
 export function ReferenceAndMenuView({
@@ -18,10 +19,12 @@ export function ReferenceAndMenuView({
   srs,
   initialTab = 'vocab',
   onUpdateCafeMenu,
+  onToggleVocabKnown,
 }: ReferenceAndMenuViewProps) {
   const [tab, setTab] = useState<'vocab' | 'menu'>(initialTab);
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'A1' | 'A2' | 'B1' | 'B2'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'learning' | 'known'>('all');
   const [sort, setSort] = useState<'default' | 'alpha' | 'cafe' | 'weak'>('default');
   const [visibleCount, setVisibleCount] = useState(60);
 
@@ -30,16 +33,28 @@ export function ReferenceAndMenuView({
   const [newPrice, setNewPrice] = useState('3.20');
   const [newCat, setNewCat] = useState<CafeCategory>('kaffee');
 
+  const knownCount = useMemo(
+    () => VOCAB_BANK.filter((v) => (srs[`vocab:${v.id}`]?.box ?? 0) >= 3).length,
+    [srs],
+  );
+
   const filteredVocab = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = VOCAB_BANK.filter(
-      (v) =>
-        (levelFilter === 'ALL' || v.level === levelFilter) &&
-        (!q ||
-          v.it.toLowerCase().includes(q) ||
-          v.de.toLowerCase().includes(q) ||
-          v.category.toLowerCase().includes(q)),
-    );
+    let list = VOCAB_BANK.filter((v) => {
+      if (levelFilter !== 'ALL' && v.level !== levelFilter) return false;
+      const isKnown = (srs[`vocab:${v.id}`]?.box ?? 0) >= 3;
+      if (statusFilter === 'known' && !isKnown) return false;
+      if (statusFilter === 'learning' && isKnown) return false;
+      if (
+        q &&
+        !v.it.toLowerCase().includes(q) &&
+        !v.de.toLowerCase().includes(q) &&
+        !v.category.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
     if (sort === 'alpha') {
       list = [...list].sort((a, b) => a.it.localeCompare(b.it));
     } else if (sort === 'cafe') {
@@ -50,7 +65,7 @@ export function ReferenceAndMenuView({
       );
     }
     return list;
-  }, [query, levelFilter, sort, srs]);
+  }, [query, levelFilter, statusFilter, sort, srs]);
 
   const addMenuItem = () => {
     if (!newDe.trim() || !newIt.trim()) return;
@@ -154,28 +169,67 @@ export function ReferenceAndMenuView({
             </div>
           </div>
 
+          <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="row-wrap">
+              {([
+                ['all', 'Alle'],
+                ['learning', 'Lernend'],
+                ['known', 'Bekannt'],
+              ] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`chip ${statusFilter === id ? 'active' : ''}`}
+                  onClick={() => {
+                    setStatusFilter(id);
+                    setVisibleCount(60);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="muted" style={{ fontSize: '0.8rem' }}>
+              {knownCount} von {VOCAB_BANK.length} Wörtern bekannt
+            </span>
+          </div>
+
           <div className="stack" style={{ gap: 8 }}>
-            {filteredVocab.slice(0, visibleCount).map((item) => (
-              <div key={item.id} className="card space-between" style={{ padding: '12px 14px' }}>
-                <div style={{ minWidth: 0 }}>
-                  <div className="row-wrap" style={{ gap: 6, marginBottom: 2 }}>
-                    <span className="badge accent">{item.level}</span>
-                    <span className="badge">{item.category}</span>
-                    {item.register !== 'neutral' && (
-                      <span className="badge crema">{item.register === 'lei' ? 'Lei' : 'tu'}</span>
+            {filteredVocab.slice(0, visibleCount).map((item) => {
+              const isKnown = (srs[`vocab:${item.id}`]?.box ?? 0) >= 3;
+              return (
+                <div key={item.id} className="card space-between" style={{ padding: '12px 14px', gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="row-wrap" style={{ gap: 6, marginBottom: 2 }}>
+                      <span className="badge accent">{item.level}</span>
+                      <span className="badge">{item.category}</span>
+                      {item.register !== 'neutral' && (
+                        <span className="badge crema">{item.register === 'lei' ? 'Lei' : 'tu'}</span>
+                      )}
+                    </div>
+                    <div style={{ fontWeight: 700 }}>{item.it}</div>
+                    <div className="muted" style={{ fontSize: '0.84rem' }}>{item.de}</div>
+                    {item.breakdown && (
+                      <div style={{ fontSize: '0.76rem', color: 'var(--sage)', marginTop: 2 }}>
+                        Aufbau: {item.breakdown}
+                      </div>
                     )}
                   </div>
-                  <div style={{ fontWeight: 700 }}>{item.it}</div>
-                  <div className="muted" style={{ fontSize: '0.84rem' }}>{item.de}</div>
-                  {item.breakdown && (
-                    <div style={{ fontSize: '0.76rem', color: 'var(--sage)', marginTop: 2 }}>
-                      Aufbau: {item.breakdown}
-                    </div>
-                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      className={`chip ${isKnown ? 'sage' : ''}`}
+                      style={{ fontSize: '0.76rem', padding: '5px 10px', whiteSpace: 'nowrap' }}
+                      onClick={() => onToggleVocabKnown(item.id, !isKnown)}
+                      title={isKnown ? 'Wieder als lernend markieren' : 'Als bekannt abhaken'}
+                    >
+                      {isKnown ? '✓ Kann ich' : 'Kann ich'}
+                    </button>
+                    <SpeakButton text={item.it} compact />
+                  </div>
                 </div>
-                <SpeakButton text={item.it} compact />
-              </div>
-            ))}
+              );
+            })}
             {filteredVocab.length > visibleCount && (
               <button
                 type="button"

@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoSpeak: true,
   showTranscriptInAudio: false,
   targetLevel: 'A1',
+  hapticsEnabled: true,
 };
 
 const VALID_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2'];
@@ -31,12 +32,14 @@ export function createDefaultState(today = getTodayIso()): UserState {
       answered: 0,
       correct: 0,
     },
+    history: {},
     streakDays: 0,
     lastActiveDate: null,
     srs: {},
     cafeMenu: DEFAULT_CAFE_MENU.map((item) => ({ ...item })),
     settings: { ...DEFAULT_SETTINGS },
     passedChecks: [],
+    readingProgress: {},
     updatedAt: new Date().toISOString(),
   };
 }
@@ -74,6 +77,7 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
   return {
     version: 3,
     todayStats,
+    history: raw.history && typeof raw.history === 'object' ? raw.history : {},
     streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 0,
     lastActiveDate: typeof raw.lastActiveDate === 'string' ? raw.lastActiveDate : null,
     srs: raw.srs && typeof raw.srs === 'object' ? raw.srs : {},
@@ -82,9 +86,15 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
       ...DEFAULT_SETTINGS,
       ...(raw.settings ?? {}),
       autoSpeak: migratedAutoSpeak,
+      hapticsEnabled:
+        typeof raw.settings?.hapticsEnabled === 'boolean'
+          ? raw.settings.hapticsEnabled
+          : DEFAULT_SETTINGS.hapticsEnabled,
       targetLevel: normalizeLevelFocus(raw.settings?.targetLevel),
     },
     passedChecks,
+    readingProgress:
+      raw.readingProgress && typeof raw.readingProgress === 'object' ? raw.readingProgress : {},
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : defaults.updatedAt,
   };
 }

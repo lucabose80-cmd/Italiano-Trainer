@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LevelFocus, TtsSpeed } from '../types/italian';
+import { LevelFocus, ReadingPassageProgress, TtsSpeed } from '../types/italian';
 import { ReadingTrainerView } from './ReadingTrainerView';
 import { SmalltalkTrainerView } from './SmalltalkTrainerView';
 
@@ -7,14 +7,20 @@ interface PracticeHubViewProps {
   defaultLevelFocus: LevelFocus;
   autoSpeak?: boolean;
   ttsSpeed?: TtsSpeed;
+  readingProgress: Record<string, ReadingPassageProgress>;
+  hapticsEnabled: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
+  onCompletePassage: (passageId: string, score: number, total: number) => void;
 }
 
 export function PracticeHubView({
   defaultLevelFocus,
   autoSpeak = true,
   ttsSpeed = 'normal',
+  readingProgress,
+  hapticsEnabled,
   onRecordAnswer,
+  onCompletePassage,
 }: PracticeHubViewProps) {
   const [tab, setTab] = useState<'dialogue' | 'reading'>('dialogue');
 
@@ -58,7 +64,10 @@ export function PracticeHubView({
       ) : (
         <ReadingTrainerView
           defaultLevelFocus={defaultLevelFocus}
+          readingProgress={readingProgress}
+          hapticsEnabled={hapticsEnabled}
           onRecordAnswer={onRecordAnswer}
+          onCompletePassage={onCompletePassage}
         />
       )}
     </div>

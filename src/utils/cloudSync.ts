@@ -1,8 +1,46 @@
 import { doc, onSnapshot, setDoc, Unsubscribe } from 'firebase/firestore';
 import { db } from '../firebase';
-import { CoreCefrLevel, SrsEntry, UserState } from '../types/italian';
+import {
+  CoreCefrLevel,
+  HistoryDayStats,
+  ReadingPassageProgress,
+  SrsEntry,
+  UserState,
+} from '../types/italian';
+
+export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'offline';
 
 let cloudTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingPayload: { uid: string; state: UserState } | null = null;
+
+function trimHistory(
+  history: Record<string, HistoryDayStats>,
+  maxDays = 30,
+): Record<string, HistoryDayStats> {
+  const keys = Object.keys(history).sort();
+  if (keys.length <= maxDays) return history;
+  const trimmed: Record<string, HistoryDayStats> = {};
+  for (const k of keys.slice(-maxDays)) {
+    trimmed[k] = history[k];
+  }
+  return trimmed;
+}
+
+export function buildItalianoCloudPayload(state: UserState) {
+  return {
+    version: state.version,
+    todayStats: state.todayStats,
+    history: trimHistory(state.history ?? {}),
+    streakDays: state.streakDays,
+    lastActiveDate: state.lastActiveDate ?? null,
+    srs: state.srs,
+    passedChecks: state.passedChecks,
+    readingProgress: state.readingProgress ?? {},
+    cafeMenu: state.cafeMenu,
+    settings: state.settings,
+    updatedAt: state.updatedAt,
+  };
+}
 
 export function mergeUserStateWithRemote(
   local: UserState,
@@ -14,6 +52,42 @@ export function mergeUserStateWithRemote(
       const lEntry = mergedSrs[key];
       if (!lEntry || rEntry.lastSeenAt > lEntry.lastSeenAt || rEntry.seen > lEntry.seen) {
         mergedSrs[key] = rEntry;
+      }
+    }
+  }
+
+  const mergedHistory: Record<string, HistoryDayStats> = { ...(local.history ?? {}) };
+  if (remote.history && typeof remote.history === 'object') {
+    for (const [date, r] of Object.entries(remote.history)) {
+      const l = mergedHistory[date];
+      mergedHistory[date] = {
+        answered: Math.max(l?.answered ?? 0, r?.answered ?? 0),
+        correct: Math.max(l?.correct ?? 0, r?.correct ?? 0),
+      };
+    }
+  }
+
+  const mergedReading: Record<string, ReadingPassageProgress> = {
+    ...(local.readingProgress ?? {}),
+  };
+  if (remote.readingProgress && typeof remote.readingProgress === 'object') {
+    for (const [id, r] of Object.entries(remote.readingProgress)) {
+      const l = mergedReading[id];
+      if (!l || (r.bestScore ?? 0) > (l.bestScore ?? 0)) {
+        mergedReading[id] = {
+          bestScore: Math.max(l?.bestScore ?? 0, r.bestScore ?? 0),
+          total: Math.max(l?.total ?? 0, r.total ?? 0),
+          passed: Boolean(l?.passed || r.passed),
+          completedAt:
+            (r.completedAt ?? '') > (l?.completedAt ?? '')
+              ? r.completedAt
+              : l?.completedAt ?? r.completedAt,
+        };
+      } else {
+        mergedReading[id] = {
+          ...l,
+          passed: Boolean(l.passed || r.passed),
+        };
       }
     }
   }
@@ -42,10 +116,12 @@ export function mergeUserStateWithRemote(
   return {
     ...local,
     todayStats: mergedToday,
+    history: trimHistory(mergedHistory),
     streakDays: Math.max(local.streakDays, remote.streakDays ?? 0),
     lastActiveDate: local.lastActiveDate ?? remote.lastActiveDate ?? null,
     srs: mergedSrs,
     passedChecks: Array.from(passedSet),
+    readingProgress: mergedReading,
     cafeMenu:
       remoteIsNewer && Array.isArray(remote.cafeMenu) && remote.cafeMenu.length > 0
         ? remote.cafeMenu
@@ -58,37 +134,75 @@ export function mergeUserStateWithRemote(
 export function subscribeCloudState(
   uid: string,
   onRemote: (remote: Partial<UserState>) => void,
+  onStatus?: (status: CloudSyncStatus) => void,
 ): Unsubscribe {
   const ref = doc(db, 'users', uid, 'apps', 'italiano-trainer');
   return onSnapshot(
     ref,
     (snap) => {
+      onStatus?.('synced');
       if (snap.exists()) {
         onRemote(snap.data() as Partial<UserState>);
       }
     },
-    (err) => console.warn('Cloud sync listener paused/offline:', err),
+    (err) => {
+      console.warn('Cloud sync listener paused/offline:', err);
+      onStatus?.('offline');
+    },
   );
 }
 
-export function scheduleCloudStatePush(uid: string | null, state: UserState): void {
-  if (!uid) return;
-  if (cloudTimer) clearTimeout(cloudTimer);
-  cloudTimer = setTimeout(() => {
-    void setDoc(
+async function pushNow(
+  uid: string,
+  state: UserState,
+  onStatus?: (status: CloudSyncStatus) => void,
+): Promise<void> {
+  try {
+    onStatus?.('syncing');
+    await setDoc(
       doc(db, 'users', uid, 'apps', 'italiano-trainer'),
-      {
-        version: state.version,
-        todayStats: state.todayStats,
-        streakDays: state.streakDays,
-        lastActiveDate: state.lastActiveDate,
-        srs: state.srs,
-        passedChecks: state.passedChecks,
-        cafeMenu: state.cafeMenu,
-        settings: state.settings,
-        updatedAt: state.updatedAt,
-      },
+      buildItalianoCloudPayload(state),
       { merge: true },
-    ).catch((err) => console.warn('Cloud sync push deferred/offline:', err));
+    );
+    onStatus?.('synced');
+  } catch (err) {
+    console.warn('Cloud sync push deferred/offline:', err);
+    onStatus?.('offline');
+  }
+}
+
+export function scheduleCloudStatePush(
+  uid: string | null,
+  state: UserState,
+  onStatus?: (status: CloudSyncStatus) => void,
+): void {
+  if (!uid) {
+    onStatus?.('local');
+    return;
+  }
+  pendingPayload = { uid, state };
+  if (cloudTimer) clearTimeout(cloudTimer);
+  onStatus?.('syncing');
+  cloudTimer = setTimeout(() => {
+    const job = pendingPayload;
+    pendingPayload = null;
+    cloudTimer = null;
+    if (job) {
+      void pushNow(job.uid, job.state, onStatus);
+    }
   }, 900);
+}
+
+export function flushCloudStatePush(
+  uid: string | null,
+  state: UserState,
+  onStatus?: (status: CloudSyncStatus) => void,
+): void {
+  if (!uid) return;
+  if (cloudTimer) {
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+  }
+  pendingPayload = null;
+  void pushNow(uid, state, onStatus);
 }

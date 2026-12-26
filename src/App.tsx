@@ -7,7 +7,7 @@ import {
   signInWithEmailAndPassword,
   User,
 } from 'firebase/auth';
-import { BookOpen, Coffee, Home, Library, MessageCircle, Settings } from 'lucide-react';
+import { BookOpen, Cloud, Coffee, Home, Library, MessageCircle, Settings } from 'lucide-react';
 import { DailyMixSessionView } from './components/DailyMixSessionView';
 import { GrammarView } from './components/GrammarView';
 import { HomeView } from './components/HomeView';
@@ -21,6 +21,8 @@ import { auth } from './firebase';
 import { AppSettings, CafeMenuItem, CefrLevel, LevelFocus, SessionExercise, UserState } from './types/italian';
 import { ApkUpdateInfo, checkForApkUpdate, dismissApkUpdate } from './utils/apkUpdateCheck';
 import {
+  CloudSyncStatus,
+  flushCloudStatePush,
   mergeUserStateWithRemote,
   scheduleCloudStatePush,
   subscribeCloudState,
@@ -28,11 +30,13 @@ import {
 import {
   ensureDailySyncCode,
   loadCachedSyncCode,
+  pushDailySyncNow,
   rotateDailySyncCode,
   pushResetHourToNihongo,
   scheduleDailySyncPush,
   subscribeSharedResetHour,
 } from './utils/dailySyncWriter';
+import { triggerHaptic } from './utils/haptics';
 import {
   loadDailyResetHour,
   loadDailyResetHourUpdatedAt,
@@ -52,8 +56,10 @@ import {
   buildDailyMixSession,
   buildGuidedLessonSession,
   buildLevelCheckSession,
+  buildWeakDrillSession,
   markItemKnown,
   recordAnswerResult,
+  toggleVocabKnown,
 } from './utils/srsEngine';
 import {
   exportUserStateJson,
@@ -79,8 +85,15 @@ export function App() {
   const [otaUpdate, setOtaUpdate] = useState<OtaCheckResult | null>(null);
   const [apkUpdate, setApkUpdate] = useState<ApkUpdateInfo | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('local');
   const [dailySyncCode, setDailySyncCode] = useState<string | null>(() => loadCachedSyncCode());
   const [resetHour, setResetHour] = useState<number>(() => loadDailyResetHour());
+  const stateRef = useRef<UserState>(state);
+  const userRef = useRef<User | null>(user);
+  const dailySyncCodeRef = useRef<string | null>(dailySyncCode);
+  stateRef.current = state;
+  userRef.current = user;
+  dailySyncCodeRef.current = dailySyncCode;
 
   useEffect(() => {
     if (!user?.uid) return undefined;
@@ -103,6 +116,34 @@ export function App() {
   }, [state]);
 
   useEffect(() => {
+    const flushAll = () => {
+      const uid = userRef.current?.uid ?? null;
+      const s = stateRef.current;
+      if (uid) {
+        flushCloudStatePush(uid, s, setCloudStatus);
+        if (dailySyncCodeRef.current) {
+          void pushDailySyncNow(uid, dailySyncCodeRef.current, {
+            date: s.todayStats.date,
+            answered: s.todayStats.answered,
+            correct: s.todayStats.correct,
+            goal: s.settings.dailyGoal,
+            streakDays: s.streakDays,
+          });
+        }
+      }
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') flushAll();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', flushAll);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', flushAll);
+    };
+  }, []);
+
+  useEffect(() => {
     applyColorScheme(state.settings.colorScheme);
   }, [state.settings.colorScheme]);
 
@@ -117,13 +158,18 @@ export function App() {
         unsubCloud = null;
       }
       if (nextUser) {
-        unsubCloud = subscribeCloudState(nextUser.uid, (remote) => {
-          setState((prev) => mergeUserStateWithRemote(prev, remote));
-        });
+        unsubCloud = subscribeCloudState(
+          nextUser.uid,
+          (remote) => {
+            setState((prev) => mergeUserStateWithRemote(prev, remote));
+          },
+          setCloudStatus,
+        );
         void ensureDailySyncCode(nextUser.uid)
           .then((code) => setDailySyncCode(code))
           .catch((err) => console.warn('Daily sync code init deferred:', err));
       } else {
+        setCloudStatus('local');
         setDailySyncCode(null);
       }
     });
@@ -135,7 +181,7 @@ export function App() {
 
   // Debounced Firestore Cloud-Sync push
   useEffect(() => {
-    scheduleCloudStatePush(user?.uid ?? null, state);
+    scheduleCloudStatePush(user?.uid ?? null, state, setCloudStatus);
   }, [user?.uid, state]);
 
   // Debounced Aufgabenliste dailySync push
@@ -362,14 +408,34 @@ export function App() {
           })}
         </nav>
 
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Einstellungen öffnen"
-          onClick={() => setSettingsOpen(true)}
-        >
-          <Settings size={20} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            className="badge"
+            style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            onClick={() => setSettingsOpen(true)}
+            title="Cloud-Sync-Status"
+          >
+            <Cloud size={12} />
+            <span>
+              {cloudStatus === 'synced'
+                ? 'Aktuell'
+                : cloudStatus === 'syncing'
+                  ? 'Speichert…'
+                  : cloudStatus === 'offline'
+                    ? 'Offline'
+                    : 'Lokal'}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Einstellungen öffnen"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Settings size={20} />
+          </button>
+        </div>
       </header>
 
       <main className="app-main">
@@ -380,7 +446,10 @@ export function App() {
             ttsSpeed={state.settings.ttsSpeed}
             autoSpeak={state.settings.autoSpeak}
             isLevelCheck={activeSession.isLevelCheck}
-            onRecordAnswer={handleRecordAnswer}
+            onRecordAnswer={(srsKey, isCorrect) => {
+              triggerHaptic(isCorrect ? 'success' : 'error', state.settings.hapticsEnabled);
+              handleRecordAnswer(srsKey, isCorrect);
+            }}
             onMarkKnown={handleMarkKnown}
             onCompleteCheck={handleCompleteCheck}
             onExit={() => setActiveSession(null)}
@@ -388,6 +457,7 @@ export function App() {
         ) : tab === 'home' ? (
           <HomeView
             todayStats={state.todayStats}
+            history={state.history ?? {}}
             dailyGoal={state.settings.dailyGoal}
             streakDays={state.streakDays}
             targetLevel={state.settings.targetLevel}
@@ -396,6 +466,14 @@ export function App() {
             activeMenuCount={state.cafeMenu.filter((m) => m.active).length}
             onChangeTargetLevel={handleChangeTargetLevel}
             onStartDailyMix={startDailyMix}
+            onStartQuick5={() => {
+              const exercises = buildDailyMixSession(state.srs, 5, { levelFocus: state.settings.targetLevel });
+              setActiveSession({ title: '5er-Sprint', exercises });
+            }}
+            onStartWeakDrill={() => {
+              const exercises = buildWeakDrillSession(state.srs, state.settings.targetLevel, 10);
+              setActiveSession({ title: 'Schwächen üben', exercises });
+            }}
             onStartGuidedLesson={startGuidedLesson}
             onStartLevelCheck={startLevelCheck}
             onOpenOrderSim={() => setTab('order')}
@@ -420,7 +498,24 @@ export function App() {
             defaultLevelFocus={state.settings.targetLevel}
             autoSpeak={state.settings.autoSpeak}
             ttsSpeed={state.settings.ttsSpeed}
+            readingProgress={state.readingProgress ?? {}}
+            hapticsEnabled={state.settings.hapticsEnabled}
             onRecordAnswer={handleRecordAnswer}
+            onCompletePassage={(passageId, score, total) => {
+              setState((prev) => {
+                const existing = prev.readingProgress?.[passageId];
+                const bestScore = Math.max(existing?.bestScore ?? 0, score);
+                const passed = Boolean(existing?.passed || score / Math.max(1, total) >= 0.66);
+                return {
+                  ...prev,
+                  readingProgress: {
+                    ...(prev.readingProgress ?? {}),
+                    [passageId]: { bestScore, total, passed, completedAt: new Date().toISOString() },
+                  },
+                  updatedAt: new Date().toISOString(),
+                };
+              });
+            }}
           />
         ) : tab === 'grammar' ? (
           <GrammarView
@@ -436,6 +531,9 @@ export function App() {
             srs={state.srs}
             initialTab={refInitialTab}
             onUpdateCafeMenu={handleUpdateCafeMenu}
+            onToggleVocabKnown={(vocabId, known) =>
+              setState((prev) => toggleVocabKnown(prev, vocabId, known))
+            }
           />
         )}
       </main>

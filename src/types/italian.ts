@@ -192,6 +192,18 @@ export interface DailyStats {
   correct: number;
 }
 
+export interface HistoryDayStats {
+  answered: number;
+  correct: number;
+}
+
+export interface ReadingPassageProgress {
+  bestScore: number;
+  total: number;
+  passed: boolean;
+  completedAt: string;
+}
+
 export interface AppSettings {
   colorScheme: ColorSchemePreference;
   dailyGoal: number;
@@ -199,17 +211,20 @@ export interface AppSettings {
   autoSpeak: boolean;
   showTranscriptInAudio: boolean;
   targetLevel: LevelFocus;
+  hapticsEnabled: boolean;
 }
 
 export interface UserState {
   version: number;
   todayStats: DailyStats;
+  history: Record<string, HistoryDayStats>;
   streakDays: number;
   lastActiveDate: string | null;
   srs: Record<string, SrsEntry>;
   cafeMenu: CafeMenuItem[];
   settings: AppSettings;
   passedChecks: CefrLevel[];
+  readingProgress: Record<string, ReadingPassageProgress>;
   updatedAt: string;
 }
 

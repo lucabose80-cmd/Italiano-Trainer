@@ -1,28 +1,82 @@
-import { useState } from 'react';
-import { BookOpenCheck, ChevronRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BookOpenCheck, CheckCircle2, ChevronRight, Eye, EyeOff, RotateCcw } from 'lucide-react';
 import { READING_BANK } from '../data/readingBank';
-import { CefrLevel, LevelFocus } from '../types/italian';
+import { CefrLevel, LevelFocus, ReadingPassageProgress } from '../types/italian';
+import { triggerHaptic } from '../utils/haptics';
 import { SpeakButton } from './SpeakButton';
 
 interface ReadingTrainerViewProps {
-  defaultLevelFocus?: LevelFocus;
+  defaultLevelFocus: LevelFocus;
+  readingProgress: Record<string, ReadingPassageProgress>;
+  hapticsEnabled: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
+  onCompletePassage: (passageId: string, score: number, total: number) => void;
 }
 
+type Step = 'read' | 'quiz' | 'result';
+
 export function ReadingTrainerView({
-  defaultLevelFocus = 'A1',
+  defaultLevelFocus,
+  readingProgress,
+  hapticsEnabled,
   onRecordAnswer,
+  onCompletePassage,
 }: ReadingTrainerViewProps) {
   const [level, setLevel] = useState<'ALL' | CefrLevel>(
     defaultLevelFocus === 'ALL' ? 'ALL' : defaultLevelFocus,
   );
-  const [idx, setIdx] = useState(0);
-  const [showGlossary, setShowGlossary] = useState(true);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [step, setStep] = useState<Step>('read');
+  const [showGlossary, setShowGlossary] = useState(false);
+  const [showTextInQuiz, setShowTextInQuiz] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
-  const pool = level === 'ALL' ? READING_BANK : READING_BANK.filter((r) => r.level === level);
-  const list = pool.length > 0 ? pool : READING_BANK;
-  const passage = list[idx % list.length];
+  const pool = useMemo(
+    () => (level === 'ALL' ? READING_BANK : READING_BANK.filter((r) => r.level === level)),
+    [level],
+  );
+
+  const currentIdx = Math.max(0, pool.findIndex((p) => p.id === selectedId));
+  const passage = pool[currentIdx] ?? pool[0];
+  const saved = readingProgress[passage.id];
+
+  const resetForPassage = (id: string) => {
+    setSelectedId(id);
+    setStep('read');
+    setAnswers({});
+    setShowGlossary(false);
+    setShowTextInQuiz(false);
+  };
+
+  const handleNext = () => {
+    const next = pool[(currentIdx + 1) % pool.length];
+    if (next) resetForPassage(next.id);
+  };
+
+  const handlePickAnswer = (questionId: string, choice: string, correctAnswer: string) => {
+    if (answers[questionId]) return;
+    const isCorrect = choice === correctAnswer;
+    const nextAnswers = { ...answers, [questionId]: choice };
+    setAnswers(nextAnswers);
+    triggerHaptic(isCorrect ? 'success' : 'error', hapticsEnabled);
+    onRecordAnswer(`read:${questionId}`, isCorrect);
+
+    if (Object.keys(nextAnswers).length === passage.questions.length) {
+      const score = passage.questions.filter((q) => nextAnswers[q.id] === q.answer).length;
+      onCompletePassage(passage.id, score, passage.questions.length);
+      setStep('result');
+    }
+  };
+
+  const score = passage.questions.filter((q) => answers[q.id] === q.answer).length;
+  const total = passage.questions.length;
+  const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+  const verdict =
+    pct === 100
+      ? 'Super verstanden!'
+      : pct >= 66
+        ? 'Gut verstanden!'
+        : 'Lies den Text am besten nochmal kurz.';
 
   return (
     <div className="stack">
@@ -34,8 +88,11 @@ export function ReadingTrainerView({
             className={`chip ${level === lv ? 'active' : ''}`}
             onClick={() => {
               setLevel(lv);
-              setIdx(0);
+              setSelectedId(null);
+              setStep('read');
               setAnswers({});
+              setShowGlossary(false);
+              setShowTextInQuiz(false);
             }}
           >
             {lv === 'ALL' ? 'Alle' : lv}
@@ -43,96 +100,180 @@ export function ReadingTrainerView({
         ))}
       </div>
 
+      {/* Kompakte Text-Auswahl */}
+      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+        {pool.map((p, i) => {
+          const rp = readingProgress[p.id];
+          const active = p.id === passage.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={`chip ${active ? 'active' : rp?.passed ? 'sage' : ''}`}
+              style={{ whiteSpace: 'nowrap' }}
+              onClick={() => resetForPassage(p.id)}
+            >
+              Text {i + 1}
+              {rp ? ` · ${rp.passed ? '✓ ' : ''}${rp.bestScore}/${rp.total}` : ''}
+            </button>
+          );
+        })}
+      </div>
+
       <article className="card stack">
-        <div className="space-between" style={{ flexWrap: 'wrap' }}>
+        <div className="space-between" style={{ alignItems: 'flex-start', gap: 10 }}>
           <div>
             <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
               <span className="badge accent">{passage.level}</span>
               <span className="badge">{passage.genreDe}</span>
-              <span className="muted" style={{ fontSize: '0.78rem' }}>
-                {(idx % list.length) + 1} / {list.length}
-              </span>
+              {saved?.passed && (
+                <span className="badge sage">
+                  <CheckCircle2 size={12} /> Bestanden ({saved.bestScore}/{saved.total})
+                </span>
+              )}
             </div>
-            <h2 style={{ fontSize: '1.2rem' }}>{passage.title}</h2>
+            <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{passage.title}</h2>
             <p className="muted" style={{ margin: '2px 0 0', fontSize: '0.84rem' }}>
               {passage.summaryDe}
             </p>
           </div>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => {
-              setIdx((i) => i + 1);
-              setAnswers({});
-            }}
-          >
-            <span>Nächster Text</span>
-            <ChevronRight size={16} />
-          </button>
+          <span className="muted" style={{ fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
+            {step === 'read' ? 'Schritt 1/3 · Lesen' : step === 'quiz' ? 'Schritt 2/3 · Abfrage' : 'Schritt 3/3 · Ergebnis'}
+          </span>
         </div>
 
-        <div className="ticket-box" style={{ lineHeight: 1.65, fontSize: '1rem' }}>
-          {passage.textIt}
-          <div className="row-wrap" style={{ marginTop: 10 }}>
-            <SpeakButton text={passage.textIt} speed="normal" label="Vorlesen (Normal)" />
-            <SpeakButton text={passage.textIt} speed="slow" label="Langsam (0.7×)" />
+        {step === 'read' && (
+          <>
+            <div className="ticket-box" style={{ lineHeight: 1.65, fontSize: '1rem' }}>
+              {passage.textIt}
+              <div className="row-wrap" style={{ marginTop: 10 }}>
+                <SpeakButton text={passage.textIt} speed="normal" label="Vorlesen (Normal)" />
+                <SpeakButton text={passage.textIt} speed="slow" label="Langsam (0.7×)" />
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setShowGlossary((s) => !s)}
+                >
+                  <BookOpenCheck size={16} />
+                  <span>{showGlossary ? 'Wörter ausblenden' : 'Wörter zeigen'}</span>
+                </button>
+              </div>
+            </div>
+
+            {showGlossary && (
+              <div className="row-wrap">
+                {passage.glossary.map((g) => (
+                  <span key={g.it} className="badge crema" style={{ fontSize: '0.78rem', padding: '5px 10px' }}>
+                    <strong>{g.it}</strong> = {g.de}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                setAnswers({});
+                setShowTextInQuiz(false);
+                setStep('quiz');
+              }}
+            >
+              Verständnis prüfen ({total} Fragen)
+            </button>
+          </>
+        )}
+
+        {(step === 'quiz' || step === 'result') && (
+          <>
             <button
               type="button"
               className="btn-ghost"
-              onClick={() => setShowGlossary((s) => !s)}
+              style={{ width: 'fit-content', paddingLeft: 0 }}
+              onClick={() => setShowTextInQuiz((v) => !v)}
             >
-              <BookOpenCheck size={16} />
-              <span>{showGlossary ? 'Vokabelhilfe ausblenden' : 'Vokabelhilfe zeigen'}</span>
+              {showTextInQuiz ? <EyeOff size={15} /> : <Eye size={15} />}
+              <span>{showTextInQuiz ? 'Text wieder ausblenden' : 'Text nochmal ansehen'}</span>
             </button>
-          </div>
-        </div>
 
-        {showGlossary && (
-          <div className="row-wrap">
-            {passage.glossary.map((g) => (
-              <span key={g.it} className="badge crema" style={{ fontSize: '0.78rem', padding: '5px 10px' }}>
-                <strong>{g.it}</strong> = {g.de}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="stack" style={{ gap: 10 }}>
-          <div className="eyebrow">Verständnisfragen</div>
-          {passage.questions.map((q) => {
-            const picked = answers[q.id];
-            const isCorrect = picked === q.answer;
-            return (
-              <div key={q.id} className="ticket-box">
-                <strong style={{ fontSize: '0.92rem' }}>{q.questionDe}</strong>
-                <div className="row-wrap">
-                  {q.choices.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`chip ${
-                        picked ? (c === q.answer ? 'sage' : c === picked ? 'active' : '') : ''
-                      }`}
-                      onClick={() => {
-                        if (picked) return;
-                        setAnswers((prev) => ({ ...prev, [q.id]: c }));
-                        onRecordAnswer(`read:${q.id}`, c === q.answer);
-                      }}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-                {picked && (
-                  <div className="muted" style={{ fontSize: '0.82rem' }}>
-                    {isCorrect ? '✓ Richtig! ' : `✗ Richtig: ${q.answer}. `}
-                    {q.explanationDe}
-                  </div>
-                )}
+            {showTextInQuiz && (
+              <div className="ticket-box" style={{ lineHeight: 1.6, fontSize: '0.94rem' }}>
+                {passage.textIt}
               </div>
-            );
-          })}
-        </div>
+            )}
+
+            <div className="stack" style={{ gap: 10 }}>
+              <div className="eyebrow">Verständnisfragen</div>
+              {passage.questions.map((q, qi) => {
+                const picked = answers[q.id];
+                const isCorrect = picked === q.answer;
+                return (
+                  <div key={q.id} className="ticket-box">
+                    <strong style={{ fontSize: '0.92rem' }}>
+                      {qi + 1}. {q.questionDe}
+                    </strong>
+                    <div className="row-wrap">
+                      {q.choices.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          className={`chip ${
+                            picked ? (c === q.answer ? 'sage' : c === picked ? 'active' : '') : ''
+                          }`}
+                          onClick={() => handlePickAnswer(q.id, c, q.answer)}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                    {picked && (
+                      <div className="muted" style={{ fontSize: '0.82rem' }}>
+                        {isCorrect ? '✓ Richtig! ' : `✗ Richtig wäre: ${q.answer}. `}
+                        {q.explanationDe}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {step === 'result' && (
+              <div
+                className="ticket-box"
+                style={{
+                  borderColor: pct >= 66 ? 'var(--sage, #16a34a)' : 'var(--accent)',
+                  gap: 10,
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '1.05rem' }}>
+                    {score} von {total} richtig ({pct} %) — {verdict}
+                  </div>
+                  <div className="muted" style={{ fontSize: '0.82rem', marginTop: 2 }}>
+                    {pct >= 66 ? 'Als verstanden gespeichert ✓' : 'Ab 2 von 3 richtigen Antworten gilt der Text als bestanden.'}
+                  </div>
+                </div>
+                <div className="row-wrap">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      setAnswers({});
+                      setShowTextInQuiz(false);
+                      setStep('read');
+                    }}
+                  >
+                    <RotateCcw size={15} /> Nochmal lesen
+                  </button>
+                  <button type="button" className="btn-primary" onClick={handleNext}>
+                    <span>Nächster Text</span>
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </article>
     </div>
   );

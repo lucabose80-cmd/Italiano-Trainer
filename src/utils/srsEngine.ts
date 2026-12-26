@@ -102,6 +102,15 @@ export function recordAnswerResult(
     nextStreak = state.lastActiveDate === yesterday ? state.streakDays + 1 : 1;
   }
 
+  const prevHist = state.history?.[today] ?? { answered: 0, correct: 0 };
+  const nextHistory = {
+    ...(state.history ?? {}),
+    [today]: {
+      answered: prevHist.answered + 1,
+      correct: prevHist.correct + (isCorrect ? 1 : 0),
+    },
+  };
+
   return {
     ...state,
     todayStats: {
@@ -109,6 +118,7 @@ export function recordAnswerResult(
       answered: nextAnswered,
       correct: nextCorrect,
     },
+    history: nextHistory,
     streakDays: nextStreak,
     lastActiveDate: today,
     srs: {
@@ -117,6 +127,74 @@ export function recordAnswerResult(
     },
     updatedAt: new Date().toISOString(),
   };
+}
+
+export function toggleVocabKnown(
+  state: UserState,
+  vocabId: string,
+  known: boolean,
+  today = getTodayIso(),
+): UserState {
+  const srsKey = `vocab:${vocabId}`;
+  const prev = state.srs[srsKey];
+  return {
+    ...state,
+    srs: {
+      ...state.srs,
+      [srsKey]: {
+        itemId: srsKey,
+        box: known ? 4 : 0,
+        dueAt: known ? addDaysIso(today, 14) : today,
+        seen: Math.max(1, prev?.seen ?? 0),
+        correct: known ? Math.max(1, prev?.correct ?? 0) : prev?.correct ?? 0,
+        lastSeenAt: new Date().toISOString(),
+      },
+    },
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function getWeakSrsCount(
+  srs: Record<string, SrsEntry>,
+  levelFocus: LevelFocus,
+): number {
+  return VOCAB_BANK.filter((v) => {
+    if (!matchesLevelFocus(v.level, levelFocus)) return false;
+    const e = srs[`vocab:${v.id}`];
+    if (!e || e.seen === 0) return false;
+    const errRate = (e.seen - e.correct) / Math.max(1, e.seen);
+    return e.box <= 1 || errRate > 0.3;
+  }).length;
+}
+
+export function buildWeakDrillSession(
+  srs: Record<string, SrsEntry>,
+  levelFocus: LevelFocus,
+  count = 10,
+  today = getTodayIso(),
+): SessionExercise[] {
+  const pool = VOCAB_BANK.filter((v) => matchesLevelFocus(v.level, levelFocus));
+  const weak = pool
+    .filter((v) => {
+      const e = srs[`vocab:${v.id}`];
+      if (!e || e.seen === 0) return false;
+      const errRate = (e.seen - e.correct) / Math.max(1, e.seen);
+      return e.box <= 1 || errRate > 0.3;
+    })
+    .sort((a, b) => {
+      const ea = srs[`vocab:${a.id}`];
+      const eb = srs[`vocab:${b.id}`];
+      return (ea?.box ?? 0) - (eb?.box ?? 0);
+    });
+
+  if (weak.length === 0) {
+    return buildDailyMixSession(srs, count, { levelFocus }, today);
+  }
+
+  return weak.slice(0, count).map((v, idx) => {
+    const box = srs[`vocab:${v.id}`]?.box ?? 0;
+    return makeVocabQuizExercise(v, box, idx);
+  });
 }
 
 function shuffle<T>(arr: T[]): T[] {

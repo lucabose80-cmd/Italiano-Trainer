@@ -1,16 +1,20 @@
 import { useState } from 'react';
-import { Award, BookOpen, Coffee, Flame, MessageCircle, Play, Sparkles } from 'lucide-react';
+import { Award, BookOpen, Coffee, Flame, MessageCircle, Play, Sparkles, Target, Zap } from 'lucide-react';
 import { MODULES } from '../data/modules';
-import { CefrLevel, DailyStats, LevelFocus, SrsEntry } from '../types/italian';
+import { CefrLevel, DailyStats, HistoryDayStats, LevelFocus, SrsEntry } from '../types/italian';
 import {
   getDueSrsCount,
   getLevelReadiness,
   getModuleProgress,
   getNextRecommendedModule,
+  getTodayIso,
+  getWeakSrsCount,
 } from '../utils/srsEngine';
+import { WeeklySummaryStrip } from './WeeklySummaryStrip';
 
 interface HomeViewProps {
   todayStats: DailyStats;
+  history: Record<string, HistoryDayStats>;
   dailyGoal: number;
   streakDays: number;
   targetLevel: LevelFocus;
@@ -20,6 +24,8 @@ interface HomeViewProps {
   onChangeTargetLevel: (level: LevelFocus) => void;
   onStartGuidedLesson: (moduleId: string) => void;
   onStartDailyMix: (moduleId?: string) => void;
+  onStartQuick5: () => void;
+  onStartWeakDrill: () => void;
   onStartLevelCheck: (level: CefrLevel) => void;
   onOpenOrderSim: () => void;
   onOpenSmalltalk: () => void;
@@ -31,6 +37,7 @@ const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2'];
 
 export function HomeView({
   todayStats,
+  history,
   dailyGoal,
   streakDays,
   targetLevel,
@@ -40,6 +47,8 @@ export function HomeView({
   onChangeTargetLevel,
   onStartGuidedLesson,
   onStartDailyMix,
+  onStartQuick5,
+  onStartWeakDrill,
   onStartLevelCheck,
   onOpenOrderSim,
   onOpenSmalltalk,
@@ -60,6 +69,7 @@ export function HomeView({
   const isBrandNew = Object.keys(srs).length === 0;
   const nextMod = getNextRecommendedModule(targetLevel, srs);
   const dueCount = getDueSrsCount(srs, targetLevel);
+  const weakCount = getWeakSrsCount(srs, targetLevel);
   const visibleModules = MODULES.filter((m) => m.level === moduleLevelTab);
 
   return (
@@ -127,7 +137,32 @@ export function HomeView({
             </button>
           </div>
         </div>
+
+        <div className="row-wrap" style={{ gap: 8, paddingTop: 4 }}>
+          <button
+            type="button"
+            className="chip"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px' }}
+            onClick={onStartQuick5}
+          >
+            <Zap size={14} /> <span>5er-Sprint</span>
+          </button>
+          <button
+            type="button"
+            className="chip"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px' }}
+            onClick={onStartWeakDrill}
+          >
+            <Target size={14} /> <span>{weakCount > 0 ? `Schwächen üben (${weakCount})` : 'Schwächen üben'}</span>
+          </button>
+        </div>
       </section>
+
+      <WeeklySummaryStrip
+        history={history}
+        todayKey={getTodayIso()}
+        dailyGoal={dailyGoal}
+      />
 
       {isBrandNew && (
         <section className="card stack" style={{ gap: 8, borderColor: 'var(--sage)' }}>
