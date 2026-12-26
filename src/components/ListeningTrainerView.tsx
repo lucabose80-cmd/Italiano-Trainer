@@ -1,0 +1,180 @@
+import { useMemo, useState } from 'react';
+import { CheckCircle2, ChevronRight, Eye, EyeOff, Volume2 } from 'lucide-react';
+import { ITALIAN_LISTENING_BANK } from '../data/listeningBank';
+import { CefrLevel, LevelFocus, ReadingPassageProgress } from '../types/italian';
+import { triggerHaptic } from '../utils/haptics';
+import { speakItalian } from '../utils/tts';
+
+interface ListeningTrainerViewProps {
+  defaultLevelFocus: LevelFocus;
+  readingProgress: Record<string, ReadingPassageProgress>;
+  hapticsEnabled: boolean;
+  onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
+  onCompleteListening: (key: string, correct: boolean) => void;
+}
+
+export function ListeningTrainerView({
+  defaultLevelFocus,
+  readingProgress,
+  hapticsEnabled,
+  onRecordAnswer,
+  onCompleteListening,
+}: ListeningTrainerViewProps) {
+  const [level, setLevel] = useState<'ALL' | CefrLevel>(
+    defaultLevelFocus === 'ALL' || defaultLevelFocus === 'B2' ? 'ALL' : defaultLevelFocus,
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [showTranscript, setShowTranscript] = useState(false);
+
+  const pool = useMemo(
+    () =>
+      level === 'ALL'
+        ? ITALIAN_LISTENING_BANK
+        : ITALIAN_LISTENING_BANK.filter((i) => i.level === level),
+    [level],
+  );
+
+  const currentIdx = Math.max(0, pool.findIndex((i) => i.id === selectedId));
+  const item = pool[currentIdx] ?? pool[0];
+  const progressKey = `listen:${item.id}`;
+  const isDone = Boolean(readingProgress[progressKey]?.passed);
+  const isCorrect = picked === item.answer;
+
+  const selectItem = (id: string) => {
+    setSelectedId(id);
+    setPicked(null);
+    setShowTranscript(false);
+  };
+
+  const handleNext = () => {
+    const next = pool[(currentIdx + 1) % pool.length];
+    if (next) selectItem(next.id);
+  };
+
+  const handlePick = (choice: string) => {
+    if (picked) return;
+    const ok = choice === item.answer;
+    setPicked(choice);
+    setShowTranscript(true);
+    triggerHaptic(ok ? 'success' : 'error', hapticsEnabled);
+    onRecordAnswer(progressKey, ok);
+    onCompleteListening(progressKey, ok);
+  };
+
+  return (
+    <div className="stack">
+      <div className="row-wrap">
+        {(['ALL', 'A1', 'A2', 'B1'] as const).map((lv) => (
+          <button
+            key={lv}
+            type="button"
+            className={`chip ${level === lv ? 'active' : ''}`}
+            onClick={() => {
+              setLevel(lv);
+              setSelectedId(null);
+              setPicked(null);
+              setShowTranscript(false);
+            }}
+          >
+            {lv === 'ALL' ? 'Alle' : lv}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+        {pool.map((p, idx) => {
+          const done = Boolean(readingProgress[`listen:${p.id}`]?.passed);
+          const active = p.id === item.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={`chip ${active ? 'active' : done ? 'sage' : ''}`}
+              style={{ whiteSpace: 'nowrap' }}
+              onClick={() => selectItem(p.id)}
+            >
+              {idx + 1} {done ? '✓' : ''}
+            </button>
+          );
+        })}
+      </div>
+
+      <article className="card stack">
+        <div>
+          <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
+            <span className="badge accent">{item.level}</span>
+            <span className="muted" style={{ fontSize: '0.78rem' }}>{item.situationDe}</span>
+            {isDone && (
+              <span className="badge sage">
+                <CheckCircle2 size={12} /> Gelöst
+              </span>
+            )}
+          </div>
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{item.titleDe}</h2>
+        </div>
+
+        <div className="ticket-box" style={{ gap: 12 }}>
+          <strong style={{ fontSize: '1rem' }}>{item.questionDe}</strong>
+          <div className="row-wrap">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => speakItalian(item.spokenIt, 'normal')}
+            >
+              <Volume2 size={16} /> Anhören
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => speakItalian(item.spokenIt, 'slow')}
+            >
+              <Volume2 size={15} /> Langsam
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => setShowTranscript((v) => !v)}
+            >
+              {showTranscript ? <EyeOff size={15} /> : <Eye size={15} />}
+              <span>{showTranscript ? 'Text verbergen' : 'Text zeigen'}</span>
+            </button>
+          </div>
+          {showTranscript && (
+            <div className="muted" style={{ fontSize: '0.94rem', lineHeight: 1.55, paddingTop: 6, borderTop: '1px solid var(--border, rgba(128,128,128,0.18))' }}>
+              {item.spokenIt}
+            </div>
+          )}
+        </div>
+
+        <div className="stack" style={{ gap: 8 }}>
+          {item.choices.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`chip ${picked ? (c === item.answer ? 'sage' : c === picked ? 'active' : '') : ''}`}
+              style={{ textAlign: 'left', padding: '11px 14px' }}
+              onClick={() => handlePick(c)}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        {picked && (
+          <div className="space-between" style={{ gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: '0.86rem' }}>
+              <strong style={{ color: isCorrect ? 'var(--sage, #16a34a)' : 'var(--accent)' }}>
+                {isCorrect ? '✓ Richtig! ' : `✗ Richtig wäre: ${item.answer}. `}
+              </strong>
+              <span className="muted">{item.explanationDe}</span>
+            </div>
+            <button type="button" className="btn-primary" onClick={handleNext}>
+              <span>Nächste</span> <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
+      </article>
+    </div>
+  );
+}

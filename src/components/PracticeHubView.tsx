@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { LevelFocus, ReadingPassageProgress, TtsSpeed } from '../types/italian';
+import { ListeningTrainerView } from './ListeningTrainerView';
 import { ReadingTrainerView } from './ReadingTrainerView';
 import { SmalltalkTrainerView } from './SmalltalkTrainerView';
+import { WritingTrainerView } from './WritingTrainerView';
 
 interface PracticeHubViewProps {
   defaultLevelFocus: LevelFocus;
@@ -22,35 +24,29 @@ export function PracticeHubView({
   onRecordAnswer,
   onCompletePassage,
 }: PracticeHubViewProps) {
-  const [tab, setTab] = useState<'dialogue' | 'reading'>('dialogue');
+  const [tab, setTab] = useState<'dialogue' | 'listening' | 'reading' | 'writing'>('dialogue');
 
   return (
     <div className="stack">
       <div>
-        <span className="eyebrow">Sprechen, Hören &amp; Lesen</span>
+        <span className="eyebrow">Sprechen, Hören, Lesen &amp; Schreiben</span>
         <h1 className="display-title" style={{ fontSize: '1.6rem' }}>
           Praxis-Studio
         </h1>
       </div>
 
       <div className="tablist" role="tablist" aria-label="Praxis-Bereiche">
-        <button
-          type="button"
-          role="tab"
-          className="tab-btn"
-          aria-selected={tab === 'dialogue'}
-          onClick={() => setTab('dialogue')}
-        >
-          Dialog &amp; Smalltalk (32)
+        <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'dialogue'} onClick={() => setTab('dialogue')}>
+          Dialog
         </button>
-        <button
-          type="button"
-          role="tab"
-          className="tab-btn"
-          aria-selected={tab === 'reading'}
-          onClick={() => setTab('reading')}
-        >
-          Hör- &amp; Lesetexte (12)
+        <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'listening'} onClick={() => setTab('listening')}>
+          Hören
+        </button>
+        <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'reading'} onClick={() => setTab('reading')}>
+          Lesen
+        </button>
+        <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'writing'} onClick={() => setTab('writing')}>
+          Schreiben
         </button>
       </div>
 
@@ -61,13 +57,28 @@ export function PracticeHubView({
           ttsSpeed={ttsSpeed}
           onRecordAnswer={onRecordAnswer}
         />
-      ) : (
+      ) : tab === 'listening' ? (
+        <ListeningTrainerView
+          defaultLevelFocus={defaultLevelFocus}
+          readingProgress={readingProgress}
+          hapticsEnabled={hapticsEnabled}
+          onRecordAnswer={onRecordAnswer}
+          onCompleteListening={(key, ok) => onCompletePassage(key, ok ? 1 : 0, 1)}
+        />
+      ) : tab === 'reading' ? (
         <ReadingTrainerView
           defaultLevelFocus={defaultLevelFocus}
           readingProgress={readingProgress}
           hapticsEnabled={hapticsEnabled}
           onRecordAnswer={onRecordAnswer}
           onCompletePassage={onCompletePassage}
+        />
+      ) : (
+        <WritingTrainerView
+          defaultLevelFocus={defaultLevelFocus}
+          readingProgress={readingProgress}
+          hapticsEnabled={hapticsEnabled}
+          onCompleteWriting={onCompletePassage}
         />
       )}
     </div>
