@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronRight, HelpCircle, RotateCcw } from 'lucide-react';
-import { WRITING_BANK } from '../data/writingBank';
+import { CheckCircle2, ChevronRight, HelpCircle, RotateCcw, Sparkles } from 'lucide-react';
+import { WRITING_BANK, WritingTask } from '../data/writingBank';
 import { CefrLevel, LevelFocus, ReadingPassageProgress } from '../types/italian';
 import { triggerHaptic } from '../utils/haptics';
+import { generateItalianWriting } from '../utils/practiceGenerators';
 import { SpeakButton } from './SpeakButton';
 
 interface WritingTrainerViewProps {
@@ -28,6 +29,8 @@ export function WritingTrainerView({
     defaultLevelFocus === 'ALL' || defaultLevelFocus === 'B2' ? 'ALL' : defaultLevelFocus,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [generatedTask, setGeneratedTask] = useState<WritingTask | null>(null);
+  const [genSeed, setGenSeed] = useState(1);
   const [text, setText] = useState('');
   const [showHints, setShowHints] = useState(false);
   const [evaluated, setEvaluated] = useState(false);
@@ -39,7 +42,7 @@ export function WritingTrainerView({
   );
 
   const currentIdx = Math.max(0, pool.findIndex((w) => w.id === selectedId));
-  const task = pool[currentIdx] ?? pool[0];
+  const task = generatedTask ?? pool[currentIdx] ?? pool[0];
   const progressKey = `write:${task.id}`;
   const isDone = Boolean(readingProgress[progressKey]?.passed);
   const wordCount = countWords(text);
@@ -47,6 +50,7 @@ export function WritingTrainerView({
   const matchedKeywords = task.expectedKeywords.filter((k) => lowerText.includes(k));
 
   const selectTask = (id: string) => {
+    setGeneratedTask(null);
     setSelectedId(id);
     setText('');
     setShowHints(false);
@@ -54,7 +58,22 @@ export function WritingTrainerView({
     setChecks([false, false, false]);
   };
 
+  const generateFresh = () => {
+    const levels: CefrLevel[] = ['A1', 'A2', 'B1'];
+    const target: CefrLevel = level === 'ALL' ? levels[genSeed % levels.length] : level;
+    setGeneratedTask(generateItalianWriting(target, Date.now() + genSeed));
+    setGenSeed((s) => s + 1);
+    setText('');
+    setShowHints(false);
+    setEvaluated(false);
+    setChecks([false, false, false]);
+  };
+
   const handleNext = () => {
+    if (generatedTask) {
+      generateFresh();
+      return;
+    }
     const next = pool[(currentIdx + 1) % pool.length];
     if (next) selectTask(next.id);
   };
@@ -72,24 +91,30 @@ export function WritingTrainerView({
 
   return (
     <div className="stack">
-      <div className="row-wrap">
-        {(['ALL', 'A1', 'A2', 'B1'] as const).map((lv) => (
-          <button
-            key={lv}
-            type="button"
-            className={`chip ${level === lv ? 'active' : ''}`}
-            onClick={() => {
-              setLevel(lv);
-              setSelectedId(null);
-              setText('');
-              setShowHints(false);
-              setEvaluated(false);
-              setChecks([false, false, false]);
-            }}
-          >
-            {lv === 'ALL' ? 'Alle' : lv}
-          </button>
-        ))}
+      <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="row-wrap">
+          {(['ALL', 'A1', 'A2', 'B1'] as const).map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              className={`chip ${level === lv ? 'active' : ''}`}
+              onClick={() => {
+                setLevel(lv);
+                setGeneratedTask(null);
+                setSelectedId(null);
+                setText('');
+                setShowHints(false);
+                setEvaluated(false);
+                setChecks([false, false, false]);
+              }}
+            >
+              {lv === 'ALL' ? 'Alle' : lv}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn-secondary" style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={generateFresh}>
+          <Sparkles size={13} /> Neu generieren
+        </button>
       </div>
 
       <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>

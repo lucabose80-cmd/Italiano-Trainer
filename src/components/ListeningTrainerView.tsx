@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronRight, Eye, EyeOff, Volume2 } from 'lucide-react';
-import { ITALIAN_LISTENING_BANK } from '../data/listeningBank';
+import { CheckCircle2, ChevronRight, Eye, EyeOff, Sparkles, Volume2 } from 'lucide-react';
+import { ITALIAN_LISTENING_BANK, ItalianListeningExercise } from '../data/listeningBank';
 import { CefrLevel, LevelFocus, ReadingPassageProgress } from '../types/italian';
 import { triggerHaptic } from '../utils/haptics';
+import { generateItalianListening } from '../utils/practiceGenerators';
 import { speakItalian } from '../utils/tts';
 
 interface ListeningTrainerViewProps {
@@ -24,6 +25,8 @@ export function ListeningTrainerView({
     defaultLevelFocus === 'ALL' || defaultLevelFocus === 'B2' ? 'ALL' : defaultLevelFocus,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [generatedItem, setGeneratedItem] = useState<ItalianListeningExercise | null>(null);
+  const [genSeed, setGenSeed] = useState(1);
   const [picked, setPicked] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(false);
 
@@ -36,18 +39,32 @@ export function ListeningTrainerView({
   );
 
   const currentIdx = Math.max(0, pool.findIndex((i) => i.id === selectedId));
-  const item = pool[currentIdx] ?? pool[0];
+  const item = generatedItem ?? pool[currentIdx] ?? pool[0];
   const progressKey = `listen:${item.id}`;
   const isDone = Boolean(readingProgress[progressKey]?.passed);
   const isCorrect = picked === item.answer;
 
   const selectItem = (id: string) => {
+    setGeneratedItem(null);
     setSelectedId(id);
     setPicked(null);
     setShowTranscript(false);
   };
 
+  const generateFresh = () => {
+    const levels: CefrLevel[] = ['A1', 'A2', 'B1'];
+    const target: CefrLevel = level === 'ALL' ? levels[genSeed % levels.length] : level;
+    setGeneratedItem(generateItalianListening(target, Date.now() + genSeed));
+    setGenSeed((s) => s + 1);
+    setPicked(null);
+    setShowTranscript(false);
+  };
+
   const handleNext = () => {
+    if (generatedItem) {
+      generateFresh();
+      return;
+    }
     const next = pool[(currentIdx + 1) % pool.length];
     if (next) selectItem(next.id);
   };
@@ -64,28 +81,34 @@ export function ListeningTrainerView({
 
   return (
     <div className="stack">
-      <div className="row-wrap">
-        {(['ALL', 'A1', 'A2', 'B1'] as const).map((lv) => (
-          <button
-            key={lv}
-            type="button"
-            className={`chip ${level === lv ? 'active' : ''}`}
-            onClick={() => {
-              setLevel(lv);
-              setSelectedId(null);
-              setPicked(null);
-              setShowTranscript(false);
-            }}
-          >
-            {lv === 'ALL' ? 'Alle' : lv}
-          </button>
-        ))}
+      <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="row-wrap">
+          {(['ALL', 'A1', 'A2', 'B1'] as const).map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              className={`chip ${level === lv ? 'active' : ''}`}
+              onClick={() => {
+                setLevel(lv);
+                setGeneratedItem(null);
+                setSelectedId(null);
+                setPicked(null);
+                setShowTranscript(false);
+              }}
+            >
+              {lv === 'ALL' ? 'Alle' : lv}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn-secondary" style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={generateFresh}>
+          <Sparkles size={13} /> Neu generieren
+        </button>
       </div>
 
       <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
         {pool.map((p, idx) => {
           const done = Boolean(readingProgress[`listen:${p.id}`]?.passed);
-          const active = p.id === item.id;
+          const active = !generatedItem && p.id === item.id;
           return (
             <button
               key={p.id}

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { BookOpenCheck, CheckCircle2, ChevronRight, Eye, EyeOff, RotateCcw } from 'lucide-react';
+import { BookOpenCheck, CheckCircle2, ChevronRight, Eye, EyeOff, RotateCcw, Sparkles } from 'lucide-react';
 import { READING_BANK } from '../data/readingBank';
-import { CefrLevel, LevelFocus, ReadingPassageProgress } from '../types/italian';
+import { CefrLevel, LevelFocus, ReadingPassage, ReadingPassageProgress } from '../types/italian';
 import { triggerHaptic } from '../utils/haptics';
+import { generateItalianReading } from '../utils/practiceGenerators';
 import { SpeakButton } from './SpeakButton';
 
 interface ReadingTrainerViewProps {
@@ -26,6 +27,8 @@ export function ReadingTrainerView({
     defaultLevelFocus === 'ALL' ? 'ALL' : defaultLevelFocus,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [generatedPassage, setGeneratedPassage] = useState<ReadingPassage | null>(null);
+  const [genSeed, setGenSeed] = useState(1);
   const [step, setStep] = useState<Step>('read');
   const [showGlossary, setShowGlossary] = useState(false);
   const [showTextInQuiz, setShowTextInQuiz] = useState(false);
@@ -37,10 +40,11 @@ export function ReadingTrainerView({
   );
 
   const currentIdx = Math.max(0, pool.findIndex((p) => p.id === selectedId));
-  const passage = pool[currentIdx] ?? pool[0];
+  const passage = generatedPassage ?? pool[currentIdx] ?? pool[0];
   const saved = readingProgress[passage.id];
 
   const resetForPassage = (id: string) => {
+    setGeneratedPassage(null);
     setSelectedId(id);
     setStep('read');
     setAnswers({});
@@ -48,7 +52,22 @@ export function ReadingTrainerView({
     setShowTextInQuiz(false);
   };
 
+  const generateFresh = () => {
+    const levels: CefrLevel[] = ['A1', 'A2', 'B1'];
+    const target: CefrLevel = level === 'ALL' ? levels[genSeed % levels.length] : level;
+    setGeneratedPassage(generateItalianReading(target, Date.now() + genSeed));
+    setGenSeed((s) => s + 1);
+    setStep('read');
+    setAnswers({});
+    setShowGlossary(false);
+    setShowTextInQuiz(false);
+  };
+
   const handleNext = () => {
+    if (generatedPassage) {
+      generateFresh();
+      return;
+    }
     const next = pool[(currentIdx + 1) % pool.length];
     if (next) resetForPassage(next.id);
   };
@@ -80,24 +99,30 @@ export function ReadingTrainerView({
 
   return (
     <div className="stack">
-      <div className="row-wrap">
-        {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
-          <button
-            key={lv}
-            type="button"
-            className={`chip ${level === lv ? 'active' : ''}`}
-            onClick={() => {
-              setLevel(lv);
-              setSelectedId(null);
-              setStep('read');
-              setAnswers({});
-              setShowGlossary(false);
-              setShowTextInQuiz(false);
-            }}
-          >
-            {lv === 'ALL' ? 'Alle' : lv}
-          </button>
-        ))}
+      <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="row-wrap">
+          {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              className={`chip ${level === lv ? 'active' : ''}`}
+              onClick={() => {
+                setLevel(lv);
+                setGeneratedPassage(null);
+                setSelectedId(null);
+                setStep('read');
+                setAnswers({});
+                setShowGlossary(false);
+                setShowTextInQuiz(false);
+              }}
+            >
+              {lv === 'ALL' ? 'Alle' : lv}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn-secondary" style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={generateFresh}>
+          <Sparkles size={13} /> Neu generieren
+        </button>
       </div>
 
       {/* Kompakte Text-Auswahl */}
