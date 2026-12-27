@@ -83,6 +83,7 @@ export function PracticeHubView({
           srs={srs}
           readingProgress={readingProgress}
           hapticsEnabled={hapticsEnabled}
+          onRecordAnswer={onRecordAnswer}
           onCompleteWriting={onCompletePassage}
         />
       )}

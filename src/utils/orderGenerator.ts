@@ -8,10 +8,10 @@ import {
   OrderPlace,
 } from '../types/italian';
 
-const PLACE_LABELS: Record<OrderPlace, { it: string; de: string }> = {
-  al_banco: { it: 'al banco', de: 'An der Theke' },
-  al_tavolo: { it: 'al tavolo', de: 'Am Tisch' },
-  da_portare_via: { it: 'da portare via', de: 'Zum Mitnehmen' },
+const PLACE_LABELS: Record<OrderPlace, { it: string; de: string; phraseDe: string }> = {
+  al_banco: { it: 'al banco', de: 'An der Theke', phraseDe: 'an der Theke' },
+  al_tavolo: { it: 'al tavolo', de: 'Am Tisch', phraseDe: 'am Tisch' },
+  da_portare_via: { it: 'da portare via', de: 'Zum Mitnehmen', phraseDe: 'zum Mitnehmen' },
 };
 
 const GREETINGS = ['Buongiorno!', 'Buonasera!', 'Salve!', 'Ciao!'];
@@ -26,6 +26,30 @@ export function getPlaceLabel(place: OrderPlace): { it: string; de: string } {
 
 function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+/** Nur Sonderwünsche zulassen, die zum Getränk passen (kein „sehr heißer“ kalter Macchiato). */
+export function isModifierSensible(item: CafeMenuItem, modifierId: string): boolean {
+  const name = item.nameIt.toLowerCase();
+  const isMilkCoffee = name.includes('cappuccino') || name.includes('macchiato');
+  const isCold = name.includes('fredd') || name.includes('shakerato');
+  const hasTemperature = isCold || name.includes('caldo');
+  switch (modifierId) {
+    case 'decaffeinato':
+      return !name.includes('decaffeinato');
+    case 'molto-caldo':
+      return !hasTemperature;
+    case 'tiepido':
+      return isMilkCoffee && !hasTemperature;
+    case 'poca-schiuma':
+    case 'tanta-schiuma':
+      return isMilkCoffee && !isCold;
+    case 'latte-avena':
+    case 'senza-lattosio':
+      return isMilkCoffee;
+    default:
+      return false;
+  }
 }
 
 export function generateOrderExercise(
@@ -46,9 +70,7 @@ export function generateOrderExercise(
     const a1Mods = ['latte-avena', 'senza-lattosio', 'decaffeinato'];
     const allowed = ORDER_MODIFIERS.filter((mod) => {
       if (difficulty === 'A1' && !a1Mods.includes(mod.id)) return false;
-      return firstItem.nameIt.includes('cappuccino') || firstItem.nameIt.includes('macchiato')
-        ? mod.id !== 'senza-glutine'
-        : mod.id === 'decaffeinato' || mod.id === 'molto-caldo';
+      return isModifierSensible(firstItem, mod.id);
     });
     if (allowed.length > 0) {
       firstMods.push(pickRandom(allowed));
@@ -67,7 +89,8 @@ export function generateOrderExercise(
   }
 
   const place: OrderPlace = pickRandom(['al_banco', 'al_tavolo', 'da_portare_via']);
-  const greeting = pickRandom(GREETINGS);
+  // B2 nutzt durchgehend Lei-Formen, dazu passt kein „Ciao!“.
+  const greeting = pickRandom(difficulty === 'B2' ? GREETINGS.filter((g) => g !== 'Ciao!') : GREETINGS);
   const register = greeting === 'Ciao!' ? 'tu' : 'lei';
 
   const partsIt = lines.map((line) => {
@@ -97,13 +120,18 @@ export function generateOrderExercise(
     closingDe = 'Kann ich mit Karte zahlen?';
   } else if (difficulty === 'B2') {
     leadIt = 'Senza fretta, mi farebbe';
-    leadDe = 'Ohne Eile, würden Sie mir zubereiten';
-    closingIt = 'E poi quando ha un attimo, mi porta il conto.';
-    closingDe = 'Und wenn Sie kurz Zeit haben, bringen Sie mir die Rechnung.';
+    leadDe = 'Lassen Sie sich ruhig Zeit, ich hätte gern';
+    if (place === 'al_tavolo') {
+      closingIt = 'E poi, quando ha un attimo, mi porta il conto?';
+      closingDe = 'Und wenn Sie kurz Zeit haben, bringen Sie mir bitte die Rechnung?';
+    } else {
+      closingIt = 'E poi vorrei pagare subito, se possibile.';
+      closingDe = 'Und dann würde ich gern gleich zahlen, wenn möglich.';
+    }
   }
 
   const spokenScriptIt = `${greeting} ${leadIt} ${joinedIt}, ${PLACE_LABELS[place].it}. ${closingIt}`;
-  const spokenScriptDe = `${greeting} ${leadDe} ${joinedDe}, ${PLACE_LABELS[place].de.toLowerCase()}. ${closingDe}`;
+  const spokenScriptDe = `${greeting} ${leadDe} ${joinedDe}, ${PLACE_LABELS[place].phraseDe}. ${closingDe}`;
 
   const totalEur = Number(lines.reduce((sum, l) => sum + l.item.priceEur, 0).toFixed(2));
   const places: OrderPlace[] = ['al_banco', 'al_tavolo', 'da_portare_via'];

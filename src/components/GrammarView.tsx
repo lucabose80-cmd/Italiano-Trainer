@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, RefreshCw, Search } from 'lucide-react';
 import { GRAMMAR_BANK } from '../data/grammarBank';
-import { VERB_BANK } from '../data/verbBank';
+import { getVerbAcceptedForms, VERB_BANK } from '../data/verbBank';
 import { CefrLevel, LevelFocus, TtsSpeed, VerbPronoun, VerbTense } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { scrambleChunks, seededShuffle } from '../utils/shuffle';
 import { speakItalian } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 
@@ -52,6 +53,7 @@ export function GrammarView({
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(GRAMMAR_BANK[0]?.id ?? null);
   const [drillResults, setDrillResults] = useState<Record<string, boolean>>({});
+  const [drillPicked, setDrillPicked] = useState<Record<string, string>>({});
   const [drillBuilt, setDrillBuilt] = useState<Record<string, string[]>>({});
 
   // Verb trainer state
@@ -109,7 +111,7 @@ export function GrammarView({
 
   const checkVerb = () => {
     if (!verbTyped.trim() || verbChecked) return;
-    const res = evaluateItalianAnswer(verbTyped, [expected.form]);
+    const res = evaluateItalianAnswer(verbTyped, getVerbAcceptedForms(currentVerb, expected.form));
     setVerbChecked({ ok: res.correct, hint: res.accentWarning });
     onRecordAnswer(`verb:${currentVerb.id}:${tense}`, res.correct);
     if (autoSpeak) {
@@ -278,15 +280,23 @@ export function GrammarView({
                             )}
                             {drill.choices && (
                               <div className="row-wrap">
-                                {drill.choices.map((c) => (
+                                {seededShuffle(drill.choices, drill.id).map((c) => (
                                   <button
                                     key={c}
                                     type="button"
                                     className={`chip ${
-                                      answered !== undefined && c === drill.answer ? 'sage' : ''
+                                      answered === undefined
+                                        ? ''
+                                        : c === drill.answer
+                                          ? 'sage'
+                                          : c === drillPicked[drill.id]
+                                            ? 'wrong'
+                                            : ''
                                     }`}
+                                    disabled={answered !== undefined}
                                     onClick={() => {
                                       const ok = c.toLowerCase() === drill.answer.toLowerCase();
+                                      setDrillPicked((prev) => ({ ...prev, [drill.id]: c }));
                                       setDrillResults((prev) => ({ ...prev, [drill.id]: ok }));
                                       onRecordAnswer(`grammar:${drill.id}`, ok);
                                       if (autoSpeak) {
@@ -341,7 +351,7 @@ export function GrammarView({
                                     )}
                                   </div>
                                   <div className="row-wrap">
-                                    {drill.chunks.map((chunk, i) => {
+                                    {scrambleChunks(drill.chunks, drill.id).map((chunk, i) => {
                                       const usedCount = built.filter((b) => b === chunk).length;
                                       const totalCount = drill.chunks!.filter((x) => x === chunk).length;
                                       const disabled = answered !== undefined || usedCount >= totalCount;
@@ -529,8 +539,8 @@ export function GrammarView({
                   </div>
                 ))}
               </div>
-              <div className="ticket-box" style={{ fontSize: '0.82rem', lineHeight: 1.6 }}>
-                <strong>Alle Zeiten-Überblick:</strong>{' '}
+              <p className="ticket-box" style={{ display: 'block', margin: 0, fontSize: '0.82rem', lineHeight: 1.6 }}>
+                <strong>Alle Zeiten im Überblick:</strong>{' '}
                 Pass. pross.: <em>{currentVerb.passatoProssimo.ioForm}</em> ·{' '}
                 Imperf.: <em>{currentVerb.imperfetto.io}</em> ·{' '}
                 Futuro: <em>{currentVerb.futuro.io}</em> ·{' '}
@@ -539,7 +549,7 @@ export function GrammarView({
                 Cong. pres.: <em>{currentVerb.congiuntivoPresente.io}</em> ·{' '}
                 Cong. imp.: <em>{currentVerb.congiuntivoImperfetto.io}</em> ·{' '}
                 Pass. rem.: <em>{currentVerb.passatoRemoto.lui_lei}</em>
-              </div>
+              </p>
             </div>
           )}
         </article>

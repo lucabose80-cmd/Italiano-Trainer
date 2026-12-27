@@ -52,6 +52,23 @@ function mkVerb(
   };
 }
 
+/** Neben der Hauptform auch weibliche Partizipien und gleichwertige Nebenformen gelten lassen. */
+export function getVerbAcceptedForms(verb: VerbEntry, form: string): string[] {
+  const accepted = [form];
+  if (verb.passatoProssimo.aux === 'essere' && form === verb.passatoProssimo.ioForm) {
+    accepted.push(form.replace(/o$/, 'a'));
+  }
+  const variants: Record<string, string[]> = {
+    dové: ['dovette'],
+    poté: ['potette'],
+    diede: ['dette'],
+    devo: ['debbo'],
+    devono: ['debbono'],
+    debba: ['deva'],
+  };
+  return [...accepted, ...(variants[form] ?? [])];
+}
+
 export const VERB_BANK: VerbEntry[] = [
   // A1 (10)
   mkVerb('vb-essere', 'essere', 'sein', 'A1', true, ['sono', 'sei', 'è', 'siamo', 'siete', 'sono'], 'essere', 'stato/a', ['ero', 'eri', 'era', 'eravamo'], ['sarò', 'sarai', 'sarà', 'saremo'], ['sarei', 'saresti', 'sarebbe', 'saremmo'], ['sii', 'sia', 'siamo'], 'essendo', ['sia', 'sia', 'sia', 'siamo'], ['fossi', 'fosse', 'fossimo'], ['fui', 'fu'], 'Sono pronto per aprire il bar.', 'Ich bin bereit, die Kaffeebar zu öffnen.'),
@@ -63,7 +80,7 @@ export const VERB_BANK: VerbEntry[] = [
   mkVerb('vb-potere', 'potere', 'können / dürfen', 'A1', true, ['posso', 'puoi', 'può', 'possiamo', 'potete', 'possono'], 'avere', 'potuto', ['potevo', 'potevi', 'poteva', 'potevamo'], ['potrò', 'potrai', 'potrà', 'potremo'], ['potrei', 'potresti', 'potrebbe', 'potremmo'], ['-', 'possa', 'possiamo'], 'potendo', ['possa', 'possa', 'possa', 'possiamo'], ['potessi', 'potesse', 'potessimo'], ['potei', 'poté'], 'Posso pagare con la carta?', 'Kann ich mit Karte zahlen?'),
   mkVerb('vb-dovere', 'dovere', 'müssen / sollen', 'A1', true, ['devo', 'devi', 'deve', 'dobbiamo', 'dovete', 'devono'], 'avere', 'dovuto', ['dovevo', 'dovevi', 'doveva', 'dovevamo'], ['dovrò', 'dovrai', 'dovrà', 'dovremo'], ['dovrei', 'dovresti', 'dovrebbe', 'dovremmo'], ['-', 'debba', 'dobbiamo'], 'dovendo', ['debba', 'debba', 'debba', 'dobbiamo'], ['dovessi', 'dovesse', 'dovessimo'], ['dovei', 'dové'], 'Oggi devo lavorare fino alle diciotto.', 'Heute muss ich bis achtzehn Uhr arbeiten.'),
   mkVerb('vb-bere', 'bere', 'trinken', 'A1', true, ['bevo', 'bevi', 'beve', 'beviamo', 'bevete', 'bevono'], 'avere', 'bevuto', ['bevevo', 'bevevi', 'beveva', 'bevevamo'], ['berrò', 'berrai', 'berrà', 'berremo'], ['berrei', 'berresti', 'berrebbe', 'berremmo'], ['bevi', 'beva', 'beviamo'], 'bevendo', ['beva', 'beva', 'beva', 'beviamo'], ['bevessi', 'bevesse', 'bevessimo'], ['bevvi', 'bevve'], 'Di mattina bevo sempre un caffè.', 'Morgens trinke ich immer einen Espresso.'),
-  mkVerb('vb-prendere', 'prendere', 'nehmen / bestellen', 'A1', false, ['prendo', 'prendi', 'prende', 'prendiamo', 'prendete', 'prendono'], 'avere', 'preso', ['prendevo', 'prendevi', 'prendeva', 'prendevamo'], ['prenderò', 'prenderai', 'prenderà', 'prenderemo'], ['prenderei', 'prenderesti', 'prenderebbe', 'prenderemmo'], ['prendi', 'prenda', 'prendiamo'], 'prendendo', ['prenda', 'prenda', 'prenda', 'prendiamo'], ['prendessi', 'prendesse', 'prendessimo'], ['presi', 'prese'], 'Prendo un espresso al banco.', 'Ich nehme einen Espresso an der Theke.'),
+  mkVerb('vb-prendere', 'prendere', 'nehmen / bestellen', 'A1', true, ['prendo', 'prendi', 'prende', 'prendiamo', 'prendete', 'prendono'], 'avere', 'preso', ['prendevo', 'prendevi', 'prendeva', 'prendevamo'], ['prenderò', 'prenderai', 'prenderà', 'prenderemo'], ['prenderei', 'prenderesti', 'prenderebbe', 'prenderemmo'], ['prendi', 'prenda', 'prendiamo'], 'prendendo', ['prenda', 'prenda', 'prenda', 'prendiamo'], ['prendessi', 'prendesse', 'prendessimo'], ['presi', 'prese'], 'Prendo un espresso al banco.', 'Ich nehme einen Espresso an der Theke.'),
 
   // A2 (10)
   mkVerb('vb-parlare', 'parlare', 'sprechen', 'A2', false, ['parlo', 'parli', 'parla', 'parliamo', 'parlate', 'parlano'], 'avere', 'parlato', ['parlavo', 'parlavi', 'parlava', 'parlavamo'], ['parlerò', 'parlerai', 'parlerà', 'parleremo'], ['parlerei', 'parleresti', 'parlerebbe', 'parleremmo'], ['parla', 'parli', 'parliamo'], 'parlando', ['parli', 'parli', 'parli', 'parliamo'], ['parlassi', 'parlasse', 'parlassimo'], ['parlai', 'parlò'], 'Sto imparando a parlare italiano.', 'Ich lerne gerade Italienisch sprechen.'),
@@ -74,7 +91,7 @@ export const VERB_BANK: VerbEntry[] = [
   mkVerb('vb-preferire', 'preferire', 'bevorzugen', 'A2', true, ['preferisco', 'preferisci', 'preferisce', 'preferiamo', 'preferite', 'preferiscono'], 'avere', 'preferito', ['preferivo', 'preferivi', 'preferiva', 'preferivamo'], ['preferirò', 'preferirai', 'preferirà', 'preferiremo'], ['preferirei', 'preferiresti', 'preferirebbe', 'preferiremmo'], ['preferisci', 'preferisca', 'preferiamo'], 'preferendo', ['preferisca', 'preferisca', 'preferisca', 'preferiamo'], ['preferissi', 'preferisse', 'preferissimo'], ['preferii', 'preferì'], 'Preferisce il panino caldo o freddo?', 'Möchten Sie das Panino lieber warm oder kalt?'),
   mkVerb('vb-mangiare', 'mangiare', 'essen', 'A2', false, ['mangio', 'mangi', 'mangia', 'mangiamo', 'mangiate', 'mangiano'], 'avere', 'mangiato', ['mangiavo', 'mangiavi', 'mangiava', 'mangiavamo'], ['mangerò', 'mangerai', 'mangerà', 'mangeremo'], ['mangerei', 'mangeresti', 'mangerebbe', 'mangeremmo'], ['mangia', 'mangi', 'mangiamo'], 'mangiando', ['mangi', 'mangi', 'mangi', 'mangiamo'], ['mangiassi', 'mangiasse', 'mangiassimo'], ['mangiai', 'mangiò'], 'A pranzo mangio un tramezzino.', 'Mittags esse ich ein Tramezzino.'),
   mkVerb('vb-dormire', 'dormire', 'schlafen', 'A2', false, ['dormo', 'dormi', 'dorme', 'dormiamo', 'dormite', 'dormono'], 'avere', 'dormito', ['dormivo', 'dormivi', 'dormiva', 'dormivamo'], ['dormirò', 'dormirai', 'dormirà', 'dormiremo'], ['dormirei', 'dormiresti', 'dormirebbe', 'dormiremmo'], ['dormi', 'dorma', 'dormiamo'], 'dormendo', ['dorma', 'dorma', 'dorma', 'dormiamo'], ['dormissi', 'dormisse', 'dormissimo'], ['dormii', 'dormì'], 'Domenica dormo un po’ di più.', 'Sonntags schlafe ich etwas länger.'),
-  mkVerb('vb-aprire', 'aprire', 'öffnen', 'A2', false, ['apro', 'apri', 'apre', 'apriamo', 'aprite', 'aprono'], 'avere', 'aperto', ['aprivo', 'aprivi', 'apriva', 'aprivamo'], ['aprirò', 'aprirai', 'aprirà', 'apriremo'], ['aprirei', 'apriresti', 'aprirebbe', 'apriremmo'], ['apri', 'apra', 'apriamo'], 'aprendo', ['apra', 'apra', 'apra', 'apriamo'], ['aprissi', 'aprisse', 'aprissimo'], ['aprii', 'aprì'], 'Apriamo alle sette di mattina.', 'Wir öffnen um sieben Uhr morgens.'),
+  mkVerb('vb-aprire', 'aprire', 'öffnen', 'A2', true, ['apro', 'apri', 'apre', 'apriamo', 'aprite', 'aprono'], 'avere', 'aperto', ['aprivo', 'aprivi', 'apriva', 'aprivamo'], ['aprirò', 'aprirai', 'aprirà', 'apriremo'], ['aprirei', 'apriresti', 'aprirebbe', 'apriremmo'], ['apri', 'apra', 'apriamo'], 'aprendo', ['apra', 'apra', 'apra', 'apriamo'], ['aprissi', 'aprisse', 'aprissimo'], ['aprii', 'aprì'], 'Apriamo alle sette di mattina.', 'Wir öffnen um sieben Uhr morgens.'),
   mkVerb('vb-chiudere', 'chiudere', 'schließen', 'A2', true, ['chiudo', 'chiudi', 'chiude', 'chiudiamo', 'chiudete', 'chiudono'], 'avere', 'chiuso', ['chiudevo', 'chiudevi', 'chiudeva', 'chiudevamo'], ['chiuderò', 'chiuderai', 'chiuderà', 'chiuderemo'], ['chiuderei', 'chiuderesti', 'chiuderebbe', 'chiuderemmo'], ['chiudi', 'chiuda', 'chiudiamo'], 'chiudendo', ['chiuda', 'chiuda', 'chiuda', 'chiudiamo'], ['chiudessi', 'chiudesse', 'chiudessimo'], ['chiusi', 'chiuse'], 'Chiudiamo alle diciotto.', 'Wir schließen um achtzehn Uhr.'),
 
   // B1 (10)

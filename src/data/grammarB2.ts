@@ -29,7 +29,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     ruleDe: 'Er wird für zwei Dinge gebraucht: 1. im „se“-Satz von Typ 2 („Se avessi tempo…“) und 2. nach Verben der Meinung/Furcht in der Vergangenheit („Credevo che fosse aperto“).',
     examples: [
       { it: 'Pensavo che il bar fosse già aperto.', de: 'Ich dachte, die Bar wäre schon offen.' },
-      { it: 'Parla come se fosse italiano.', de: 'Sie spricht, als wäre sie Italienerin.' },
+      { it: 'Parla come se fosse italiano.', de: 'Er spricht, als wäre er Italiener.' },
     ],
     drills: [
       { id: 'gd-cimp-1', grammarId: 'g-cong-imperfetto', type: 'cloze', promptDe: '„Ich dachte, es wäre geschlossen“ (essere):', sentenceIt: 'Credevo che ___ chiuso.', answer: 'fosse', choices: ['fosse', 'era', 'sia', 'sarebbe'], explanationDe: 'Nach Vergangenheit (credevo che) → Congiuntivo imperfetto: fosse.' },
@@ -51,9 +51,9 @@ export const GRAMMAR_B2: GrammarCard[] = [
     ],
     drills: [
       { id: 'gd-p3-1', grammarId: 'g-periodo-3', type: 'cloze', promptDe: '„Wenn ich es gewusst hätte…“:', sentenceIt: 'Se ___ saputo, ti avrei avvisato.', answer: 'avessi', choices: ['avessi', 'avrei', 'avevo', 'abbia'], explanationDe: 'Typ 3 im se-Satz: avessi saputo.' },
-      { id: 'gd-p3-2', grammarId: 'g-periodo-3', type: 'cloze', promptDe: '„…wäre ich früher losgefahren“:', sentenceIt: 'Se non avesse piovuto, ___ uscito.', answer: 'sarei', choices: ['sarei', 'fossi', 'ero', 'sono'], explanationDe: 'Im Hauptsatz Typ 3: Condizionale passato (sarei uscito).' },
+      { id: 'gd-p3-2', grammarId: 'g-periodo-3', type: 'cloze', promptDe: '„Hätte es nicht geregnet, wäre ich rausgegangen“:', sentenceIt: 'Se non avesse piovuto, ___ uscito.', answer: 'sarei', choices: ['sarei', 'fossi', 'ero', 'sono'], explanationDe: 'Im Hauptsatz Typ 3: Condizionale passato (sarei uscito).' },
       { id: 'gd-p3-3', grammarId: 'g-periodo-3', type: 'cloze', promptDe: '„Wäre es nach mir gegangen…“:', sentenceIt: '___ stato per me, avremmo aperto.', answer: 'Fosse', acceptedAnswers: ['fosse', 'Fosse'], choices: ['Fosse', 'Sarebbe', 'Era', 'Sia'], explanationDe: 'Feste B2-Struktur: fosse stato per me.' },
-      { id: 'gd-p3-b1', grammarId: 'g-periodo-3', type: 'builder', promptDe: 'Baue: „Wenn ich es gewusst hätte, wäre ich losgefahren.“', answer: 'Se avessi saputo sarei partito', chunks: ['Se', 'avessi saputo', 'sarei partito'], explanationDe: 'Typ 3: se + Congiuntivo trapassato → Condizionale passato.' },
+      { id: 'gd-p3-b1', grammarId: 'g-periodo-3', type: 'builder', promptDe: 'Baue: „Wenn ich es gewusst hätte, wäre ich losgefahren.“', answer: 'Se avessi saputo sarei partito', acceptedAnswers: ['Se avessi saputo sarei partito', 'Sarei partito se avessi saputo'], chunks: ['Se', 'avessi saputo', 'sarei partito'], explanationDe: 'Typ 3: se + Congiuntivo trapassato → Condizionale passato.' },
     ],
   },
   {
@@ -70,7 +70,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     ],
     drills: [
       { id: 'gd-con-1', grammarId: 'g-concordanza', type: 'cloze', promptDe: 'Nachzeitigkeit nach Vergangenheit („dachte, er würde kommen“):', sentenceIt: 'Pensavo che ___ venuto.', answer: 'sarebbe', choices: ['sarebbe', 'verrà', 'sia', 'è'], explanationDe: 'Zukunft in der Vergangenheit → Condizionale passato (sarebbe venuto).' },
-      { id: 'gd-con-2', grammarId: 'g-concordanza', type: 'cloze', promptDe: 'Gleichzeitigkeit nach Vergangenheit:', sentenceIt: 'Immaginavo che ___ stanco.', answer: 'fossi', choices: ['fossi', 'sei', 'sia', 'sarai'], explanationDe: 'Vergangenheit + Gleichzeitigkeit → Congiuntivo imperfetto.' },
+      { id: 'gd-con-2', grammarId: 'g-concordanza', type: 'cloze', promptDe: '„Ich dachte mir, dass du müde bist“ (Gleichzeitigkeit nach Vergangenheit):', sentenceIt: 'Immaginavo che tu ___ stanco.', answer: 'fossi', choices: ['fossi', 'sei', 'sia', 'sarai'], explanationDe: 'Vergangenheit + Gleichzeitigkeit → Congiuntivo imperfetto.' },
       { id: 'gd-con-3', grammarId: 'g-concordanza', type: 'cloze', promptDe: 'Gleichzeitigkeit nach Gegenwart:', sentenceIt: 'Immagino che ___ stanco.', answer: 'sia', choices: ['sia', 'fosse', 'era', 'sarà'], explanationDe: 'Gegenwart + Gleichzeitigkeit → Congiuntivo presente.' },
     ],
   },

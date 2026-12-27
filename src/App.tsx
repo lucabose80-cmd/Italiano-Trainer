@@ -42,7 +42,6 @@ import {
   loadDailyResetHourUpdatedAt,
   saveDailyResetHourLocal,
 } from './utils/resetHour';
-import { getTodayIso } from './utils/srsEngine';
 import { normalizeLoadedState } from './utils/storage';
 import { signInWithGoogleUnified, signOutUnified } from './utils/nativeAuth';
 import {
@@ -57,6 +56,9 @@ import {
   buildGuidedLessonSession,
   buildLevelCheckSession,
   buildWeakDrillSession,
+  getEffectiveStreak,
+  getTodayIso,
+  getWeakSrsCount,
   markItemKnown,
   recordAnswerResult,
   toggleVocabKnown,
@@ -91,6 +93,7 @@ export function App() {
   const stateRef = useRef<UserState>(state);
   const userRef = useRef<User | null>(user);
   const dailySyncCodeRef = useRef<string | null>(dailySyncCode);
+  const streakDays = getEffectiveStreak(state.streakDays, state.lastActiveDate);
   stateRef.current = state;
   userRef.current = user;
   dailySyncCodeRef.current = dailySyncCode;
@@ -127,13 +130,20 @@ export function App() {
             answered: s.todayStats.answered,
             correct: s.todayStats.correct,
             goal: s.settings.dailyGoal,
-            streakDays: s.streakDays,
+            streakDays: getEffectiveStreak(s.streakDays, s.lastActiveDate),
           });
         }
       }
     };
     const onVis = () => {
-      if (document.visibilityState === 'hidden') flushAll();
+      if (document.visibilityState === 'hidden') {
+        flushAll();
+        return;
+      }
+      // Über Nacht offen geblieben: Tageszähler auf den neuen Tag setzen.
+      setState((prev) =>
+        prev.todayStats.date === getTodayIso() ? prev : normalizeLoadedState(prev),
+      );
     };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('pagehide', flushAll);
@@ -191,7 +201,7 @@ export function App() {
       answered: state.todayStats.answered,
       correct: state.todayStats.correct,
       goal: state.settings.dailyGoal,
-      streakDays: state.streakDays,
+      streakDays,
     });
   }, [
     user?.uid,
@@ -200,7 +210,7 @@ export function App() {
     state.todayStats.answered,
     state.todayStats.correct,
     state.settings.dailyGoal,
-    state.streakDays,
+    streakDays,
   ]);
 
   // Cross-tab color scheme sync
@@ -336,7 +346,9 @@ export function App() {
   };
 
   const handleImportBackup = (json: string) => {
-    setState(importUserStateJson(json));
+    const imported = importUserStateJson(json);
+    // Das Backup ersetzt den aktuellen Stand, auch wenn es älter als das letzte Zurücksetzen ist.
+    setState((prev) => ({ ...imported, resetAt: prev.resetAt ?? imported.resetAt }));
   };
 
   const handleCheckUpdates = async (): Promise<string> => {
@@ -370,6 +382,12 @@ export function App() {
     { id: 'ref', label: 'Karte', icon: Library },
   ];
 
+  const openTab = (next: Tab) => {
+    setActiveSession(null);
+    setRefInitialTab('vocab');
+    setTab(next);
+  };
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -396,10 +414,7 @@ export function App() {
                 key={item.id}
                 type="button"
                 className={`nav-btn ${!activeSession && tab === item.id ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveSession(null);
-                  setTab(item.id);
-                }}
+                onClick={() => openTab(item.id)}
               >
                 <Icon size={16} />
                 <span>{item.label}</span>
@@ -411,8 +426,7 @@ export function App() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             type="button"
-            className="badge"
-            style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            className="badge sync-badge"
             onClick={() => setSettingsOpen(true)}
             title="Cloud-Sync-Status"
           >
@@ -459,7 +473,7 @@ export function App() {
             todayStats={state.todayStats}
             history={state.history ?? {}}
             dailyGoal={state.settings.dailyGoal}
-            streakDays={state.streakDays}
+            streakDays={streakDays}
             targetLevel={state.settings.targetLevel}
             passedChecks={state.passedChecks}
             srs={state.srs}
@@ -472,7 +486,11 @@ export function App() {
             }}
             onStartWeakDrill={() => {
               const exercises = buildWeakDrillSession(state.srs, state.settings.targetLevel, 10);
-              setActiveSession({ title: 'Schwächen üben', exercises });
+              const hasWeak = getWeakSrsCount(state.srs, state.settings.targetLevel) > 0;
+              setActiveSession({
+                title: hasWeak ? 'Schwächen üben' : 'Keine Schwächen offen: Tages-Mix',
+                exercises,
+              });
             }}
             onStartGuidedLesson={startGuidedLesson}
             onStartLevelCheck={startLevelCheck}
@@ -530,6 +548,7 @@ export function App() {
           <ReferenceAndMenuView
             cafeMenu={state.cafeMenu}
             srs={state.srs}
+            key={refInitialTab}
             initialTab={refInitialTab}
             onUpdateCafeMenu={handleUpdateCafeMenu}
             onToggleVocabKnown={(vocabId, known) =>
@@ -547,10 +566,7 @@ export function App() {
               key={item.id}
               type="button"
               className={`bottom-nav-btn ${!activeSession && tab === item.id ? 'active' : ''}`}
-              onClick={() => {
-                setActiveSession(null);
-                setTab(item.id);
-              }}
+              onClick={() => openTab(item.id)}
             >
               <Icon size={20} />
               <span>{item.label}</span>

@@ -9,6 +9,7 @@ import {
 } from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
 import { generateItalianListening } from '../utils/practiceGenerators';
+import { seededShuffle } from '../utils/shuffle';
 import { speakItalian } from '../utils/tts';
 
 interface ListeningTrainerViewProps {
@@ -22,15 +23,11 @@ interface ListeningTrainerViewProps {
 
 const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
 
-function fitBadgeStyle(tier: TextFitTier): React.CSSProperties | undefined {
-  if (tier === 'stretch') {
-    return { background: 'rgba(217, 119, 6, 0.14)', color: '#b45309' };
-  }
-  if (tier === 'hard') {
-    return { background: 'rgba(220, 38, 38, 0.12)', color: '#b91c1c' };
-  }
-  return undefined;
-}
+const FIT_BADGE_CLASS: Record<TextFitTier, string> = {
+  fit: 'badge sage',
+  stretch: 'badge crema',
+  hard: 'badge accent',
+};
 
 export function ListeningTrainerView({
   defaultLevelFocus,
@@ -75,6 +72,7 @@ export function ListeningTrainerView({
     () => assessItalianTextFit(item.level, srs, defaultLevelFocus),
     [item.level, srs, defaultLevelFocus],
   );
+  const choices = useMemo(() => seededShuffle(item.choices, item.id), [item]);
   const progressKey = `listen:${item.id}`;
   const isDone = Boolean(readingProgress[progressKey]?.passed);
   const isCorrect = picked === item.answer;
@@ -162,8 +160,7 @@ export function ListeningTrainerView({
           <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
             <span className="badge accent">{item.level}</span>
             <span
-              className={fit.tier === 'fit' ? 'badge sage' : 'badge'}
-              style={fitBadgeStyle(fit.tier)}
+              className={FIT_BADGE_CLASS[fit.tier]}
             >
               {fit.labelDe}
             </span>
@@ -211,12 +208,13 @@ export function ListeningTrainerView({
         </div>
 
         <div className="stack" style={{ gap: 8 }}>
-          {item.choices.map((c) => (
+          {choices.map((c) => (
             <button
               key={c}
               type="button"
-              className={`chip ${picked ? (c === item.answer ? 'sage' : c === picked ? 'active' : '') : ''}`}
+              className={`chip ${picked ? (c === item.answer ? 'sage' : c === picked ? 'wrong' : '') : ''}`}
               style={{ textAlign: 'left', padding: '11px 14px' }}
+              disabled={Boolean(picked)}
               onClick={() => handlePick(c)}
             >
               {c}

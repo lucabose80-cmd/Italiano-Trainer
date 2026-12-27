@@ -172,11 +172,19 @@ function speakWithWebSpeech(
   }
 }
 
+let speechRequestId = 0;
+
+/** Kennung der zuletzt gestarteten Ausgabe, damit niemand fremde Ausgaben abbricht. */
+export function getSpeechRequestId(): number {
+  return speechRequestId;
+}
+
 export function speakItalian(
   text: string,
   speed: TtsSpeed = 'normal',
   onEnd?: () => void,
 ): boolean {
+  speechRequestId += 1;
   const cleaned = cleanTextForTts(text);
   if (!cleaned) {
     onEnd?.();

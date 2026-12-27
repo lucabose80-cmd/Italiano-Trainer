@@ -226,6 +226,8 @@ export interface UserState {
   passedChecks: CefrLevel[];
   readingProgress: Record<string, ReadingPassageProgress>;
   updatedAt: string;
+  /** Zeitpunkt des letzten Zurücksetzens; ältere Fortschritte aus der Cloud gelten nicht mehr. */
+  resetAt?: string | null;
 }
 
 export type SessionExerciseKind =

@@ -50,10 +50,10 @@ export const GRAMMAR_A2: GrammarCard[] = [
       { it: 'Ho appena preparato il tiramisù.', de: 'Ich habe gerade das Tiramisù gemacht.' },
     ],
     drills: [
-      { id: 'gd-pp-1', grammarId: 'g-passato-avere', type: 'cloze', promptDe: '„Ich habe schon einen Espresso getrunken“:', sentenceIt: 'Stamattina ___ già ___ un espresso.', answer: 'ho preso', choices: ['ho preso', 'sono preso', 'ho prendo', 'avevo preso'], explanationDe: 'prendere → avere + preso.' },
+      { id: 'gd-pp-1', grammarId: 'g-passato-avere', type: 'cloze', promptDe: '„Heute Morgen habe ich einen Espresso getrunken“:', sentenceIt: 'Stamattina ___ un espresso.', answer: 'ho preso', choices: ['ho preso', 'sono preso', 'ho prendo', 'prendevo'], explanationDe: 'prendere → avere + preso.' },
       { id: 'gd-pp-3', grammarId: 'g-passato-avere', type: 'cloze', promptDe: '„Was hast du gestern gemacht?“:', sentenceIt: 'Cosa ___ ieri sera?', answer: 'hai fatto', choices: ['hai fatto', 'sei fatto', 'hai fado', 'facevi'], explanationDe: 'fare → avere + fatto.' },
       { id: 'gd-pp-4', grammarId: 'g-passato-avere', type: 'cloze', promptDe: '„Er hat viel Wasser getrunken“ (bere):', sentenceIt: 'Oggi ha ___ molta acqua.', answer: 'bevuto', choices: ['bevuto', 'beruto', 'bevo', 'beveva'], explanationDe: 'Das Partizip von bere ist bevuto.' },
-      { id: 'gd-pp-b1', grammarId: 'g-passato-avere', type: 'builder', promptDe: 'Baue: „Gestern habe ich einen Espresso getrunken.“', answer: 'Ieri ho preso un caffè', chunks: ['Ieri', 'ho', 'preso', 'un', 'caffè'], explanationDe: 'Zeit (Ieri) + avere (ho) + Partizip (preso) + Objekt (un caffè).' },
+      { id: 'gd-pp-b1', grammarId: 'g-passato-avere', type: 'builder', promptDe: 'Baue: „Gestern habe ich einen Espresso getrunken.“', answer: 'Ieri ho preso un caffè', acceptedAnswers: ['Ieri ho preso un caffè', 'Ho preso un caffè ieri', 'Ho preso ieri un caffè'], chunks: ['Ieri', 'ho', 'preso', 'un', 'caffè'], explanationDe: 'Zeit (Ieri) + avere (ho) + Partizip (preso) + Objekt (un caffè).' },
     ],
   },
   {
@@ -117,7 +117,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
     title: 'Futuro semplice (Zukunft)',
     summary: 'Pläne und Ankündigungen für morgen oder nächste Woche.',
     formation: 'parlerò, prenderò, sarò, farò, andrò, avrò',
-    ruleDe: 'Das Futuro semplice drückt Pläne, Versprechen und Vermutungen aus („Saranno le dieci“ = es wird wohl zehn sein). Viele kurze Verben verlieren ein e: andare → andrò, fare → farò, essere → sarò.',
+    ruleDe: 'Das Futuro semplice drückt Pläne, Versprechen und Vermutungen aus („Saranno le dieci“ = es wird wohl zehn sein). Viele häufige Verben haben einen verkürzten oder eigenen Stamm: andare → andrò, fare → farò, essere → sarò.',
     examples: [
       { it: 'Domani preparerò una torta nuova.', de: 'Morgen werde ich einen neuen Kuchen backen.' },
       { it: 'Ad agosto andremo al mare.', de: 'Im August werden wir ans Meer fahren.' },
@@ -125,7 +125,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
     drills: [
       { id: 'gd-fut-1', grammarId: 'g-futuro', type: 'cloze', promptDe: '„Morgen werde ich gehen“ (andare):', sentenceIt: 'Domani ___ al mercato presto.', answer: 'andrò', choices: ['andrò', 'vado', 'sono andato', 'andavo'], explanationDe: 'Futuro von andare: io andrò.' },
       { id: 'gd-fut-2', grammarId: 'g-futuro', type: 'cloze', promptDe: '„Morgen wird es ein schöner Tag sein“:', sentenceIt: 'Domani ___ una bella giornata.', answer: 'sarà', choices: ['sarà', 'è', 'era', 'sarò'], explanationDe: '3. Person Singular Futuro von essere: sarà.' },
-      { id: 'gd-fut-3', grammarId: 'g-futuro', type: 'cloze', promptDe: '„Nächstes Jahr werden wir erweitern“:', sentenceIt: 'L’anno prossimo ___ la terrazza.', answer: 'apriremo', choices: ['apriremo', 'apriamo', 'abbiamo aperto', 'aprivamo'], explanationDe: 'noi-Form im Futuro endet auf -emo.' },
+      { id: 'gd-fut-3', grammarId: 'g-futuro', type: 'cloze', promptDe: '„Nächstes Jahr werden wir die Terrasse eröffnen“:', sentenceIt: 'L’anno prossimo ___ la terrazza.', answer: 'apriremo', choices: ['apriremo', 'apriamo', 'abbiamo aperto', 'aprivamo'], explanationDe: 'noi-Form im Futuro endet auf -emo.' },
     ],
   },
   {
@@ -143,7 +143,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
     drills: [
       { id: 'gd-cond-1', grammarId: 'g-condizionale', type: 'cloze', promptDe: 'Höflich „Ich hätte gern…“:', sentenceIt: 'Buongiorno, ___ un cappuccino.', answer: 'vorrei', choices: ['vorrei', 'voglio', 'vorrebbe', 'posso'], explanationDe: 'vorrei = höfliches Condizionale von volere.' },
       { id: 'gd-cond-2', grammarId: 'g-condizionale', type: 'cloze', promptDe: 'Höflich (Lei): „Könnten Sie aufwärmen?“:', sentenceIt: 'Scusi, ___ scaldare il panino?', answer: 'potrebbe', choices: ['potrebbe', 'potrei', 'puoi', 'posso'], explanationDe: 'potrebbe richtet sich höflich an Lei (Sie).' },
-      { id: 'gd-cond-3', grammarId: 'g-condizionale', type: 'cloze', promptDe: '„Ich würde draußen sitzen bevorzugen“:', sentenceIt: '___ un tavolo fuori.', answer: 'Preferirei', acceptedAnswers: ['preferirei', 'Preferirei'], choices: ['Preferirei', 'Preferisco', 'Preferirebbe', 'Preferivo'], explanationDe: 'io preferirei = ich würde bevorzugen.' },
+      { id: 'gd-cond-3', grammarId: 'g-condizionale', type: 'cloze', promptDe: '„Ich würde einen Tisch draußen bevorzugen“:', sentenceIt: '___ un tavolo fuori.', answer: 'Preferirei', acceptedAnswers: ['preferirei', 'Preferirei'], choices: ['Preferirei', 'Preferisco', 'Preferirebbe', 'Preferivo'], explanationDe: 'io preferirei = ich würde bevorzugen.' },
       { id: 'gd-cond-b1', grammarId: 'g-condizionale', type: 'builder', promptDe: 'Baue: „Ich hätte gern einen warmen Macchiato.“', answer: 'Vorrei un macchiato caldo', chunks: ['Vorrei', 'un', 'macchiato', 'caldo'], explanationDe: 'Höfliches „Vorrei“ + un + macchiato + caldo.' },
     ],
   },
@@ -162,7 +162,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
     drills: [
       { id: 'gd-pro-1', grammarId: 'g-pronomen-direkt', type: 'cloze', promptDe: '„Ich hätte gern zwei davon“:', sentenceIt: 'Che buoni! ___ vorrei due.', answer: 'Ne', acceptedAnswers: ['ne', 'Ne'], choices: ['Ne', 'Lo', 'La', 'Gli'], explanationDe: 'Bei Mengen nutzt man „ne“.' },
       { id: 'gd-pd-2', grammarId: 'g-pronomen-direkt', type: 'cloze', promptDe: '„Den Espresso? Ich nehme ihn heiß“:', sentenceIt: 'L’espresso? ___ prendo caldo.', answer: 'Lo', acceptedAnswers: ['lo', 'Lo'], choices: ['Lo', 'La', 'Li', 'Ne'], explanationDe: 'espresso ist männlich Singular → lo.' },
-      { id: 'gd-pd-3', grammarId: 'g-pronomen-direkt', type: 'cloze', promptDe: '„Die Milch? Ich kaufe sie morgen“ (la):', sentenceIt: 'Il latte? No, la torta! ___ compro domani.', answer: 'La', acceptedAnswers: ['la', 'La'], choices: ['La', 'Lo', 'Li', 'Ne'], explanationDe: 'torta ist weiblich Singular → la.' },
+      { id: 'gd-pd-3', grammarId: 'g-pronomen-direkt', type: 'cloze', promptDe: '„Den Kuchen? Den kaufe ich morgen“ (la torta):', sentenceIt: 'La torta? ___ compro domani.', answer: 'La', acceptedAnswers: ['la', 'La'], choices: ['La', 'Lo', 'Li', 'Ne'], explanationDe: 'torta ist weiblich Singular → la.' },
     ],
   },
   {
@@ -172,7 +172,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
     title: 'Indirekte Objektpronomen (mi, ti, le, gli, ci)',
     summary: '„mir, dir, Ihnen, ihm, uns“ souverän im Service nutzen.',
     formation: 'mi (mir) · ti (dir) · le (Ihnen / ihr) · gli (ihm) · ci (uns)',
-    ruleDe: 'Im Café ständig im Einsatz: „Le serve lo scontrino?“ (Brauchen Sie den Bon? = dient Ihnen), „Mi scusi“ (entschuldigen Sie mir), „Le consiglio…“ (ich empfehle Ihnen).',
+    ruleDe: 'Im Café ständig im Einsatz: „Le serve lo scontrino?“ (Brauchen Sie den Bon? = dient Ihnen), „Mi dispiace“ (es tut mir leid), „Le consiglio…“ (ich empfehle Ihnen).',
     examples: [
       { it: 'Le porto subito un bicchiere d’acqua.', de: 'Ich bringe Ihnen sofort ein Glas Wasser.' },
       { it: 'Mi dispiace molto per l’errore.', de: 'Es tut mir sehr leid wegen des Fehlers.' },
@@ -180,7 +180,7 @@ export const GRAMMAR_A2: GrammarCard[] = [
     drills: [
       { id: 'gd-pi-1', grammarId: 'g-pronomen-indirekt', type: 'cloze', promptDe: '„Ich empfehle Ihnen den Kuchen“ (Lei):', sentenceIt: '___ consiglio il tiramisù.', answer: 'Le', acceptedAnswers: ['le', 'Le'], choices: ['Le', 'Ti', 'Mi', 'Lo'], explanationDe: 'Die höfliche Form „Ihnen“ ist „Le“.' },
       { id: 'gd-pi-2', grammarId: 'g-pronomen-indirekt', type: 'cloze', promptDe: '„Es tut mir leid“:', sentenceIt: '___ dispiace molto!', answer: 'Mi', acceptedAnswers: ['mi', 'Mi'], choices: ['Mi', 'Ti', 'Le', 'Ci'], explanationDe: 'mi dispiace = es tut mir leid.' },
-      { id: 'gd-pi-3', grammarId: 'g-pronomen-indirekt', type: 'cloze', promptDe: '„Kann ich Ihnen helfen?“ (Lei):', sentenceIt: 'Posso ___ aiutare?', answer: 'aiutarla', choices: ['aiutarla', 'aiutarvi', 'aiutarmi', 'aiutare'], explanationDe: 'Angehängt an den Infinitiv: aiutarla (Ihnen helfen).' },
+      { id: 'gd-pi-3', grammarId: 'g-pronomen-indirekt', type: 'cloze', promptDe: '„Kann ich Ihnen einen Espresso bringen?“ (Lei):', sentenceIt: 'Posso ___ un caffè?', answer: 'portarle', choices: ['portarle', 'portarti', 'portarmi', 'portarla'], explanationDe: 'Das Pronomen hängt am Infinitiv: portare + le → portarle (Ihnen bringen).' },
     ],
   },
   {

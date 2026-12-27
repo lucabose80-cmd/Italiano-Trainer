@@ -10,6 +10,7 @@
   --border-light: rgba(32, 24, 19, 0.12);
   --accent-light: #B84A27;
   --accent-hover-light: #9A3B1D;
+  --on-accent-light: #FFFDF9;
   --accent-soft-light: rgba(184, 74, 39, 0.12);
   --sage-light: #2B6E4A;
   --sage-soft-light: rgba(43, 110, 74, 0.12);
@@ -26,6 +27,7 @@
   --border-dark: rgba(245, 237, 226, 0.12);
   --accent-dark: #E37850;
   --accent-hover-dark: #EE8C66;
+  --on-accent-dark: #201813;
   --accent-soft-dark: rgba(227, 120, 80, 0.16);
   --sage-dark: #63B888;
   --sage-soft-dark: rgba(99, 184, 136, 0.16);
@@ -41,6 +43,7 @@
   --border: var(--border-light);
   --accent: var(--accent-light);
   --accent-hover: var(--accent-hover-light);
+  --on-accent: var(--on-accent-light);
   --accent-soft: var(--accent-soft-light);
   --sage: var(--sage-light);
   --sage-soft: var(--sage-soft-light);
@@ -72,6 +75,7 @@
     --border: var(--border-dark);
     --accent: var(--accent-dark);
     --accent-hover: var(--accent-hover-dark);
+    --on-accent: var(--on-accent-dark);
     --accent-soft: var(--accent-soft-dark);
     --sage: var(--sage-dark);
     --sage-soft: var(--sage-soft-dark);
@@ -91,6 +95,7 @@
     --border: light-dark(var(--border-light), var(--border-dark));
     --accent: light-dark(var(--accent-light), var(--accent-dark));
     --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+    --on-accent: light-dark(var(--on-accent-light), var(--on-accent-dark));
     --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
     --sage: light-dark(var(--sage-light), var(--sage-dark));
     --sage-soft: light-dark(var(--sage-soft-light), var(--sage-soft-dark));
@@ -176,12 +181,29 @@ button, input, textarea, select {
   font-size: 1.12rem;
   letter-spacing: -0.02em;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .brand-sub {
   font-size: 0.72rem;
   color: var(--ink-muted);
   font-weight: 500;
+}
+
+@media (max-width: 419px) {
+  .app-header {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .brand-btn {
+    gap: 8px;
+  }
+  .brand-title {
+    font-size: 1rem;
+  }
+  .brand-sub {
+    font-size: 0.68rem;
+  }
 }
 
 .desktop-nav {
@@ -372,6 +394,12 @@ h1, h2, h3 {
   color: var(--ink-muted);
 }
 
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
 .module-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -396,7 +424,7 @@ h1, h2, h3 {
 
 .btn-primary {
   background: var(--accent);
-  color: #FFFDF9;
+  color: var(--on-accent);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -454,7 +482,7 @@ h1, h2, h3 {
 
 .pill-toggle[aria-pressed="true"] {
   background: var(--accent);
-  color: #FFFDF9;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 
@@ -469,6 +497,16 @@ h1, h2, h3 {
   font-weight: 700;
   background: var(--surface-2);
   color: var(--ink-muted);
+}
+
+/* Feste Breite, damit der Wechsel „Speichert…“ / „Aktuell“ den Kopfbereich nicht verschiebt */
+.sync-badge {
+  flex: none;
+  justify-content: center;
+  min-width: 104px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .badge.accent {
@@ -592,10 +630,21 @@ h1, h2, h3 {
   min-height: 36px;
 }
 
-.chip.active, .chip:hover {
+.chip.active, .chip.wrong {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+/* Nur mit Maus: auf Touch-Geräten bliebe Hover hängen und sähe wie „ausgewählt“ aus. */
+@media (hover: hover) {
+  .chip:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+}
+
+.chip:disabled {
+  cursor: default;
 }
 
 .chip.sage {

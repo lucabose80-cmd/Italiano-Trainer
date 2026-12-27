@@ -89,7 +89,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
       { id: 'gd-rel-1', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Die Bar, in der ich arbeite“:', sentenceIt: 'Il bar in ___ lavoro è vicino.', answer: 'cui', choices: ['cui', 'che', 'chi', 'dove'], explanationDe: 'Nach Präpositionen (in, con, di) steht „cui“.' },
       { id: 'gd-rel-2', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Der Kuchen, den du gemacht hast“:', sentenceIt: 'La torta ___ hai fatto è ottima.', answer: 'che', choices: ['che', 'cui', 'chi', 'quale'], explanationDe: 'Als direktes Objekt ohne Präposition steht „che“.' },
       { id: 'gd-rel-b1', grammarId: 'g-relativ', type: 'builder', promptDe: 'Baue: „Die Bar, in der ich arbeite.“', answer: 'Il bar in cui lavoro', chunks: ['Il bar', 'in cui', 'lavoro'], explanationDe: 'Präposition (in) + Relativpronomen (cui) + Verb (lavoro).' },
-      { id: 'gd-rel-3', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Der Kollege, mit dem ich arbeite“:', sentenceIt: 'Il collega con ___ lavoro è bravo.', answer: 'cui', choices: ['cui', 'che', 'il quale', 'chi'], explanationDe: 'Nach „con“ verwendet man „cui“.' },
+      { id: 'gd-rel-3', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Der Kollege, mit dem ich arbeite“:', sentenceIt: 'Il collega con ___ lavoro è bravo.', answer: 'cui', choices: ['cui', 'che', 'quale', 'chi'], explanationDe: 'Nach „con“ verwendet man „cui“.' },
     ],
   },
   {
@@ -141,7 +141,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
       { it: 'Dubito che sia già pronto.', de: 'Ich bezweifle, dass es schon fertig ist.' },
     ],
     drills: [
-      { id: 'gd-cvi-1', grammarId: 'g-cong-vs-ind', type: 'cloze', promptDe: 'Sicheres Wissen („Ich weiß, dass…“):', sentenceIt: 'So che Marco ___ a casa.', answer: 'è', choices: ['è', 'sia', 'fosse', 'sarà'], explanationDe: 'Nach „so che“ (Fakt) steht Indicativo: è.' },
+      { id: 'gd-cvi-1', grammarId: 'g-cong-vs-ind', type: 'cloze', promptDe: 'Sicheres Wissen („Ich weiß, dass Marco zu Hause ist“):', sentenceIt: 'So che Marco ___ a casa.', answer: 'è', choices: ['è', 'sia', 'fosse', 'sarebbe'], explanationDe: 'Nach „so che“ (Fakt) steht Indicativo: è.' },
       { id: 'gd-cvi-2', grammarId: 'g-cong-vs-ind', type: 'cloze', promptDe: 'Zweifel („Ich bezweifle, dass…“):', sentenceIt: 'Dubito che ___ vero.', answer: 'sia', choices: ['sia', 'è', 'era', 'sarà'], explanationDe: 'Nach „dubito che“ steht Congiuntivo: sia.' },
       { id: 'gd-cvi-3', grammarId: 'g-cong-vs-ind', type: 'cloze', promptDe: 'Gefühl („Ich freue mich, dass…“):', sentenceIt: 'Sono felice che tu ___ qui.', answer: 'sia', choices: ['sia', 'sei', 'eri', 'sarai'], explanationDe: 'Nach Gefühlen (sono felice che) steht Congiuntivo: sia.' },
     ],
@@ -153,7 +153,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
     title: 'Condizionale passato (Hätte / Wäre)',
     summary: 'Wünsche in der Vergangenheit und sanfte Rückblicke.',
     formation: 'avrei / sarei + Partizip Perfekt (avrei voluto, sarei venuto)',
-    ruleDe: 'Um auszudrücken, was man gern getan hätte: „Sarei venuto volentieri“ (Ich wäre gern gekommen), „Avrei preferito rimanere“ (Ich hätte lieber länger geblieben).',
+    ruleDe: 'Um auszudrücken, was man gern getan hätte: „Sarei venuto volentieri“ (Ich wäre gern gekommen), „Avrei preferito rimanere“ (Ich wäre lieber länger geblieben).',
     examples: [
       { it: 'Avrei preferito un tavolo fuori.', de: 'Ich hätte einen Tisch draußen vorgezogen.' },
       { it: 'Sarei venuto, ma dovevo lavorare.', de: 'Ich wäre gekommen, aber ich musste arbeiten.' },

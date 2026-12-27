@@ -15,6 +15,7 @@ import {
 } from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
 import { generateItalianReading } from '../utils/practiceGenerators';
+import { seededShuffle } from '../utils/shuffle';
 import { SpeakButton } from './SpeakButton';
 
 interface ReadingTrainerViewProps {
@@ -28,15 +29,11 @@ interface ReadingTrainerViewProps {
 
 const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
 
-function fitBadgeStyle(tier: TextFitTier): React.CSSProperties | undefined {
-  if (tier === 'stretch') {
-    return { background: 'rgba(217, 119, 6, 0.14)', color: '#b45309' };
-  }
-  if (tier === 'hard') {
-    return { background: 'rgba(220, 38, 38, 0.12)', color: '#b91c1c' };
-  }
-  return undefined;
-}
+const FIT_BADGE_CLASS: Record<TextFitTier, string> = {
+  fit: 'badge sage',
+  stretch: 'badge crema',
+  hard: 'badge accent',
+};
 
 type Step = 'read' | 'quiz' | 'result';
 
@@ -191,8 +188,7 @@ export function ReadingTrainerView({
             <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
               <span className="badge accent">{passage.level}</span>
               <span
-                className={fit.tier === 'fit' ? 'badge sage' : 'badge'}
-                style={fitBadgeStyle(fit.tier)}
+                className={FIT_BADGE_CLASS[fit.tier]}
               >
                 {fit.labelDe}
               </span>
@@ -284,13 +280,14 @@ export function ReadingTrainerView({
                       {qi + 1}. {q.questionDe}
                     </strong>
                     <div className="row-wrap">
-                      {q.choices.map((c) => (
+                      {seededShuffle(q.choices, q.id).map((c) => (
                         <button
                           key={c}
                           type="button"
                           className={`chip ${
-                            picked ? (c === q.answer ? 'sage' : c === picked ? 'active' : '') : ''
+                            picked ? (c === q.answer ? 'sage' : c === picked ? 'wrong' : '') : ''
                           }`}
+                          disabled={Boolean(picked)}
                           onClick={() => handlePickAnswer(q.id, c, q.answer)}
                         >
                           {c}

@@ -59,7 +59,7 @@ export function OrderSimulatorView({
     setSelectedModIds([]);
     setSelectedPlace(null);
     setResult(null);
-    speakItalian(next.spokenScriptIt, defaultTtsSpeed);
+    if (autoSpeak) speakItalian(next.spokenScriptIt, defaultTtsSpeed);
   };
 
   const toggleItem = (id: string) => {
@@ -160,7 +160,9 @@ export function OrderSimulatorView({
           <p className="muted" style={{ margin: 0, fontSize: '0.88rem' }}>
             {difficulty === 'A1'
               ? 'A1-Basis: 1 Getränk mit optionalem Wunsch. Hör zu und tippe das Ticket zusammen.'
-              : 'A2-Kombi: 1–2 Produkte mit Sonderwunsch & Preisfrage.'}
+              : difficulty === 'A2'
+                ? 'A2-Kombi: 1–2 Produkte mit Sonderwunsch & Preisfrage.'
+                : `${difficulty}-Niveau: 2 Produkte mit Sonderwunsch, höflich formuliert und mit Zahlungswunsch.`}
           </p>
         )}
       </section>

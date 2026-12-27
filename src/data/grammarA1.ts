@@ -14,9 +14,9 @@ export const GRAMMAR_A1: GrammarCard[] = [
       { it: 'La bottiglia è sul tavolo.', de: 'Die Flasche (lj) steht auf dem Tisch.' },
     ],
     drills: [
-      { id: 'gd-aus-1', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie spricht man „ch“ in „macchiato“ aus?', sentenceIt: 'un mac___iato', answer: 'k', choices: ['k', 'tsch', 'sch', 'ch (ach)'], explanationDe: 'ch vor i oder e klingt im Italienischen immer wie ein k.' },
-      { id: 'gd-aus-2', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie spricht man „c“ in „cappuccino“ vor i/e aus?', sentenceIt: 'un cappuc___ino', answer: 'tsch', choices: ['tsch', 'k', 's', 'z'], explanationDe: 'c vor e oder i wird weich wie „tsch“ gesprochen.' },
-      { id: 'gd-aus-3', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie klingt „gn“ in „bagno“ / „lasagna“?', sentenceIt: 'il ba___o', answer: 'nj', choices: ['nj', 'gn (hart)', 'ng', 'n'], explanationDe: 'gn klingt immer weich wie „nj“ in Lasagne.' },
+      { id: 'gd-aus-1', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie spricht man „ch“ in „macchiato“ aus?', sentenceIt: 'un macchiato', answer: 'k', choices: ['k', 'tsch', 'sch', 'ch (ach)'], explanationDe: 'ch vor i oder e klingt im Italienischen immer wie ein k.' },
+      { id: 'gd-aus-2', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie spricht man „c“ in „cappuccino“ vor i/e aus?', sentenceIt: 'un cappuccino', answer: 'tsch', choices: ['tsch', 'k', 's', 'z'], explanationDe: 'c vor e oder i wird weich wie „tsch“ gesprochen.' },
+      { id: 'gd-aus-3', grammarId: 'g-aussprache', type: 'cloze', promptDe: 'Wie klingt „gn“ in „bagno“ / „lasagna“?', sentenceIt: 'il bagno', answer: 'nj', choices: ['nj', 'gn (hart)', 'ng', 'n'], explanationDe: 'gn klingt immer weich wie „nj“ in Lasagne.' },
     ],
   },
   {
@@ -42,7 +42,7 @@ export const GRAMMAR_A1: GrammarCard[] = [
     drills: [
       { id: 'gd-sb-1', grammarId: 'g-satzbau-basis', type: 'builder', promptDe: 'Baue den Satz: „Ich trinke einen Espresso.“', answer: 'Io bevo un caffè', chunks: ['Io', 'bevo', 'un', 'caffè'], explanationDe: 'Subjekt (Io) + Verb (bevo) + Objekt (un caffè).' },
       { id: 'gd-sb-2', grammarId: 'g-satzbau-basis', type: 'builder', promptDe: 'Baue die Verneinung: „Ich spreche kein Italienisch.“', answer: 'Non parlo italiano', chunks: ['Non', 'parlo', 'italiano'], explanationDe: '„non“ steht im Italienischen immer direkt vor dem konjugierten Verb.' },
-      { id: 'gd-sb-3', grammarId: 'g-satzbau-basis', type: 'builder', promptDe: 'Baue den Satz: „Wir arbeiten heute hier.“', answer: 'Noi lavoriamo qui oggi', chunks: ['Noi', 'lavoriamo', 'qui', 'oggi'], explanationDe: 'Subjekt (Noi) + Verb (lavoriamo) + Ort (qui) + Zeit (oggi).' },
+      { id: 'gd-sb-3', grammarId: 'g-satzbau-basis', type: 'builder', promptDe: 'Baue den Satz: „Wir arbeiten heute hier.“', answer: 'Noi lavoriamo qui oggi', acceptedAnswers: ['Noi lavoriamo qui oggi', 'Noi lavoriamo oggi qui', 'Noi oggi lavoriamo qui', 'Oggi noi lavoriamo qui'], chunks: ['Noi', 'lavoriamo', 'qui', 'oggi'], explanationDe: 'Subjekt (Noi) + Verb (lavoriamo) + Ort (qui) + Zeit (oggi).' },
     ],
   },
   {
