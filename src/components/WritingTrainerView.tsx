@@ -49,7 +49,7 @@ export function WritingTrainerView({
   onCompleteWriting,
 }: WritingTrainerViewProps) {
   const [level, setLevel] = useState<'ALL' | CefrLevel>(
-    defaultLevelFocus === 'ALL' || defaultLevelFocus === 'B2' ? 'ALL' : defaultLevelFocus,
+    defaultLevelFocus,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [generatedTask, setGeneratedTask] = useState<WritingTask | null>(null);
@@ -151,7 +151,7 @@ export function WritingTrainerView({
     <div className="stack">
       <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <div className="row-wrap">
-          {(['ALL', 'A1', 'A2', 'B1'] as const).map((lv) => (
+          {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
             <button
               key={lv}
               type="button"

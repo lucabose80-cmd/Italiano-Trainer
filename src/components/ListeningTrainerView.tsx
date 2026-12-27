@@ -38,7 +38,7 @@ export function ListeningTrainerView({
   onCompleteListening,
 }: ListeningTrainerViewProps) {
   const [level, setLevel] = useState<'ALL' | CefrLevel>(
-    defaultLevelFocus === 'ALL' || defaultLevelFocus === 'B2' ? 'ALL' : defaultLevelFocus,
+    defaultLevelFocus,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [generatedItem, setGeneratedItem] = useState<ItalianListeningExercise | null>(null);
@@ -117,7 +117,7 @@ export function ListeningTrainerView({
     <div className="stack">
       <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <div className="row-wrap">
-          {(['ALL', 'A1', 'A2', 'B1'] as const).map((lv) => (
+          {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
             <button
               key={lv}
               type="button"

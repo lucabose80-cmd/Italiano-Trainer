@@ -19,7 +19,7 @@ export function getRecommendedItalianLevel(
   srs: Record<string, SrsEntry>,
   targetLevel: LevelFocus,
 ): CefrLevel {
-  if (targetLevel !== 'ALL') return targetLevel === 'B2' ? 'B1' : targetLevel;
+  if (targetLevel !== 'ALL') return targetLevel;
   const learnedA1 = VOCAB_BANK.filter(
     (v) => v.level === 'A1' && (srs[`vocab:${v.id}`]?.box ?? 0) >= 2,
   ).length;
@@ -28,7 +28,10 @@ export function getRecommendedItalianLevel(
     (v) => v.level === 'A2' && (srs[`vocab:${v.id}`]?.box ?? 0) >= 2,
   ).length;
   if (learnedA2 < 60) return 'A2';
-  return 'B1';
+  const learnedB1 = VOCAB_BANK.filter(
+    (v) => v.level === 'B1' && (srs[`vocab:${v.id}`]?.box ?? 0) >= 2,
+  ).length;
+  return learnedB1 < 60 ? 'B1' : 'B2';
 }
 
 export function assessItalianTextFit(
