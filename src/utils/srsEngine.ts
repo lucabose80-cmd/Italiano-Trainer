@@ -674,7 +674,7 @@ export function buildLevelCheckSession(
       explanationDe: d.tipDe,
     }));
 
-  const allReadQs = READING_BANK.filter((r) => r.level === level).flatMap((r) =>
+  const allReadQs = READING_BANK.filter((r) => r.level === level && !r.examLength).flatMap((r) =>
     r.questions.map((q) => ({ r, q })),
   );
   const readExercises: SessionExercise[] = shuffle(allReadQs)
@@ -720,7 +720,7 @@ export function getModuleProgress(
     g.drills.map((d) => `grammar:${d.id}`),
   );
   const dlgIds = DIALOGUE_BANK.filter((d) => d.moduleId === moduleId).map((d) => `dlg:${d.id}`);
-  const readIds = READING_BANK.filter((r) => r.moduleId === moduleId).flatMap((r) =>
+  const readIds = READING_BANK.filter((r) => r.moduleId === moduleId && !r.examLength).flatMap((r) =>
     r.questions.map((q) => `read:${q.id}`),
   );
   const all = [...vocabIds, ...grammarIds, ...dlgIds, ...readIds];

@@ -10,7 +10,8 @@ import {
 import { triggerHaptic } from '../utils/haptics';
 import { generateDifferent, generateItalianListening } from '../utils/practiceGenerators';
 import { seededShuffle } from '../utils/shuffle';
-import { speakItalian } from '../utils/tts';
+import { speakItalian, stopSpeaking } from '../utils/tts';
+import { LongListeningTrainer } from './LongListeningTrainer';
 
 interface ListeningTrainerViewProps {
   defaultLevelFocus: LevelFocus;
@@ -18,7 +19,7 @@ interface ListeningTrainerViewProps {
   readingProgress: Record<string, ReadingPassageProgress>;
   hapticsEnabled: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
-  onCompleteListening: (key: string, correct: boolean) => void;
+  onCompleteListening: (key: string, score: number, total: number) => void;
 }
 
 const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
@@ -40,6 +41,7 @@ export function ListeningTrainerView({
   const [level, setLevel] = useState<'ALL' | CefrLevel>(
     defaultLevelFocus,
   );
+  const [mode, setMode] = useState<'short' | 'long'>('short');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [generatedItem, setGeneratedItem] = useState<ItalianListeningExercise | null>(null);
   const [genSeed, setGenSeed] = useState(1);
@@ -110,11 +112,46 @@ export function ListeningTrainerView({
     setShowTranscript(true);
     triggerHaptic(ok ? 'success' : 'error', hapticsEnabled);
     onRecordAnswer(progressKey, ok);
-    onCompleteListening(progressKey, ok);
+    onCompleteListening(progressKey, ok ? 1 : 0, 1);
   };
+
+  const modeSwitch = (
+    <div className="row-wrap" role="group" aria-label="Länge der Hörtexte">
+      {(['short', 'long'] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          className={`chip ${mode === m ? 'active' : ''}`}
+          aria-pressed={mode === m}
+          onClick={() => {
+            stopSpeaking();
+            setMode(m);
+          }}
+        >
+          {m === 'short' ? 'Kurze Texte' : 'Prüfungslänge'}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (mode === 'long') {
+    return (
+      <div className="stack">
+        {modeSwitch}
+        <LongListeningTrainer
+          defaultLevelFocus={defaultLevelFocus}
+          readingProgress={readingProgress}
+          hapticsEnabled={hapticsEnabled}
+          onRecordAnswer={onRecordAnswer}
+          onCompleteListening={onCompleteListening}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="stack">
+      {modeSwitch}
       <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <div className="row-wrap">
           {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (

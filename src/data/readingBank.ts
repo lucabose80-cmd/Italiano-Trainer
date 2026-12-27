@@ -1,6 +1,7 @@
 import { ReadingPassage } from '../types/italian';
+import { READING_EXAM_BANK } from './readingExamBank';
 
-export const READING_BANK: ReadingPassage[] = [
+const READING_SHORT_BANK: ReadingPassage[] = [
   // A1 (3)
   {
     id: 'r-a1-1',
@@ -239,3 +240,5 @@ export const READING_BANK: ReadingPassage[] = [
     ],
   },
 ];
+
+export const READING_BANK: ReadingPassage[] = [...READING_SHORT_BANK, ...READING_EXAM_BANK];

@@ -74,6 +74,14 @@ function refreshVoices(): SpeechSynthesisVoice[] {
   return cachedVoices;
 }
 
+/** Zweite Stimme für Dialoge, falls das Gerät mehr als eine italienische Stimme hat. */
+function pickSecondItalianVoice(): SpeechSynthesisVoice | null {
+  const first = pickItalianVoice();
+  const isItalian = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().startsWith('it');
+  const others = refreshVoices().filter((v) => isItalian(v) && v !== first);
+  return others.find((v) => v.localService) ?? others[0] ?? null;
+}
+
 function pickItalianVoice(): SpeechSynthesisVoice | null {
   const voices = refreshVoices();
   if (!voices.length) return null;
@@ -98,6 +106,7 @@ export function unlockWebTts(): void {
 }
 
 export function stopSpeaking(): void {
+  dialogueRun += 1;
   if (pendingSpeakTimer) {
     clearTimeout(pendingSpeakTimer);
     pendingSpeakTimer = null;
@@ -119,6 +128,7 @@ function speakWithWebSpeech(
   cleaned: string,
   rate: number,
   onEnd?: () => void,
+  secondVoice = false,
 ): boolean {
   if (!isWebSpeechSupported()) return false;
   try {
@@ -134,10 +144,11 @@ function speakWithWebSpeech(
         }
         const utterance = new SpeechSynthesisUtterance(cleaned);
         utterance.lang = 'it-IT';
-        const voice = pickItalianVoice();
+        const second = secondVoice ? pickSecondItalianVoice() : null;
+        const voice = second ?? pickItalianVoice();
         if (voice) utterance.voice = voice;
         utterance.rate = rate;
-        utterance.pitch = 1.0;
+        utterance.pitch = secondVoice && !second ? SECOND_VOICE_PITCH : 1.0;
 
         activeUtterance = utterance;
         utterance.onend = () => {
@@ -172,6 +183,10 @@ function speakWithWebSpeech(
   }
 }
 
+/** Ohne zweite Stimme klingt der andere Sprecher wenigstens tiefer. */
+const SECOND_VOICE_PITCH = 0.72;
+
+let dialogueRun = 0;
 let speechRequestId = 0;
 
 /** Kennung der zuletzt gestarteten Ausgabe, damit niemand fremde Ausgaben abbricht. */
@@ -183,6 +198,7 @@ export function speakItalian(
   text: string,
   speed: TtsSpeed = 'normal',
   onEnd?: () => void,
+  secondVoice = false,
 ): boolean {
   speechRequestId += 1;
   const cleaned = cleanTextForTts(text);
@@ -198,7 +214,7 @@ export function speakItalian(
       text: cleaned,
       lang: 'it-IT',
       rate,
-      pitch: 1.0,
+      pitch: secondVoice ? SECOND_VOICE_PITCH : 1.0,
     })
       .catch(() => undefined)
       .finally(() => {
@@ -208,11 +224,47 @@ export function speakItalian(
   }
 
   if (isWebSpeechSupported()) {
-    return speakWithWebSpeech(cleaned, rate, onEnd);
+    return speakWithWebSpeech(cleaned, rate, onEnd, secondVoice);
   }
 
   onEnd?.();
   return false;
+}
+
+/** Kurze Stücke, weil manche Browser lange Ausgaben nach etwa 15 Sekunden abbrechen. */
+export function splitSentences(text: string): string[] {
+  return (text.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [text]).map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * Liest einen Dialog Satz für Satz für Zeile mit zwei Stimmen vor. Startet woanders eine Ausgabe
+ * oder wird gestoppt, endet der Dialog sofort; onEnd kommt in jedem Fall genau einmal.
+ */
+export function speakItalianDialogue(
+  lines: { voice: 'A' | 'B'; it: string }[],
+  speed: TtsSpeed = 'normal',
+  onEnd?: () => void,
+): void {
+  stopSpeaking();
+  const run = dialogueRun;
+  const parts = lines.flatMap((l) => splitSentences(l.it).map((it) => ({ voice: l.voice, it })));
+  const speakLine = (index: number) => {
+    if (index >= parts.length) {
+      onEnd?.();
+      return;
+    }
+    const requestId = speechRequestId + 1;
+    speakItalian(
+      parts[index].it,
+      speed,
+      () => {
+        if (run === dialogueRun && requestId === speechRequestId) speakLine(index + 1);
+        else onEnd?.();
+      },
+      parts[index].voice === 'B',
+    );
+  };
+  speakLine(0);
 }
 
 export async function testItalianTts(

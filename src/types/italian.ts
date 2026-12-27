@@ -73,10 +73,14 @@ export type VerbTense =
   | 'imperfetto'
   | 'futuro'
   | 'condizionale'
+  | 'trapassatoProssimo'
+  | 'condizionalePassato'
   | 'congiuntivoPresente'
   | 'imperativo'
   | 'congiuntivoImperfetto'
   | 'passatoRemoto';
+
+export type VerbForms = Record<VerbPronoun, string>;
 
 export interface VerbEntry {
   id: string;
@@ -84,17 +88,18 @@ export interface VerbEntry {
   meaningDe: string;
   level: CefrLevel;
   irregular?: boolean;
-  presente: Record<VerbPronoun, string>;
+  reflexive?: boolean;
+  presente: VerbForms;
   passatoProssimo: { aux: 'avere' | 'essere'; participle: string; ioForm: string };
-  imperfetto: Record<'io' | 'tu' | 'lui_lei' | 'noi', string>;
-  futuro: Record<'io' | 'tu' | 'lui_lei' | 'noi', string>;
-  condizionale: Record<'io' | 'tu' | 'lui_lei' | 'noi', string>;
-  imperativo: { tu: string; lei: string; noi: string };
+  imperfetto: VerbForms;
+  futuro: VerbForms;
+  condizionale: VerbForms;
+  /** null: Das Verb hat keinen gebräuchlichen Imperativ (z. B. potere). */
+  imperativo: { tu: string; lei: string; noi: string; voi: string } | null;
   gerundio: string;
-  congiuntivoPresente: Record<'io' | 'tu' | 'lui_lei' | 'noi', string>;
-  condizionalePassatoIo: string;
-  congiuntivoImperfetto: Record<'io' | 'lui_lei' | 'noi', string>;
-  passatoRemoto: { io: string; lui_lei: string };
+  congiuntivoPresente: VerbForms;
+  congiuntivoImperfetto: VerbForms;
+  passatoRemoto: VerbForms;
   exampleIt: string;
   exampleDe: string;
 }
@@ -135,6 +140,10 @@ export interface ReadingPassage {
   summaryDe: string;
   glossary: { it: string; de: string }[];
   questions: ReadingQuestion[];
+  /** Text in Prüfungslänge; er bleibt beim Beantworten sichtbar. */
+  examLength?: boolean;
+  /** Lückentext oder Zuordnung statt Verständnisfragen. */
+  task?: 'cloze' | 'matching';
 }
 
 export interface CafeMenuItem {

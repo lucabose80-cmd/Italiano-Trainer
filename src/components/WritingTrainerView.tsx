@@ -10,6 +10,7 @@ import {
 import { triggerHaptic } from '../utils/haptics';
 import { generateDifferent, generateItalianWriting } from '../utils/practiceGenerators';
 import { normalizeItalian, stripAccents } from '../utils/italianEvaluator';
+import { checkItalianWriting, WritingHint } from '../utils/writingCheck';
 import { SpeakButton } from './SpeakButton';
 
 interface WritingTrainerViewProps {
@@ -57,6 +58,7 @@ export function WritingTrainerView({
   const [text, setText] = useState('');
   const [showHints, setShowHints] = useState(false);
   const [evaluated, setEvaluated] = useState(false);
+  const [hints, setHints] = useState<WritingHint[]>([]);
   const [saved, setSaved] = useState(false);
   const [checks, setChecks] = useState<[boolean, boolean, boolean]>([false, false, false]);
 
@@ -135,6 +137,7 @@ export function WritingTrainerView({
   };
 
   const handleEvaluate = () => {
+    setHints(checkItalianWriting(text));
     setEvaluated(true);
     triggerHaptic(wordCount >= task.minWords ? 'success' : 'tap', hapticsEnabled);
   };
@@ -203,7 +206,10 @@ export function WritingTrainerView({
             >
               {fit.labelDe}
             </span>
-            <span className="muted" style={{ fontSize: '0.78rem' }}>Ziel: mind. {task.minWords} Wörter</span>
+            <span className="muted" style={{ fontSize: '0.78rem' }}>
+              {task.maxWords ? `Ziel: ${task.minWords} bis ${task.maxWords} Wörter` : `Ziel: mind. ${task.minWords} Wörter`}
+            </span>
+            {task.examLength && <span className="badge crema">Prüfungslänge</span>}
             {isDone && (
               <span className="badge sage">
                 <CheckCircle2 size={12} /> Geschafft
@@ -244,7 +250,7 @@ export function WritingTrainerView({
         <div className="stack" style={{ gap: 6 }}>
           <textarea
             className="text-input"
-            rows={5}
+            rows={task.minWords >= 40 ? 11 : 5}
             placeholder="Schreib deinen Text hier auf Italienisch…"
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -267,9 +273,33 @@ export function WritingTrainerView({
               {wordCount >= task.minWords
                 ? `Gute Länge (${wordCount} Wörter)!`
                 : `Noch etwas kurz (${wordCount} von ${task.minWords} Wörtern).`}{' '}
+              {task.maxWords && wordCount > task.maxWords * 1.15 && (
+                <>In der Prüfung sind höchstens etwa {task.maxWords} Wörter gefragt. </>
+              )}
               <span className="muted">
                 {matchedKeywords.length} von {task.expectedKeywords.length} Schlüsselwörtern erkannt.
               </span>
+            </div>
+
+            <div className="stack" style={{ gap: 6 }}>
+              <div className="eyebrow">Fehlerprüfung</div>
+              {hints.length === 0 ? (
+                <div className="muted" style={{ fontSize: '0.84rem' }}>
+                  Keine typischen Fehler gefunden. Die Prüfung kennt nur häufige Fehler, vergleiche deshalb auch mit der Musterlösung.
+                </div>
+              ) : (
+                hints.map((h) => (
+                  <div key={`${h.found}-${h.hintDe}`} style={{ fontSize: '0.86rem' }}>
+                    <strong style={{ color: 'var(--accent)' }}>{h.found}</strong>
+                    {h.suggestion && (
+                      <>
+                        {' '}besser: <strong>{h.suggestion}</strong>
+                      </>
+                    )}
+                    <div className="muted" style={{ fontSize: '0.8rem' }}>{h.hintDe}</div>
+                  </div>
+                ))
+              )}
             </div>
 
             <div className="stack" style={{ gap: 4 }}>

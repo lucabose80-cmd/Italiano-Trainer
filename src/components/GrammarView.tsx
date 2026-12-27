@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, RefreshCw, Search } from 'lucide-react';
 import { GRAMMAR_BANK } from '../data/grammarBank';
-import { getVerbAcceptedForms, VERB_BANK } from '../data/verbBank';
+import { getVerbAcceptedForms, getVerbForm, getVerbPersons, VERB_BANK } from '../data/verbBank';
 import { CefrLevel, LevelFocus, TtsSpeed, VerbPronoun, VerbTense } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { scrambleChunks, seededShuffle } from '../utils/shuffle';
@@ -29,15 +29,25 @@ const PRONOUNS: VerbPronoun[] = ['io', 'tu', 'lui_lei', 'noi', 'voi', 'loro'];
 
 const TENSE_LABELS: Record<VerbTense, string> = {
   presente: 'A1: Presente',
-  passatoProssimo: 'A2: Passato prossimo (io)',
-  imperfetto: 'A2: Imperfetto (io)',
-  futuro: 'A2: Futuro (io)',
-  condizionale: 'A2: Condizionale (io)',
-  congiuntivoPresente: 'B1: Cong. presente (io)',
-  imperativo: 'B1: Imperativo (Lei)',
-  congiuntivoImperfetto: 'B2: Cong. imperfetto (io)',
-  passatoRemoto: 'B2: Passato remoto (lui)',
+  passatoProssimo: 'A2: Passato prossimo',
+  imperfetto: 'A2: Imperfetto',
+  futuro: 'A2: Futuro semplice',
+  condizionale: 'A2: Condizionale presente',
+  imperativo: 'A2/B1: Imperativo',
+  trapassatoProssimo: 'B1: Trapassato prossimo',
+  congiuntivoPresente: 'B1: Congiuntivo presente',
+  condizionalePassato: 'B1: Condizionale passato',
+  congiuntivoImperfetto: 'B1/B2: Congiuntivo imperfetto',
+  passatoRemoto: 'B2: Passato remoto',
 };
+
+function getPersonLabel(person: VerbPronoun, tense: VerbTense): string {
+  if (tense === 'imperativo' && person === 'lui_lei') return 'Lei (Sie)';
+  if (tense === 'congiuntivoPresente' || tense === 'congiuntivoImperfetto') {
+    return `che ${PRONOUN_LABELS[person]}`;
+  }
+  return PRONOUN_LABELS[person];
+}
 
 export function GrammarView({
   defaultLevelFocus = 'ALL',
@@ -77,37 +87,19 @@ export function GrammarView({
   }, [level, query]);
 
   const verbPool = useMemo(() => {
-    const filtered = level === 'ALL' ? VERB_BANK : VERB_BANK.filter((v) => v.level === level);
-    return filtered.length > 0 ? filtered : VERB_BANK;
-  }, [level]);
+    const usable = VERB_BANK.filter((v) => getVerbPersons(v, tense).length > 0);
+    const filtered = level === 'ALL' ? usable : usable.filter((v) => v.level === level);
+    return filtered.length > 0 ? filtered : usable;
+  }, [level, tense]);
 
   const currentVerb = verbPool[verbIdx % verbPool.length];
-  const currentPronoun = PRONOUNS[pronounIdx % PRONOUNS.length];
+  const currentPersons = getVerbPersons(currentVerb, tense);
+  const currentPronoun = currentPersons[pronounIdx % currentPersons.length];
 
-  const getExpectedVerb = (): { label: string; form: string } => {
-    switch (tense) {
-      case 'presente':
-        return { label: PRONOUN_LABELS[currentPronoun], form: currentVerb.presente[currentPronoun] };
-      case 'passatoProssimo':
-        return { label: 'io (Passato prossimo)', form: currentVerb.passatoProssimo.ioForm };
-      case 'imperfetto':
-        return { label: 'io (Imperfetto)', form: currentVerb.imperfetto.io };
-      case 'futuro':
-        return { label: 'io (Futuro semplice)', form: currentVerb.futuro.io };
-      case 'condizionale':
-        return { label: 'io (Condizionale)', form: currentVerb.condizionale.io };
-      case 'congiuntivoPresente':
-        return { label: 'che io (Congiuntivo pres.)', form: currentVerb.congiuntivoPresente.io };
-      case 'imperativo':
-        return { label: 'Lei (Imperativo)', form: currentVerb.imperativo.lei };
-      case 'congiuntivoImperfetto':
-        return { label: 'che io (Congiuntivo imp.)', form: currentVerb.congiuntivoImperfetto.io };
-      case 'passatoRemoto':
-        return { label: 'lui / lei (Passato remoto)', form: currentVerb.passatoRemoto.lui_lei };
-    }
+  const expected = {
+    label: getPersonLabel(currentPronoun, tense),
+    form: getVerbForm(currentVerb, tense, currentPronoun),
   };
-
-  const expected = getExpectedVerb();
 
   const checkVerb = () => {
     if (!verbTyped.trim() || verbChecked) return;
@@ -521,9 +513,9 @@ export function GrammarView({
 
           {(learnMode || verbChecked) && (
             <div className="stack" style={{ gap: 8 }}>
-              <div className="eyebrow">Presente-Übersicht</div>
+              <div className="eyebrow">{TENSE_LABELS[tense].replace(/^.*: /, '')}: alle Personen</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 6 }}>
-                {PRONOUNS.map((p) => (
+                {currentPersons.map((p) => (
                   <div
                     key={p}
                     style={{
@@ -531,16 +523,17 @@ export function GrammarView({
                       borderRadius: 10,
                       background: 'var(--surface-2)',
                       fontSize: '0.82rem',
-                      border: tense === 'presente' && p === currentPronoun ? '1px solid var(--accent)' : '1px solid transparent',
+                      border: p === currentPronoun ? '1px solid var(--accent)' : '1px solid transparent',
                     }}
                   >
-                    <div className="muted" style={{ fontSize: '0.72rem' }}>{p === 'lui_lei' ? 'lui/lei/Lei' : p}</div>
-                    <strong>{currentVerb.presente[p]}</strong>
+                    <div className="muted" style={{ fontSize: '0.72rem' }}>{getPersonLabel(p, tense).replace(/ \(.*\)$/, '')}</div>
+                    <strong>{getVerbForm(currentVerb, tense, p)}</strong>
                   </div>
                 ))}
               </div>
               <p className="ticket-box" style={{ display: 'block', margin: 0, fontSize: '0.82rem', lineHeight: 1.6 }}>
-                <strong>Alle Zeiten im Überblick:</strong>{' '}
+                <strong>Alle Zeiten im Überblick (io):</strong>{' '}
+                Pres.: <em>{currentVerb.presente.io}</em> ·{' '}
                 Pass. pross.: <em>{currentVerb.passatoProssimo.ioForm}</em> ·{' '}
                 Imperf.: <em>{currentVerb.imperfetto.io}</em> ·{' '}
                 Futuro: <em>{currentVerb.futuro.io}</em> ·{' '}
@@ -548,7 +541,7 @@ export function GrammarView({
                 Gerundio: <em>{currentVerb.gerundio}</em> ·{' '}
                 Cong. pres.: <em>{currentVerb.congiuntivoPresente.io}</em> ·{' '}
                 Cong. imp.: <em>{currentVerb.congiuntivoImperfetto.io}</em> ·{' '}
-                Pass. rem.: <em>{currentVerb.passatoRemoto.lui_lei}</em>
+                Pass. rem.: <em>{currentVerb.passatoRemoto.io}</em>
               </p>
             </div>
           )}

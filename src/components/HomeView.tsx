@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { Award, BookOpen, Coffee, Flame, MessageCircle, Play, Sparkles, Target, Zap } from 'lucide-react';
-import { DIALOGUE_BANK } from '../data/dialogueBank';
 import { GRAMMAR_BANK } from '../data/grammarBank';
-import { ITALIAN_LISTENING_BANK } from '../data/listeningBank';
 import { MODULES } from '../data/modules';
 import { VERB_BANK } from '../data/verbBank';
 import { CefrLevel, DailyStats, HistoryDayStats, LevelFocus, SrsEntry } from '../types/italian';
@@ -236,7 +234,7 @@ export function HomeView({
           <button type="button" className="quick-tile" onClick={onOpenSmalltalk}>
             <MessageCircle size={20} color="var(--sage)" />
             <strong>Praxis-Studio</strong>
-            <span>{DIALOGUE_BANK.length} Dialoge &amp; {ITALIAN_LISTENING_BANK.length} Hörtexte</span>
+            <span>Sprechen, Hören, Lesen &amp; Schreiben</span>
           </button>
           <button type="button" className="quick-tile" onClick={onOpenGrammar}>
             <BookOpen size={20} color="var(--crema)" />

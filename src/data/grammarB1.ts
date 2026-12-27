@@ -7,8 +7,8 @@ export const GRAMMAR_B1: GrammarCard[] = [
     level: 'B1',
     title: 'Imperativo (tu / voi / Lei)',
     summary: 'Bitten, Einladungen und Anweisungen freundlich formulieren.',
-    formation: 'tu: parla! / prendi! (verneint: non parlare!) · Lei: parli! / prenda! / si accomodi!',
-    ruleDe: 'Im Café begegnet dir der höfliche Imperativ ständig: „Si accomodi!“ (Nehmen Sie Platz), „Mi dica!“ (Sagen Sie mir), „Entri pure!“ (Treten Sie ein). Beim du-Imperativ nutzt man in der Verneinung immer non + Infinitiv!',
+    formation: 'tu: parla! / prendi! (verneint: non parlare!) · Lei: parli! / prenda! / si accomodi! · voi: parlate! / prendete! · noi: andiamo!',
+    ruleDe: 'Im Café begegnet dir der höfliche Imperativ ständig: „Si accomodi!“ (Nehmen Sie Platz), „Mi dica!“ (Sagen Sie mir), „Entri pure!“ (Treten Sie ein). Beim du-Imperativ nutzt man in der Verneinung immer non + Infinitiv! Für voi und noi nimmst du einfach die Präsensform: „Entrate!“, „Aspettate!“, „Andiamo!“, verneint „Non correte!“.',
     examples: [
       { it: 'Prego, si accomodi pure al tavolo.', de: 'Bitte nehmen Sie doch am Tisch Platz.' },
       { it: 'Non dimenticare lo scontrino!', de: 'Vergiss den Kassenbon nicht!' },

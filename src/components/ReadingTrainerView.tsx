@@ -80,6 +80,9 @@ export function ReadingTrainerView({
     [passage.level, srs, defaultLevelFocus],
   );
   const saved = readingProgress[passage.id];
+  const isTask = Boolean(passage.task);
+  // Bei Prüfungstexten darf man wie in der Prüfung jederzeit nachlesen.
+  const textVisible = showTextInQuiz || Boolean(passage.examLength);
 
   const resetForPassage = (id: string) => {
     setGeneratedPassage(null);
@@ -195,6 +198,7 @@ export function ReadingTrainerView({
                 {fit.labelDe}
               </span>
               <span className="badge">{passage.genreDe}</span>
+              {passage.examLength && <span className="badge crema">Prüfungslänge</span>}
               {saved?.passed && (
                 <span className="badge sage">
                   <CheckCircle2 size={12} /> Bestanden ({saved.bestScore}/{saved.total})
@@ -213,11 +217,15 @@ export function ReadingTrainerView({
 
         {step === 'read' && (
           <>
-            <div className="ticket-box" style={{ lineHeight: 1.65, fontSize: '1rem' }}>
+            <div className="ticket-box" style={{ lineHeight: 1.65, fontSize: '1rem', whiteSpace: 'pre-line' }}>
               {passage.textIt}
               <div className="row-wrap" style={{ marginTop: 10 }}>
-                <SpeakButton text={passage.textIt} speed="normal" label="Vorlesen (Normal)" />
-                <SpeakButton text={passage.textIt} speed="slow" label="Langsam (0.7×)" />
+                {!isTask && (
+                  <>
+                    <SpeakButton text={passage.textIt} speed="normal" label="Vorlesen (Normal)" />
+                    <SpeakButton text={passage.textIt} speed="slow" label="Langsam (0.7×)" />
+                  </>
+                )}
                 <button
                   type="button"
                   className="btn-ghost"
@@ -248,31 +256,43 @@ export function ReadingTrainerView({
                 setStep('quiz');
               }}
             >
-              Verständnis prüfen ({total} Fragen)
+              {passage.task === 'cloze'
+                ? `Lücken ausfüllen (${total})`
+                : passage.task === 'matching'
+                  ? `Zuordnen (${total} Personen und Situationen)`
+                  : `Verständnis prüfen (${total} Fragen)`}
             </button>
           </>
         )}
 
         {(step === 'quiz' || step === 'result') && (
           <>
-            <button
-              type="button"
-              className="btn-ghost"
-              style={{ width: 'fit-content', paddingLeft: 0 }}
-              onClick={() => setShowTextInQuiz((v) => !v)}
-            >
-              {showTextInQuiz ? <EyeOff size={15} /> : <Eye size={15} />}
-              <span>{showTextInQuiz ? 'Text wieder ausblenden' : 'Text nochmal ansehen'}</span>
-            </button>
+            {!passage.examLength && (
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ width: 'fit-content', paddingLeft: 0 }}
+                onClick={() => setShowTextInQuiz((v) => !v)}
+              >
+                {showTextInQuiz ? <EyeOff size={15} /> : <Eye size={15} />}
+                <span>{showTextInQuiz ? 'Text wieder ausblenden' : 'Text nochmal ansehen'}</span>
+              </button>
+            )}
 
-            {showTextInQuiz && (
-              <div className="ticket-box" style={{ lineHeight: 1.6, fontSize: '0.94rem' }}>
+            {textVisible && (
+              <div className="ticket-box" style={{ lineHeight: 1.6, fontSize: '0.94rem', whiteSpace: 'pre-line' }}>
                 {passage.textIt}
               </div>
             )}
 
             <div className="stack" style={{ gap: 10 }}>
-              <div className="eyebrow">Verständnisfragen</div>
+              <div className="eyebrow">
+                {passage.task === 'cloze'
+                  ? 'Welches Wort passt?'
+                  : passage.task === 'matching'
+                    ? 'Welcher Text passt?'
+                    : 'Verständnisfragen'}
+              </div>
               {passage.questions.map((q, qi) => {
                 const picked = answers[q.id];
                 const isCorrect = picked === q.answer;
@@ -282,7 +302,7 @@ export function ReadingTrainerView({
                       {qi + 1}. {q.questionDe}
                     </strong>
                     <div className="row-wrap">
-                      {seededShuffle(q.choices, q.id).map((c) => (
+                      {(passage.task === 'matching' ? q.choices : seededShuffle(q.choices, q.id)).map((c) => (
                         <button
                           key={c}
                           type="button"
@@ -324,7 +344,7 @@ export function ReadingTrainerView({
                       ? generatedPassage
                         ? 'Zählt für dein Tagesziel ✓'
                         : 'Als verstanden gespeichert ✓'
-                      : 'Ab 2 von 3 richtigen Antworten gilt der Text als bestanden.'}
+                      : `Ab ${Math.ceil(total * 0.66)} von ${total} richtigen Antworten gilt der Text als bestanden.`}
                   </div>
                 </div>
                 <div className="row-wrap">

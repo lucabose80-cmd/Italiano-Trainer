@@ -136,7 +136,7 @@ describe('Einbindung der Generatoren', () => {
   it('offers bank and generated listening and writing tasks on every level', () => {
     for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
       expect(ITALIAN_LISTENING_BANK.filter((i) => i.level === level).length).toBe(6);
-      expect(WRITING_BANK.filter((w) => w.level === level).length).toBe(3);
+      expect(WRITING_BANK.filter((w) => w.level === level && !w.examLength).length).toBe(3);
       expect(generateItalianListening(level, 1).level).toBe(level);
       expect(generateItalianWriting(level, 1).level).toBe(level);
       expect(getRecommendedItalianLevel({}, level)).toBe(level);

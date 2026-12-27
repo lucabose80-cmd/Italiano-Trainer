@@ -1,4 +1,5 @@
 import { CefrLevel } from '../types/italian';
+import { WRITING_EXAM_BANK } from './writingExamBank';
 
 export interface WritingTask {
   id: string;
@@ -6,6 +7,9 @@ export interface WritingTask {
   titleDe: string;
   promptDe: string;
   minWords: number;
+  /** Aufgabe in echter Prüfungslänge; maxWords ist die empfohlene Obergrenze. */
+  examLength?: boolean;
+  maxWords?: number;
   checklistDe: [string, string, string];
   helpfulPhrases: { it: string; de: string }[];
   expectedKeywords: string[];
@@ -13,7 +17,7 @@ export interface WritingTask {
   sampleDe: string;
 }
 
-export const WRITING_BANK: WritingTask[] = [
+const WRITING_SHORT_BANK: WritingTask[] = [
   // A1 (3)
   {
     id: 'w-a1-1',
@@ -212,3 +216,5 @@ export const WRITING_BANK: WritingTask[] = [
     sampleDe: 'Es ist unbestreitbar, dass der Tourismus unserer Stadt Arbeit und Leben bringt. Ohne die Besucher hätten viele Restaurants und Läden schon geschlossen. Andererseits sind die Mieten so stark gestiegen, dass junge Leute es sich nicht mehr leisten können, im Zentrum zu wohnen. Es wäre angebracht, dass die Stadt Ferienwohnungen begrenzt und die Einnahmen in bezahlbaren Wohnraum investiert. Nur so bleibt der Tourismus ein Gewinn für alle.',
   },
 ];
+
+export const WRITING_BANK: WritingTask[] = [...WRITING_SHORT_BANK, ...WRITING_EXAM_BANK];
