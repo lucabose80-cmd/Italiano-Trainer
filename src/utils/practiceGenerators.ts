@@ -36,6 +36,184 @@ const CITIES = [
   { it: 'Torino', de: 'Turin' },
 ] as const;
 
+function generateB2Listening(s: number): ItalianListeningExercise {
+  const template = pick(['study', 'plumber', 'meeting'] as const, s, 'template');
+
+  if (template === 'study') {
+    // Vorurteil und Ergebnis gehören zusammen, nur das Thema wechselt.
+    const studies = [
+      {
+        mythIt: 'i giovani non leggano più',
+        factIt: 'leggono più di prima, ma soprattutto sullo schermo',
+        factDe: 'Junge Leute lesen mehr, aber vor allem am Bildschirm',
+        wrongDe: ['Junge Leute lesen kaum noch', 'Junge Leute lesen nur für die Schule'],
+      },
+      {
+        mythIt: 'i turisti vengano da noi solo per il mare',
+        factIt: 'la maggior parte sceglie la nostra regione per la cucina',
+        factDe: 'Die meisten kommen wegen des Essens',
+        wrongDe: ['Die meisten kommen wegen des Meeres', 'Die meisten kommen wegen der niedrigen Preise'],
+      },
+      {
+        mythIt: 'bere caffè faccia sempre dormire male',
+        factIt: 'conta soprattutto l’ora in cui lo si beve',
+        factDe: 'Entscheidend ist vor allem die Uhrzeit',
+        wrongDe: ['Kaffee stört den Schlaf in jedem Fall', 'Entscheidend ist vor allem die Kaffeesorte'],
+      },
+      {
+        mythIt: 'fare acquisti online sia sempre più conveniente',
+        factIt: 'spesso si finisce per spendere di più, perché si compra d’impulso',
+        factDe: 'Man gibt oft mehr aus, weil man spontan kauft',
+        wrongDe: ['Man spart im Internet fast immer', 'Man gibt mehr aus, weil der Versand teuer ist'],
+      },
+    ];
+    const study = pick(studies, s, 'study');
+    return {
+      id: `gen-il-B2-${s}`,
+      level: 'B2',
+      titleDe: 'Radio-Interview: Neue Studie',
+      situationDe: 'Eine Forscherin räumt mit einem Vorurteil auf.',
+      spokenIt: `Molti sono convinti che ${study.mythIt}. In realtà, dai dati che abbiamo raccolto emerge un quadro diverso: ${study.factIt}.`,
+      questionDe: 'Was hat die Studie tatsächlich ergeben?',
+      choices: seededShuffle([study.factDe, ...study.wrongDe], `studie-${s}`),
+      answer: study.factDe,
+      explanationDe: `„${study.factIt}“ = ${study.factDe}.`,
+    };
+  }
+
+  if (template === 'plumber') {
+    const reasons = [
+      { it: 'il pezzo di ricambio non è ancora arrivato', de: 'Das Ersatzteil ist noch nicht da' },
+      { it: 'ho avuto un’emergenza da un altro cliente', de: 'Er hatte einen Notfall bei einem anderen Kunden' },
+      { it: 'mi si è fermato il furgone', de: 'Sein Lieferwagen ist liegen geblieben' },
+    ];
+    const dates = [
+      { it: 'giovedì mattina', de: 'Am Donnerstagmorgen' },
+      { it: 'venerdì pomeriggio', de: 'Am Freitagnachmittag' },
+      { it: 'lunedì prossimo', de: 'Nächsten Montag' },
+    ];
+    const urgent = [
+      { it: 'manderei subito un collega', de: 'Er würde sofort einen Kollegen schicken' },
+      { it: 'passerei stasera dopo le otto', de: 'Er würde heute Abend nach acht kommen' },
+      { it: 'Le darei il numero del pronto intervento', de: 'Er würde die Nummer des Notdienstes geben' },
+    ];
+    const reason = pick(reasons, s, 'reason');
+    const date = pick(dates, s, 'date');
+    const plan = pick(urgent, s, 'urgent');
+    const [questionDe, options, answer] = pick(
+      [
+        ['Warum ist der Klempner nicht gekommen?', reasons, reason],
+        ['Wann kommt er, wenn es nicht dringend ist?', dates, date],
+        ['Was passiert, wenn weiter Wasser austritt?', urgent, plan],
+      ] as const,
+      s,
+      'question',
+    );
+    return {
+      id: `gen-il-B2-${s}`,
+      level: 'B2',
+      titleDe: 'Mailbox: Der Klempner',
+      situationDe: 'Ein Handwerker verschiebt den Termin.',
+      spokenIt: `Buongiorno, sono l’idraulico. Sarei dovuto passare stamattina, ma purtroppo ${reason.it}. A meno che non sia urgente, verrei ${date.it}. Se invece il tubo dovesse perdere ancora, mi richiami pure: in quel caso ${plan.it}.`,
+      questionDe,
+      choices: seededShuffle(options.map((x) => x.de), `klempner-${s}`),
+      answer: answer.de,
+      explanationDe: `„${answer.it}“ = ${answer.de}.`,
+    };
+  }
+
+  const decisions = [
+    { it: 'aprire anche la domenica', de: 'Auch sonntags zu öffnen' },
+    { it: 'ampliare la terrazza', de: 'Die Terrasse zu vergrößern' },
+    { it: 'eliminare i bicchieri di plastica', de: 'Plastikbecher abzuschaffen' },
+  ];
+  const objections = [
+    { it: 'i costi siano piuttosto alti', de: 'Die Kosten sind ziemlich hoch' },
+    { it: 'parte del personale non sia d’accordo', de: 'Ein Teil des Personals ist dagegen' },
+    { it: 'alcuni clienti abbiano espresso dei dubbi', de: 'Einige Gäste haben Zweifel geäußert' },
+  ];
+  const fallbacks = [
+    { it: 'torneremmo alla soluzione precedente', de: 'Man würde zur alten Lösung zurückkehren' },
+    { it: 'chiederemmo un parere esterno', de: 'Man würde Rat von außen einholen' },
+    { it: 'ne riparleremmo in primavera', de: 'Man würde im Frühling neu darüber sprechen' },
+  ];
+  const decision = pick(decisions, s, 'decision');
+  const objection = pick(objections, s, 'objection');
+  const fallback = pick(fallbacks, s, 'fallback');
+  const [questionDe, options, answer] = pick(
+    [
+      ['Was wurde beschlossen?', decisions, decision],
+      ['Welches Gegenargument wird erwähnt?', objections, objection],
+      ['Was geschieht, falls es nicht funktioniert?', fallbacks, fallback],
+    ] as const,
+    s,
+    'question',
+  );
+  return {
+    id: `gen-il-B2-${s}`,
+    level: 'B2',
+    titleDe: 'Teamsitzung: Der Beschluss',
+    situationDe: 'Die Chefin fasst eine Besprechung zusammen.',
+    spokenIt: `Dopo una lunga discussione abbiamo deciso di ${decision.it}, benché ${objection.it}. Qualora l’esperimento non dovesse funzionare, ${fallback.it}.`,
+    questionDe,
+    choices: seededShuffle(options.map((x) => x.de), `sitzung-${s}`),
+    answer: answer.de,
+    explanationDe: `„${answer.it}“ = ${answer.de}.`,
+  };
+}
+
+function generateB2Writing(s: number): WritingTask {
+  const plans = [
+    {
+      titleDe: 'Schließung der Bibliothek',
+      planDe: 'die Stadtbibliothek schließen',
+      it: 'chiudere la biblioteca comunale',
+      key: 'biblioteca',
+      effectIt: 'molti studenti perderebbero un luogo tranquillo dove studiare',
+      effectDe: 'viele Schüler und Studierende würden einen ruhigen Ort zum Lernen verlieren',
+    },
+    {
+      titleDe: 'Wegfall der Abendbusse',
+      planDe: 'die Abendbusse streichen',
+      it: 'sopprimere gli autobus serali',
+      key: 'autobus',
+      effectIt: 'chi lavora fino a tardi non saprebbe più come tornare a casa',
+      effectDe: 'wer bis spät arbeitet, wüsste nicht mehr, wie er nach Hause kommt',
+    },
+    {
+      titleDe: 'Bäume auf dem Marktplatz',
+      planDe: 'die Bäume auf dem Marktplatz fällen',
+      it: 'abbattere gli alberi della piazza del mercato',
+      key: 'alberi',
+      effectIt: 'in estate la piazza diventerebbe troppo calda per tutti',
+      effectDe: 'im Sommer würde der Platz für alle zu heiß',
+    },
+  ];
+  const proposals = [
+    { it: 'organizzare un incontro pubblico', de: 'eine öffentliche Versammlung zu organisieren' },
+    { it: 'rimandare la decisione di sei mesi', de: 'die Entscheidung um sechs Monate zu verschieben' },
+    { it: 'valutare insieme ai cittadini delle alternative', de: 'gemeinsam mit den Bürgern Alternativen zu prüfen' },
+  ];
+  const plan = pick(plans, s, 'plan');
+  const proposal = pick(proposals, s, 'proposal');
+  return {
+    id: `gen-iw-B2-${s}`,
+    level: 'B2',
+    titleDe: `Offener Brief: ${plan.titleDe}`,
+    promptDe: `Die Stadt will ${plan.planDe}. Schreib einen formellen Brief an die Bürgermeisterin und schlag vor, ${proposal.de}.`,
+    minWords: 55,
+    checklistDe: ['Anlass nennen', 'Folgen beschreiben (Condizionale)', 'Den Vorschlag begründen'],
+    helpfulPhrases: [
+      { it: 'Ho appreso con preoccupazione che…', de: 'Mit Sorge habe ich erfahren, dass…' },
+      { it: 'Se ciò dovesse accadere…', de: 'Sollte das geschehen…' },
+      { it: 'Le proporrei pertanto di…', de: 'Ich würde Ihnen daher vorschlagen, …' },
+    ],
+    expectedKeywords: [plan.key, 'preoccupazione', 'proporrei', 'saluti'],
+    sampleIt: `Gentile Sindaca, ho appreso con preoccupazione che il Comune intende ${plan.it}. Pur comprendendo le ragioni di questa scelta, temo che le conseguenze possano essere gravi: ${plan.effectIt}. Le proporrei pertanto di ${proposal.it}, in modo che si possa trovare una soluzione condivisa. Sono convinto che molti cittadini sarebbero disposti a collaborare. RingraziandoLa per l’attenzione, Le porgo cordiali saluti.`,
+    sampleDe: `Sehr geehrte Frau Bürgermeisterin, mit Sorge habe ich erfahren, dass die Stadt vorhat, ${plan.planDe.replace(/ (\S+)$/, ' zu $1')}. Auch wenn ich die Gründe für diese Entscheidung verstehe, fürchte ich ernste Folgen: ${plan.effectDe}. Ich würde Ihnen daher vorschlagen, ${proposal.de}, damit eine gemeinsame Lösung gefunden werden kann. Ich bin überzeugt, dass viele Bürger bereit wären mitzuarbeiten. Ich danke Ihnen für Ihre Aufmerksamkeit. Mit freundlichen Grüßen.`,
+  };
+}
+
 export function generateItalianListening(
   level: CefrLevel,
   seed: number,
@@ -177,6 +355,8 @@ export function generateItalianListening(
       explanationDe: `„a causa di ${r.it}“ = ${r.de}.`,
     };
   }
+
+  if (level === 'B2') return generateB2Listening(s);
 
   const template = pick(['concert', 'tour', 'voicemail'] as const, s, 'template');
 
@@ -575,7 +755,9 @@ export function generateItalianWriting(level: CefrLevel, seed: number): WritingT
     };
   }
 
-  if (level !== 'A2') {
+  if (level === 'B2') return generateB2Writing(s);
+
+  if (level === 'B1') {
     const products = [
       { it: 'una lampada', de: 'eine Lampe', key: 'lampada' },
       { it: 'una macchina del caffè', de: 'eine Kaffeemaschine', key: 'macchina' },

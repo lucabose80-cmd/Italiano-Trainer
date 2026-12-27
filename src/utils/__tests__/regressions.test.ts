@@ -3,10 +3,12 @@ import { DEFAULT_CAFE_MENU } from '../../data/defaultCafeMenu';
 import { DIALOGUE_BANK } from '../../data/dialogueBank';
 import { GRAMMAR_BANK } from '../../data/grammarBank';
 import { getVerbAcceptedForms, VERB_BANK } from '../../data/verbBank';
+import { ITALIAN_LISTENING_BANK } from '../../data/listeningBank';
 import { VOCAB_BANK } from '../../data/vocabBank';
 import { WRITING_BANK } from '../../data/writingBank';
 import { SrsEntry, UserState } from '../../types/italian';
 import { mergeUserStateWithRemote } from '../cloudSync';
+import { getRecommendedItalianLevel } from '../comprehensibleInput';
 import { evaluateItalianAnswer } from '../italianEvaluator';
 import { generateOrderExercise, isModifierSensible } from '../orderGenerator';
 import {
@@ -73,7 +75,7 @@ describe('Aufgaben sind lösbar', () => {
   });
 
   it('keeps writing samples at or above their own minimum length', () => {
-    const generated = seeds.flatMap((s) => (['A1', 'A2', 'B1'] as const).map((l) => generateItalianWriting(l, s)));
+    const generated = seeds.flatMap((s) => (['A1', 'A2', 'B1', 'B2'] as const).map((l) => generateItalianWriting(l, s)));
     for (const task of [...WRITING_BANK, ...generated]) {
       expect(words(task.sampleIt), task.id).toBeGreaterThanOrEqual(task.minWords);
     }
@@ -97,7 +99,7 @@ describe('Abwechslung', () => {
   });
 
   it('varies every answer of the generated exercises', () => {
-    for (const level of ['A1', 'A2', 'B1'] as const) {
+    for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
       const items = seeds.map((s) => generateItalianListening(level, s));
       expect(new Set(items.map((i) => i.answer)).size).toBeGreaterThanOrEqual(6);
       expect(new Set(items.map((i) => i.titleDe)).size).toBeGreaterThanOrEqual(3);
@@ -131,6 +133,17 @@ describe('Abwechslung', () => {
 });
 
 describe('Einbindung der Generatoren', () => {
+  it('offers bank and generated listening and writing tasks on every level', () => {
+    for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
+      expect(ITALIAN_LISTENING_BANK.filter((i) => i.level === level).length).toBe(6);
+      expect(WRITING_BANK.filter((w) => w.level === level).length).toBe(3);
+      expect(generateItalianListening(level, 1).level).toBe(level);
+      expect(generateItalianWriting(level, 1).level).toBe(level);
+      expect(getRecommendedItalianLevel({}, level)).toBe(level);
+    }
+    for (const i of ITALIAN_LISTENING_BANK) expect(i.choices, i.id).toContain(i.answer);
+  });
+
   it('creates a different text for every reading level', () => {
     const texts = (['A1', 'A2', 'B1', 'B2'] as const).map((l) => generateItalianReading(l, seeds[0]));
     expect(new Set(texts.map((t) => t.genreDe)).size).toBe(4);
