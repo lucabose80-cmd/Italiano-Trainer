@@ -8,7 +8,7 @@ import {
   TextFitTier,
 } from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
-import { generateItalianWriting } from '../utils/practiceGenerators';
+import { generateDifferent, generateItalianWriting } from '../utils/practiceGenerators';
 import { normalizeItalian, stripAccents } from '../utils/italianEvaluator';
 import { SpeakButton } from './SpeakButton';
 
@@ -114,7 +114,9 @@ export function WritingTrainerView({
 
   const generateFresh = () => {
     const target: CefrLevel = level === 'ALL' ? recommendedLevel : level;
-    setGeneratedTask(generateItalianWriting(target, Date.now() + genSeed));
+    setGeneratedTask((prev) =>
+      generateDifferent((seed) => generateItalianWriting(target, seed), Date.now() + genSeed, (x) => x.promptDe, prev),
+    );
     setGenSeed((s) => s + 1);
     setText('');
     setShowHints(false);
@@ -308,7 +310,9 @@ export function WritingTrainerView({
                 <RotateCcw size={15} /> Nochmal
               </button>
               <button type="button" className="btn-primary" disabled={!canSave} onClick={handleSavePassed}>
-                {saved ? 'Gespeichert ✓' : 'Als bestanden speichern'}
+                {generatedTask
+                  ? saved ? 'Zählt für dein Tagesziel ✓' : 'Als geschafft werten'
+                  : saved ? 'Gespeichert ✓' : 'Als bestanden speichern'}
               </button>
               <button type="button" className="btn-secondary" onClick={handleNext}>
                 Nächste <ChevronRight size={15} />

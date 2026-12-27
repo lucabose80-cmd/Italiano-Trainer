@@ -63,6 +63,7 @@ import {
   recordAnswerResult,
   toggleVocabKnown,
 } from './utils/srsEngine';
+import { isGeneratedKey } from './utils/practiceGenerators';
 import {
   exportUserStateJson,
   importUserStateJson,
@@ -521,6 +522,7 @@ export function App() {
             hapticsEnabled={state.settings.hapticsEnabled}
             onRecordAnswer={handleRecordAnswer}
             onCompletePassage={(passageId, score, total) => {
+              if (isGeneratedKey(passageId)) return;
               setState((prev) => {
                 const existing = prev.readingProgress?.[passageId];
                 const bestScore = Math.max(existing?.bestScore ?? 0, score);

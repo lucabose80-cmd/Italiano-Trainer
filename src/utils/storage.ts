@@ -1,5 +1,6 @@
 import { DEFAULT_CAFE_MENU } from '../data/defaultCafeMenu';
 import { AppSettings, CafeMenuItem, CefrLevel, LevelFocus, UserState } from '../types/italian';
+import { isGeneratedKey } from './practiceGenerators';
 import { getTodayIso } from './srsEngine';
 
 export const STORAGE_KEY = 'italiano_trainer_state_v1';
@@ -22,6 +23,11 @@ function normalizeLevelFocus(value: unknown): LevelFocus {
   }
   if (value === 'A1_A2') return 'ALL';
   return 'A1';
+}
+
+/** Altlasten einmaliger Übungen entfernen, sie würden Speicher und Cloud nur füllen. */
+export function withoutGenerated<T>(entries: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(entries).filter(([key]) => !isGeneratedKey(key)));
 }
 
 export function createDefaultState(today = getTodayIso()): UserState {
@@ -80,7 +86,7 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
     history: raw.history && typeof raw.history === 'object' ? raw.history : {},
     streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 0,
     lastActiveDate: typeof raw.lastActiveDate === 'string' ? raw.lastActiveDate : null,
-    srs: raw.srs && typeof raw.srs === 'object' ? raw.srs : {},
+    srs: raw.srs && typeof raw.srs === 'object' ? withoutGenerated(raw.srs) : {},
     cafeMenu,
     settings: {
       ...DEFAULT_SETTINGS,
@@ -94,7 +100,9 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
     },
     passedChecks,
     readingProgress:
-      raw.readingProgress && typeof raw.readingProgress === 'object' ? raw.readingProgress : {},
+      raw.readingProgress && typeof raw.readingProgress === 'object'
+        ? withoutGenerated(raw.readingProgress)
+        : {},
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : defaults.updatedAt,
     resetAt: typeof raw.resetAt === 'string' ? raw.resetAt : null,
   };
