@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Award, BookOpen, Coffee, Flame, MessageCircle, Play, Sparkles, Target, Zap } from 'lucide-react';
+import { DIALOGUE_BANK } from '../data/dialogueBank';
+import { GRAMMAR_BANK } from '../data/grammarBank';
+import { ITALIAN_LISTENING_BANK } from '../data/listeningBank';
 import { MODULES } from '../data/modules';
+import { VERB_BANK } from '../data/verbBank';
 import { CefrLevel, DailyStats, HistoryDayStats, LevelFocus, SrsEntry } from '../types/italian';
 import {
   getDueSrsCount,
@@ -172,7 +176,7 @@ export function HomeView({
             Pronomen und Grammatik-Strukturen — ganze Sätze bekommst du mit Wort-für-Wort-Aufschlüsselung.
             <br />
             <strong>2. Sofort aktiv anwenden:</strong> Danach baust du eigene Sätze im Satz-Puzzle und
-            übst mit `it-IT`-Sprachausgabe (Normal &amp; Langsam).
+            übst mit italienischer Sprachausgabe (Normal &amp; Langsam).
             <br />
             <strong>3. Stufe abschließen:</strong> Arbeite dich von A1 → A2 → B1 → B2 mit
             jeweils 20-Aufgaben-Meilenstein-Checks hoch.
@@ -183,7 +187,7 @@ export function HomeView({
       {/* 4 CEFR Meilenstein-Karten */}
       <section className="stack" style={{ gap: 10 }}>
         <div className="eyebrow">Dein Weg: A1 → A2 → B1 → B2</div>
-        <div className="module-grid">
+        <div className="level-grid">
           {LEVELS.map((lv) => {
             const st = getLevelReadiness(lv, srs);
             const passed = passedChecks.includes(lv);
@@ -232,12 +236,12 @@ export function HomeView({
           <button type="button" className="quick-tile" onClick={onOpenSmalltalk}>
             <MessageCircle size={20} color="var(--sage)" />
             <strong>Praxis-Studio</strong>
-            <span>32 Dialoge &amp; 12 Hörtexte</span>
+            <span>{DIALOGUE_BANK.length} Dialoge &amp; {ITALIAN_LISTENING_BANK.length} Hörtexte</span>
           </button>
           <button type="button" className="quick-tile" onClick={onOpenGrammar}>
             <BookOpen size={20} color="var(--crema)" />
             <strong>Grammatik &amp; Verben</strong>
-            <span>48 Regeln &amp; 40 Verben</span>
+            <span>{GRAMMAR_BANK.length} Regeln &amp; {VERB_BANK.length} Verben</span>
           </button>
           <button type="button" className="quick-tile" onClick={onOpenMenu}>
             <Sparkles size={20} color="var(--accent)" />
@@ -249,7 +253,7 @@ export function HomeView({
 
       <section className="stack" style={{ gap: 10 }}>
         <div className="space-between" style={{ flexWrap: 'wrap' }}>
-          <div className="eyebrow">24 Module nach GER-Stufe</div>
+          <div className="eyebrow">{MODULES.length} Module nach GER-Stufe</div>
           <div className="row-wrap" style={{ gap: 6 }}>
             {LEVELS.map((lv) => (
               <button
@@ -258,7 +262,7 @@ export function HomeView({
                 className={`chip ${moduleLevelTab === lv ? 'active' : ''}`}
                 onClick={() => setModuleLevelTab(lv)}
               >
-                {lv} (6)
+                {lv} ({MODULES.filter((m) => m.level === lv).length})
               </button>
             ))}
           </div>

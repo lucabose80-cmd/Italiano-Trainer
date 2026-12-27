@@ -9,6 +9,7 @@ import {
 } from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
 import { generateItalianWriting } from '../utils/practiceGenerators';
+import { normalizeItalian, stripAccents } from '../utils/italianEvaluator';
 import { SpeakButton } from './SpeakButton';
 
 interface WritingTrainerViewProps {
@@ -16,19 +17,21 @@ interface WritingTrainerViewProps {
   srs: Record<string, SrsEntry>;
   readingProgress: Record<string, ReadingPassageProgress>;
   hapticsEnabled: boolean;
+  onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onCompleteWriting: (key: string, score: number, total: number) => void;
 }
 
 const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
 
-function fitBadgeStyle(tier: TextFitTier): React.CSSProperties | undefined {
-  if (tier === 'stretch') {
-    return { background: 'rgba(217, 119, 6, 0.14)', color: '#b45309' };
-  }
-  if (tier === 'hard') {
-    return { background: 'rgba(220, 38, 38, 0.12)', color: '#b91c1c' };
-  }
-  return undefined;
+const FIT_BADGE_CLASS: Record<TextFitTier, string> = {
+  fit: 'badge sage',
+  stretch: 'badge crema',
+  hard: 'badge accent',
+};
+
+/** Akzente und Apostroph-Varianten sollen die Stichwortsuche nicht verfälschen. */
+function normalizeForSearch(text: string): string {
+  return stripAccents(normalizeItalian(text));
 }
 
 function countWords(text: string): number {
@@ -42,6 +45,7 @@ export function WritingTrainerView({
   srs,
   readingProgress,
   hapticsEnabled,
+  onRecordAnswer,
   onCompleteWriting,
 }: WritingTrainerViewProps) {
   const [level, setLevel] = useState<'ALL' | CefrLevel>(
@@ -53,6 +57,7 @@ export function WritingTrainerView({
   const [text, setText] = useState('');
   const [showHints, setShowHints] = useState(false);
   const [evaluated, setEvaluated] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [checks, setChecks] = useState<[boolean, boolean, boolean]>([false, false, false]);
 
   const recommendedLevel = useMemo(
@@ -81,8 +86,12 @@ export function WritingTrainerView({
   const progressKey = `write:${task.id}`;
   const isDone = Boolean(readingProgress[progressKey]?.passed);
   const wordCount = countWords(text);
-  const lowerText = text.toLowerCase();
-  const matchedKeywords = task.expectedKeywords.filter((k) => lowerText.includes(k));
+  const searchText = normalizeForSearch(text);
+  const matchedKeywords = task.expectedKeywords.filter((k) =>
+    searchText.includes(normalizeForSearch(k)),
+  );
+  const checkedCount = checks.filter(Boolean).length;
+  const canSave = wordCount >= task.minWords && checkedCount >= 2 && !saved;
 
   const selectTask = (id: string) => {
     setGeneratedTask(null);
@@ -90,6 +99,16 @@ export function WritingTrainerView({
     setText('');
     setShowHints(false);
     setEvaluated(false);
+    setSaved(false);
+    setChecks([false, false, false]);
+  };
+
+  // „Nochmal“ bleibt bei derselben Aufgabe, auch wenn sie frisch generiert wurde.
+  const handleRetry = () => {
+    setText('');
+    setShowHints(false);
+    setEvaluated(false);
+    setSaved(false);
     setChecks([false, false, false]);
   };
 
@@ -100,6 +119,7 @@ export function WritingTrainerView({
     setText('');
     setShowHints(false);
     setEvaluated(false);
+    setSaved(false);
     setChecks([false, false, false]);
   };
 
@@ -118,9 +138,11 @@ export function WritingTrainerView({
   };
 
   const handleSavePassed = () => {
-    const score = checks.filter(Boolean).length;
+    if (!canSave) return;
     triggerHaptic('success', hapticsEnabled);
-    onCompleteWriting(progressKey, Math.max(score, 2), 3);
+    onRecordAnswer(progressKey, true);
+    onCompleteWriting(progressKey, checkedCount, 3);
+    setSaved(true);
   };
 
   return (
@@ -139,6 +161,7 @@ export function WritingTrainerView({
                 setText('');
                 setShowHints(false);
                 setEvaluated(false);
+                setSaved(false);
                 setChecks([false, false, false]);
               }}
             >
@@ -174,8 +197,7 @@ export function WritingTrainerView({
           <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
             <span className="badge accent">{task.level}</span>
             <span
-              className={fit.tier === 'fit' ? 'badge sage' : 'badge'}
-              style={fitBadgeStyle(fit.tier)}
+              className={FIT_BADGE_CLASS[fit.tier]}
             >
               {fit.labelDe}
             </span>
@@ -230,7 +252,7 @@ export function WritingTrainerView({
             <span className="muted">
               {wordCount} / {task.minWords} Wörter {wordCount >= task.minWords ? '✓' : ''}
             </span>
-            <button type="button" className="btn-primary" onClick={handleEvaluate}>
+            <button type="button" className="btn-primary" disabled={wordCount === 0} onClick={handleEvaluate}>
               Text auswerten
             </button>
           </div>
@@ -275,12 +297,18 @@ export function WritingTrainerView({
               <div className="muted" style={{ fontSize: '0.8rem' }}>{task.sampleDe}</div>
             </div>
 
+            {!canSave && !saved && (
+              <div className="muted" style={{ fontSize: '0.82rem' }}>
+                Zum Speichern brauchst du mindestens {task.minWords} Wörter und zwei abgehakte Punkte.
+              </div>
+            )}
+
             <div className="row-wrap">
-              <button type="button" className="btn-secondary" onClick={() => selectTask(task.id)}>
+              <button type="button" className="btn-secondary" onClick={handleRetry}>
                 <RotateCcw size={15} /> Nochmal
               </button>
-              <button type="button" className="btn-primary" onClick={handleSavePassed}>
-                Als bestanden speichern ✓
+              <button type="button" className="btn-primary" disabled={!canSave} onClick={handleSavePassed}>
+                {saved ? 'Gespeichert ✓' : 'Als bestanden speichern'}
               </button>
               <button type="button" className="btn-secondary" onClick={handleNext}>
                 Nächste <ChevronRight size={15} />

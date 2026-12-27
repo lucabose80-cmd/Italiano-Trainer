@@ -13,7 +13,9 @@ import {
   UserState,
   VocabItem,
 } from '../types/italian';
+import { normalizeItalian } from './italianEvaluator';
 import { getShiftedDate, loadDailyResetHour } from './resetHour';
+import { scrambleChunks, shuffle } from './shuffle';
 
 function formatLocalIso(date: Date): string {
   const y = date.getFullYear();
@@ -154,17 +156,30 @@ export function toggleVocabKnown(
   };
 }
 
+/** Die gespeicherte Serie gilt nur, wenn heute oder gestern geübt wurde. */
+export function getEffectiveStreak(
+  streakDays: number,
+  lastActiveDate: string | null,
+  today = getTodayIso(),
+): number {
+  if (!lastActiveDate) return 0;
+  return lastActiveDate >= addDaysIso(today, -1) ? streakDays : 0;
+}
+
+/** Schwach ist nur, was schon mindestens einmal falsch beantwortet wurde. */
+function isWeakEntry(e: SrsEntry | undefined): boolean {
+  if (!e || e.seen === 0 || e.seen <= e.correct) return false;
+  const errRate = (e.seen - e.correct) / e.seen;
+  return e.box <= 1 || errRate > 0.3;
+}
+
 export function getWeakSrsCount(
   srs: Record<string, SrsEntry>,
   levelFocus: LevelFocus,
 ): number {
-  return VOCAB_BANK.filter((v) => {
-    if (!matchesLevelFocus(v.level, levelFocus)) return false;
-    const e = srs[`vocab:${v.id}`];
-    if (!e || e.seen === 0) return false;
-    const errRate = (e.seen - e.correct) / Math.max(1, e.seen);
-    return e.box <= 1 || errRate > 0.3;
-  }).length;
+  return VOCAB_BANK.filter(
+    (v) => matchesLevelFocus(v.level, levelFocus) && isWeakEntry(srs[`vocab:${v.id}`]),
+  ).length;
 }
 
 export function buildWeakDrillSession(
@@ -175,12 +190,7 @@ export function buildWeakDrillSession(
 ): SessionExercise[] {
   const pool = VOCAB_BANK.filter((v) => matchesLevelFocus(v.level, levelFocus));
   const weak = pool
-    .filter((v) => {
-      const e = srs[`vocab:${v.id}`];
-      if (!e || e.seen === 0) return false;
-      const errRate = (e.seen - e.correct) / Math.max(1, e.seen);
-      return e.box <= 1 || errRate > 0.3;
-    })
+    .filter((v) => isWeakEntry(srs[`vocab:${v.id}`]))
     .sort((a, b) => {
       const ea = srs[`vocab:${a.id}`];
       const eb = srs[`vocab:${b.id}`];
@@ -195,15 +205,6 @@ export function buildWeakDrillSession(
     const box = srs[`vocab:${v.id}`]?.box ?? 0;
     return makeVocabQuizExercise(v, box, idx);
   });
-}
-
-function shuffle<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }
 
 function isUnseen(srs: Record<string, SrsEntry>, key: string): boolean {
@@ -263,16 +264,53 @@ function makeLearnGrammarCard(card: GrammarCard): SessionExercise {
   };
 }
 
+/**
+ * Alle gültigen Eingaben für eine Vokabel: ganzer Eintrag, einzelne „/“-Varianten,
+ * jeweils auch ohne Klammerzusatz, sowie Synonyme mit exakt derselben Übersetzung.
+ */
+export function getVocabAcceptedAnswers(item: VocabItem): string[] {
+  const variants = VOCAB_BANK.filter((v) => v.id === item.id || v.de === item.de)
+    .sort((a, b) => Number(b.id === item.id) - Number(a.id === item.id))
+    .flatMap((v) => [v.it, ...v.it.split('/')]);
+  return Array.from(
+    new Set(
+      variants
+        .flatMap((text) => [text, text.replace(/\s*\([^)]*\)/g, '')])
+        .map((text) => text.trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
+/** Teilen sich zwei Einträge eine „/“-Variante, wären beide Antworten richtig. */
+function sharesMeaning(a: VocabItem, b: VocabItem): boolean {
+  const parts = (text: string) => text.split('/').map(normalizeItalian).filter(Boolean);
+  return (['it', 'de'] as const).some((field) => {
+    const other = new Set(parts(b[field]));
+    return parts(a[field]).some((part) => other.has(part));
+  });
+}
+
+function pickDistractors(item: VocabItem, field: 'it' | 'de'): string[] {
+  const taken = new Set([normalizeItalian(item[field])]);
+  const result: string[] = [];
+  for (const v of shuffle(VOCAB_BANK)) {
+    if (result.length === 3) break;
+    if (v.track !== item.track || sharesMeaning(v, item)) continue;
+    const key = normalizeItalian(v[field]);
+    if (taken.has(key)) continue;
+    taken.add(key);
+    result.push(v[field]);
+  }
+  return result;
+}
+
 function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): SessionExercise {
-  const sameTrack = VOCAB_BANK.filter((v) => v.id !== item.id && v.track === item.track);
-  const distractors = shuffle(sameTrack.map((v) => v.de)).slice(0, 3);
-  const itDistractors = shuffle(sameTrack.map((v) => v.it)).slice(0, 3);
+  const accepted = getVocabAcceptedAnswers(item);
   const words = item.it.split(/\s+/);
 
   // Box >= 3: ALWAYS active free-text Italian typing (no multiple choice, no phrase chips)
   if (box >= 3) {
-    const splitAnswers = item.it.split('/').map((s) => s.trim()).filter(Boolean);
-    const accepted = Array.from(new Set([...splitAnswers, item.it.trim()]));
     return {
       id: `ex-type-${item.id}`,
       srsKey: `vocab:${item.id}`,
@@ -289,7 +327,7 @@ function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): Sessi
     };
   }
 
-  if (box === 2 && item.isPhrase && words.length >= 2) {
+  if (box === 2 && item.isPhrase && words.length >= 2 && !item.it.includes('/')) {
     return {
       id: `ex-p-${item.id}`,
       srsKey: `vocab:${item.id}`,
@@ -301,7 +339,7 @@ function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): Sessi
       speakText: item.it,
       answer: item.it,
       acceptedAnswers: [item.it],
-      chunks: shuffle(words),
+      chunks: scrambleChunks(words),
       explanationDe: `${item.it} = ${item.de}`,
       tip: item.tip,
     };
@@ -318,7 +356,7 @@ function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): Sessi
       promptDe: `Schreibe auf Italienisch: „${item.de}“`,
       speakText: item.it,
       answer: item.it,
-      acceptedAnswers: item.it.split('/').map((s) => s.trim()),
+      acceptedAnswers: accepted,
       explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
       tip: item.tip,
     };
@@ -335,8 +373,8 @@ function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): Sessi
       promptDe: item.de,
       speakText: item.it,
       answer: item.it,
-      acceptedAnswers: item.it.split('/').map((s) => s.trim()),
-      choices: shuffle([item.it, ...itDistractors]),
+      acceptedAnswers: accepted,
+      choices: shuffle([item.it, ...pickDistractors(item, 'it')]),
       explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
       tip: item.tip,
     };
@@ -354,7 +392,7 @@ function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): Sessi
     speakText: item.it,
     answer: item.de,
     acceptedAnswers: [item.de],
-    choices: shuffle([item.de, ...distractors]),
+    choices: shuffle([item.de, ...pickDistractors(item, 'de')]),
     explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
     tip: item.tip,
   };
@@ -438,10 +476,11 @@ function makeGrammarDrillExercise(
   box: number,
   idPrefix: string,
 ): SessionExercise {
-  const dropChoices = box >= 2;
+  // Ohne Lücke (z. B. Aussprache-Fragen) ist die Antwort nur als Auswahl sinnvoll.
+  const dropChoices = box >= 2 && (!d.sentenceIt || d.sentenceIt.includes('___'));
   const dropChunks = box >= 3;
-  const chunks = !dropChunks && d.chunks ? shuffle(d.chunks) : undefined;
-  const choices = !dropChoices && !chunks ? d.choices : undefined;
+  const chunks = !dropChunks && d.chunks ? scrambleChunks(d.chunks) : undefined;
+  const choices = !dropChoices && !chunks && d.choices ? shuffle(d.choices) : undefined;
   return {
     id: `${idPrefix}-${d.id}`,
     srsKey: `grammar:${d.id}`,
@@ -609,8 +648,8 @@ export function buildLevelCheckSession(
       speakText: d.sentenceIt ? d.sentenceIt.replace('___', d.answer) : d.answer,
       answer: d.answer,
       acceptedAnswers: d.acceptedAnswers ?? [d.answer],
-      choices: d.choices,
-      chunks: d.chunks ? shuffle(d.chunks) : undefined,
+      choices: d.choices ? shuffle(d.choices) : undefined,
+      chunks: d.chunks ? scrambleChunks(d.chunks) : undefined,
       explanationDe: d.explanationDe,
     }));
 

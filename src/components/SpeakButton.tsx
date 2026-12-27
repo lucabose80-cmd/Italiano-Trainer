@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { TtsSpeed } from '../types/italian';
-import { getTtsBackend, speakItalian, stopSpeaking } from '../utils/tts';
+import { getSpeechRequestId, getTtsBackend, speakItalian, stopSpeaking } from '../utils/tts';
 
 interface SpeakButtonProps {
   text: string;
@@ -13,15 +13,15 @@ interface SpeakButtonProps {
 export function SpeakButton({ text, speed = 'normal', label, compact = false }: SpeakButtonProps) {
   const [speaking, setSpeaking] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
-  const startedRef = useRef(false);
+  const requestIdRef = useRef<number | null>(null);
   const backend = getTtsBackend();
 
   useEffect(() => {
     return () => {
-      if (startedRef.current) {
+      if (requestIdRef.current !== null && requestIdRef.current === getSpeechRequestId()) {
         stopSpeaking();
-        startedRef.current = false;
       }
+      requestIdRef.current = null;
     };
   }, []);
 
@@ -35,15 +35,12 @@ export function SpeakButton({ text, speed = 'normal', label, compact = false }: 
     }
     setHint(null);
     setSpeaking(true);
-    startedRef.current = true;
     const ok = speakItalian(text, speed, () => {
-      startedRef.current = false;
+      requestIdRef.current = null;
       setSpeaking(false);
     });
-    if (!ok) {
-      startedRef.current = false;
-      setSpeaking(false);
-    }
+    requestIdRef.current = ok ? getSpeechRequestId() : null;
+    if (!ok) setSpeaking(false);
   };
 
   if (compact) {

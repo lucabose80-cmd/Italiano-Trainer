@@ -12,6 +12,26 @@ export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'offline';
 
 let cloudTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingPayload: { uid: string; state: UserState } | null = null;
+/** Letzter bekannter Cloud-Stand; undefined = noch nichts empfangen. */
+let lastCloudJson: string | undefined;
+let lastCloudResetAt: string | undefined;
+
+/** JSON mit sortierten Schlüsseln, weil Firestore die Reihenfolge nicht erhält. */
+export function stableStringify(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) => {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      );
+    }
+    return v;
+  });
+}
+
+function rememberCloudState(data: { resetAt?: string | null } | null): void {
+  lastCloudJson = data ? stableStringify(data) : undefined;
+  lastCloudResetAt = data?.resetAt ?? '';
+}
 
 function trimHistory(
   history: Record<string, HistoryDayStats>,
@@ -39,13 +59,36 @@ export function buildItalianoCloudPayload(state: UserState) {
     cafeMenu: state.cafeMenu,
     settings: state.settings,
     updatedAt: state.updatedAt,
+    resetAt: state.resetAt ?? null,
+  };
+}
+
+/** Entfernt Fortschritt, der vor einem Zurücksetzen auf einem anderen Gerät entstanden ist. */
+function dropProgressBefore<T extends Partial<UserState>>(state: T, resetAt: string): T {
+  const keepNewer = <E>(entries: Record<string, E> | undefined, getTime: (e: E) => string) =>
+    Object.fromEntries(Object.entries(entries ?? {}).filter(([, e]) => getTime(e) > resetAt));
+  return {
+    ...state,
+    srs: keepNewer(state.srs, (e) => e.lastSeenAt ?? ''),
+    readingProgress: keepNewer(state.readingProgress, (e) => e.completedAt ?? ''),
+    history: {},
+    passedChecks: [],
+    streakDays: 0,
+    lastActiveDate: null,
+    todayStats: state.todayStats ? { ...state.todayStats, answered: 0, correct: 0 } : undefined,
+    resetAt,
   };
 }
 
 export function mergeUserStateWithRemote(
-  local: UserState,
-  remote: Partial<UserState>,
+  localState: UserState,
+  remoteState: Partial<UserState>,
 ): UserState {
+  const localReset = localState.resetAt ?? '';
+  const remoteReset = remoteState.resetAt ?? '';
+  const local = remoteReset > localReset ? dropProgressBefore(localState, remoteReset) : localState;
+  const remote = localReset > remoteReset ? dropProgressBefore(remoteState, localReset) : remoteState;
+
   const mergedSrs: Record<string, SrsEntry> = { ...local.srs };
   if (remote.srs && typeof remote.srs === 'object') {
     for (const [key, rEntry] of Object.entries(remote.srs)) {
@@ -113,12 +156,22 @@ export function mergeUserStateWithRemote(
   const remoteIsNewer =
     typeof remote.updatedAt === 'string' && remote.updatedAt > local.updatedAt;
 
-  return {
+  // Die jüngere Aktivität bestimmt die Serie, sonst lebt eine gerissene Serie wieder auf.
+  const localActive = local.lastActiveDate ?? '';
+  const remoteActive = remote.lastActiveDate ?? '';
+  const mergedStreak =
+    localActive === remoteActive
+      ? Math.max(local.streakDays, remote.streakDays ?? 0)
+      : localActive > remoteActive
+        ? local.streakDays
+        : remote.streakDays ?? 0;
+
+  const merged: UserState = {
     ...local,
     todayStats: mergedToday,
     history: trimHistory(mergedHistory),
-    streakDays: Math.max(local.streakDays, remote.streakDays ?? 0),
-    lastActiveDate: local.lastActiveDate ?? remote.lastActiveDate ?? null,
+    streakDays: mergedStreak,
+    lastActiveDate: (localActive > remoteActive ? localActive : remoteActive) || null,
     srs: mergedSrs,
     passedChecks: Array.from(passedSet),
     readingProgress: mergedReading,
@@ -129,6 +182,8 @@ export function mergeUserStateWithRemote(
     settings: remoteIsNewer && remote.settings ? { ...local.settings, ...remote.settings } : local.settings,
     updatedAt: remoteIsNewer && remote.updatedAt ? remote.updatedAt : local.updatedAt,
   };
+  // Unverändert: dasselbe Objekt zurückgeben, sonst löst jeder Abgleich einen neuen Upload aus.
+  return stableStringify(merged) === stableStringify(localState) ? localState : merged;
 }
 
 export function subscribeCloudState(
@@ -137,13 +192,15 @@ export function subscribeCloudState(
   onStatus?: (status: CloudSyncStatus) => void,
 ): Unsubscribe {
   const ref = doc(db, 'users', uid, 'apps', 'italiano-trainer');
+  lastCloudJson = undefined;
+  lastCloudResetAt = undefined;
   return onSnapshot(
     ref,
     (snap) => {
       onStatus?.('synced');
-      if (snap.exists()) {
-        onRemote(snap.data() as Partial<UserState>);
-      }
+      const data = snap.exists() ? (snap.data() as Partial<UserState>) : null;
+      rememberCloudState(data);
+      if (data) onRemote(data);
     },
     (err) => {
       console.warn('Cloud sync listener paused/offline:', err);
@@ -159,11 +216,19 @@ async function pushNow(
 ): Promise<void> {
   try {
     onStatus?.('syncing');
-    await setDoc(
-      doc(db, 'users', uid, 'apps', 'italiano-trainer'),
-      buildItalianoCloudPayload(state),
-      { merge: true },
-    );
+    const ref = doc(db, 'users', uid, 'apps', 'italiano-trainer');
+    const payload = buildItalianoCloudPayload(state);
+    // Nach dem Zurücksetzen muss der alte Cloud-Stand ersetzt statt ergänzt werden.
+    const replacesOldProgress =
+      payload.resetAt !== null &&
+      lastCloudResetAt !== undefined &&
+      lastCloudResetAt < payload.resetAt;
+    if (replacesOldProgress) {
+      await setDoc(ref, payload);
+    } else {
+      await setDoc(ref, payload, { merge: true });
+    }
+    rememberCloudState(payload);
     onStatus?.('synced');
   } catch (err) {
     console.warn('Cloud sync push deferred/offline:', err);
@@ -180,8 +245,16 @@ export function scheduleCloudStatePush(
     onStatus?.('local');
     return;
   }
+  if (cloudTimer) {
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+  }
+  pendingPayload = null;
+  if (stableStringify(buildItalianoCloudPayload(state)) === lastCloudJson) {
+    onStatus?.('synced');
+    return;
+  }
   pendingPayload = { uid, state };
-  if (cloudTimer) clearTimeout(cloudTimer);
   onStatus?.('syncing');
   cloudTimer = setTimeout(() => {
     const job = pendingPayload;
@@ -204,5 +277,6 @@ export function flushCloudStatePush(
     cloudTimer = null;
   }
   pendingPayload = null;
+  if (stableStringify(buildItalianoCloudPayload(state)) === lastCloudJson) return;
   void pushNow(uid, state, onStatus);
 }

@@ -94,14 +94,14 @@ export const WRITING_BANK: WritingTask[] = [
     ],
     expectedKeywords: ['dispiace', 'appuntamento', 'spostare', 'domani', 'grazie'],
     sampleIt: 'Buongiorno signor Rossi, mi dispiace molto ma oggi non riesco a venire al nostro appuntamento perché non mi sento bene. Possiamo spostare l’incontro a giovedì mattina alle dieci? Grazie per la comprensione e a presto.',
-    sampleDe: 'Guten Tag Herr Rossi, es tut mir sehr leid, aber ich schaffe es heute nicht zu unserem Termin, weil es mir nicht gut geht. Können wir das Treffen auf Donnerstagmorgen um zehn verschieben? Vielen Dank für Ihr Verständnis.',
+    sampleDe: 'Guten Tag Herr Rossi, es tut mir sehr leid, aber ich schaffe es heute nicht zu unserem Termin, weil es mir nicht gut geht. Können wir das Treffen auf Donnerstagmorgen um zehn verschieben? Vielen Dank für Ihr Verständnis und bis bald.',
   },
   {
     id: 'w-a2-3',
     level: 'A2',
     titleDe: 'Hotelzimmer anfragen',
     promptDe: 'Schreib eine kurze E-Mail an ein Hotel und frage nach einem Zimmer.',
-    minWords: 35,
+    minWords: 30,
     checklistDe: ['Datum & Anzahl Nächte', 'Zimmerart & Frühstück', 'Nach dem Preis fragen'],
     helpfulPhrases: [
       { it: 'Vorrei prenotare una camera…', de: 'Ich möchte ein Zimmer reservieren…' },
@@ -118,7 +118,7 @@ export const WRITING_BANK: WritingTask[] = [
     level: 'B1',
     titleDe: 'Kurze Bewerbung',
     promptDe: 'Bewirb dich mit einer kurzen E-Mail für eine Stelle in einem italienischen Café oder Hotel.',
-    minWords: 55,
+    minWords: 50,
     checklistDe: ['Interesse an der Stelle ausdrücken', 'Eigene Erfahrung & Sprachen nennen', 'Gespräch vorschlagen'],
     helpfulPhrases: [
       { it: 'Vi scrivo perché sono interessato/a a…', de: 'Ich schreibe Ihnen, weil ich interessiert bin an…' },
@@ -127,14 +127,14 @@ export const WRITING_BANK: WritingTask[] = [
     ],
     expectedKeywords: ['gentile', 'lavoro', 'esperienza', 'parlo', 'colloquio', 'saluti'],
     sampleIt: 'Gentili Signori, vi scrivo perché sono molto interessato a lavorare nel vostro bar. Negli ultimi due anni ho aiutato nel locale dei miei genitori, quindi ho già esperienza con i clienti e la macchina del caffè. Parlo tedesco, inglese e italiano. Resto volentieri a disposizione per un colloquio conoscitivo. Cordiali saluti.',
-    sampleDe: 'Sehr geehrte Damen und Herren, ich schreibe Ihnen, weil ich sehr interessiert bin, in Ihrem Café zu arbeiten. In den letzten zwei Jahren habe ich im Lokal meiner Eltern geholfen und habe Erfahrung mit Gästen und der Kaffeemaschine. Ich spreche Deutsch, Englisch und Italienisch. Für ein Kennenlerngespräch stehe ich gerne zur Verfügung.',
+    sampleDe: 'Sehr geehrte Damen und Herren, ich schreibe Ihnen, weil ich sehr interessiert bin, in Ihrem Café zu arbeiten. In den letzten zwei Jahren habe ich im Lokal meiner Eltern geholfen und habe Erfahrung mit Gästen und der Kaffeemaschine. Ich spreche Deutsch, Englisch und Italienisch. Für ein Kennenlerngespräch stehe ich gerne zur Verfügung. Mit freundlichen Grüßen.',
   },
   {
     id: 'w-b1-2',
     level: 'B1',
     titleDe: 'Höfliche Beschwerde',
     promptDe: 'Ein bestelltes Produkt ist beschädigt angekommen. Schreib eine höfliche E-Mail an den Kundenservice.',
-    minWords: 55,
+    minWords: 45,
     checklistDe: ['Bestellung & Problem beschreiben', 'Lösung fordern (Umtausch/Erstattung)', 'Höflicher Schluss'],
     helpfulPhrases: [
       { it: 'Purtroppo devo segnalare un problema.', de: 'Leider muss ich ein Problem melden.' },
@@ -142,8 +142,8 @@ export const WRITING_BANK: WritingTask[] = [
       { it: 'In attesa di un vostro riscontro.', de: 'In Erwartung Ihrer Rückmeldung.' },
     ],
     expectedKeywords: ['purtroppo', 'ordine', 'problema', 'sostituzione', 'risposta', 'saluti'],
-    sampleIt: 'Buongiorno, purtroppo devo segnalare un problema con il mio ultimo ordine arrivato ieri. La confezione era rotta e due tazze erano scheggiate. Vi chiedo gentilmente di inviarmi una sostituzione oppure di rimborsare l’importo. In allegato trovo utile mandare una foto. In attesa di un vostro gentile riscontro, cordiali saluti.',
-    sampleDe: 'Guten Tag, leider muss ich ein Problem mit meiner gestern angekommenen Bestellung melden. Das Paket war beschädigt und zwei Tassen hatten Sprünge. Ich bitte Sie höflich um Ersatz oder Erstattung des Betrags. In Erwartung Ihrer freundlichen Rückmeldung.',
+    sampleIt: 'Buongiorno, purtroppo devo segnalare un problema con il mio ultimo ordine arrivato ieri. La confezione era rotta e due tazze erano scheggiate. Vi chiedo gentilmente di inviarmi una sostituzione oppure di rimborsare l’importo. In allegato trovate una foto. In attesa di un vostro gentile riscontro, cordiali saluti.',
+    sampleDe: 'Guten Tag, leider muss ich ein Problem mit meiner gestern angekommenen Bestellung melden. Das Paket war beschädigt und zwei Tassen hatten Sprünge. Ich bitte Sie höflich um Ersatz oder Erstattung des Betrags. Im Anhang finden Sie ein Foto. In Erwartung Ihrer freundlichen Rückmeldung, mit freundlichen Grüßen.',
   },
   {
     id: 'w-b1-3',
@@ -159,6 +159,6 @@ export const WRITING_BANK: WritingTask[] = [
     ],
     expectedKeywords: ['secondo me', 'lavoro', 'tempo libero', 'importante', 'equilibrio'],
     sampleIt: 'Secondo me trovare un buon equilibrio tra lavoro e tempo libero è fondamentale per stare bene. Quando si lavora troppo senza pause, si perde la concentrazione e si diventa più stressati. Invece, avere tempo per lo sport, gli amici e la famiglia dà nuova energia. In conclusione, credo che lavorare bene significhi anche sapersi riposare.',
-    sampleDe: 'Meiner Meinung nach ist eine gute Balance zwischen Arbeit und Freizeit entscheidend für das Wohlbefinden. Wer zu viel ohne Pausen arbeitet, verliert die Konzentration und wird gestresster. Zeit für Sport, Freunde und Familie gibt dagegen neue Energie.',
+    sampleDe: 'Meiner Meinung nach ist eine gute Balance zwischen Arbeit und Freizeit entscheidend für das Wohlbefinden. Wer zu viel ohne Pausen arbeitet, verliert die Konzentration und wird gestresster. Zeit für Sport, Freunde und Familie gibt dagegen neue Energie. Abschließend glaube ich, dass gut zu arbeiten auch bedeutet, sich ausruhen zu können.',
   },
 ];

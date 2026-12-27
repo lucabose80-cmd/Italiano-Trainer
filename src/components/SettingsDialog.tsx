@@ -206,7 +206,7 @@ export function SettingsDialog({
         <div className="setting-row">
           <div>
             <strong>Sprachtempo (it-IT)</strong>
-            <div className="muted" style={{ fontSize: '0.8rem' }}>Standard für Bestell-Simulator</div>
+            <div className="muted" style={{ fontSize: '0.8rem' }}>Tempo beim Vorlesen</div>
           </div>
           <div className="segmented">
             <button

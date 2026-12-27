@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { DIALOGUE_BANK } from '../data/dialogueBank';
 import { CoreCefrLevel, LevelFocus, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { scrambleChunks, seededShuffle } from '../utils/shuffle';
 import { speakItalian, stopSpeaking } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 
@@ -29,6 +30,7 @@ export function SmalltalkTrainerView({
   const [idx, setIdx] = useState(0);
   const [built, setBuilt] = useState<string[]>([]);
   const [typed, setTyped] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
   const [checked, setChecked] = useState<{ ok: boolean; hint?: string } | null>(null);
 
   const list = DIALOGUE_BANK.filter(
@@ -38,7 +40,7 @@ export function SmalltalkTrainerView({
   );
   const pool = list.length > 0 ? list : DIALOGUE_BANK;
   const scenario = pool[idx % pool.length];
-  const choices = [scenario.bestReplyIt, ...scenario.distractors].sort((a, b) => a.localeCompare(b));
+  const choices = seededShuffle([scenario.bestReplyIt, ...scenario.distractors], scenario.id);
 
   useEffect(() => {
     if (autoSpeak && scenario?.speakerLineIt) {
@@ -158,13 +160,17 @@ export function SmalltalkTrainerView({
             {choices.map((c) => {
               let cls = 'choice-btn';
               if (checked && c === scenario.bestReplyIt) cls += ' correct';
+              else if (checked && c === picked) cls += ' wrong';
               return (
                 <button
                   key={c}
                   type="button"
                   className={cls}
                   disabled={Boolean(checked)}
-                  onClick={() => submit(c)}
+                  onClick={() => {
+                    setPicked(c);
+                    submit(c);
+                  }}
                 >
                   {c}
                 </button>
@@ -196,7 +202,7 @@ export function SmalltalkTrainerView({
               </div>
             </div>
             <div className="row-wrap">
-              {[...scenario.chunks].sort().map((chunk) => (
+              {scrambleChunks(scenario.chunks, scenario.id).map((chunk) => (
                 <button
                   key={chunk}
                   type="button"
@@ -234,6 +240,9 @@ export function SmalltalkTrainerView({
               value={typed}
               disabled={Boolean(checked)}
               onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && typed.trim()) submit(typed);
+              }}
             />
             {!checked && (
               <button

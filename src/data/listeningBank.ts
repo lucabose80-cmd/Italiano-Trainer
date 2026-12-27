@@ -41,7 +41,7 @@ export const ITALIAN_LISTENING_BANK: ItalianListeningExercise[] = [
     level: 'A1',
     titleDe: 'Hotel Check-in',
     situationDe: 'An der Rezeption.',
-    spokenIt: 'Buonasera, la sua camera è la numero ventitre al secondo piano. La colazione è dalle sette alle dieci.',
+    spokenIt: 'Buonasera, la sua camera è la numero ventitré al secondo piano. La colazione è dalle sette alle dieci.',
     questionDe: 'In welchem Stock liegt das Zimmer?',
     choices: ['Im Erdgeschoss', 'Im 2. Stock', 'Im 3. Stock'],
     answer: 'Im 2. Stock',

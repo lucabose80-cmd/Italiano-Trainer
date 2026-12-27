@@ -96,6 +96,7 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
     readingProgress:
       raw.readingProgress && typeof raw.readingProgress === 'object' ? raw.readingProgress : {},
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : defaults.updatedAt,
+    resetAt: typeof raw.resetAt === 'string' ? raw.resetAt : null,
   };
 }
 
@@ -130,7 +131,7 @@ export function importUserStateJson(json: string): UserState {
 }
 
 export function resetUserState(): UserState {
-  const fresh = createDefaultState();
+  const fresh: UserState = { ...createDefaultState(), resetAt: new Date().toISOString() };
   saveUserState(fresh);
   return fresh;
 }

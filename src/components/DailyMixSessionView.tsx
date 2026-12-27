@@ -145,8 +145,16 @@ export function DailyMixSessionView({
     onExit();
   };
 
-  const next = () => {
-    const upcoming = activeExercises[index + 1];
+  const next = (justSkippedKey?: string) => {
+    // Gerade als bekannt markierte Wörter werden nicht mehr abgefragt und auch nicht vorgelesen.
+    const upcoming = activeExercises
+      .slice(index + 1)
+      .find(
+        (item) =>
+          item.kind === 'learn_vocab' ||
+          item.kind === 'learn_grammar' ||
+          item.srsKey !== justSkippedKey,
+      );
     setIndex((i) => i + 1);
     setSelectedChoice(null);
     setBuiltChunks([]);
@@ -170,6 +178,17 @@ export function DailyMixSessionView({
     const totalQ = Math.max(1, quizCount);
     const pct = quizCount > 0 ? Math.round((sessionCorrect / totalQ) * 100) : 100;
     const passed = isLevelCheck ? pct >= 80 : true;
+    const checkTitle = passed
+      ? `Stufe ${isLevelCheck} bestanden!`
+      : pct >= 60
+        ? `Fast geschafft (${isLevelCheck}-Check)`
+        : `Noch nicht bestanden (${isLevelCheck}-Check)`;
+    const lessonTitle =
+      pct >= 80
+        ? 'Perfetto! Lektion geschafft.'
+        : pct >= 50
+          ? 'Gut gemacht! Lektion beendet.'
+          : 'Lektion beendet. Übung macht den Meister!';
     return (
       <div className="card stack" style={{ textAlign: 'center', alignItems: 'center', padding: 32 }}>
         {isLevelCheck ? (
@@ -178,16 +197,12 @@ export function DailyMixSessionView({
           <CheckCircle2 size={46} color="var(--sage)" />
         )}
         <h2 className="display-title">
-          {isLevelCheck
-            ? passed
-              ? `Stufe ${isLevelCheck} bestanden!`
-              : `Fast geschafft (${isLevelCheck}-Check)`
-            : 'Perfetto! Lektion geschafft.'}
+          {isLevelCheck ? checkTitle : lessonTitle}
         </h2>
         <p className="muted" style={{ margin: 0 }}>
           {quizCount > 0
             ? `${sessionCorrect} von ${quizCount} Aufgaben richtig (${pct}%)`
-            : 'Alle neuen Karten als bekannt markiert'}
+            : 'Alle Karten durchgesehen'}
           {isLevelCheck
             ? passed
               ? ' · Meilenstein gespeichert!'
@@ -273,7 +288,7 @@ export function DailyMixSessionView({
           )}
 
           <div className="row-wrap" style={{ marginTop: 6 }}>
-            <button type="button" className="btn-primary" onClick={next}>
+            <button type="button" className="btn-primary" onClick={() => next()}>
               Verstanden — weiter
             </button>
             <button
@@ -282,7 +297,7 @@ export function DailyMixSessionView({
               onClick={() => {
                 onMarkKnown?.(ex.srsKey);
                 setSkippedKeys((prev) => [...prev, ex.srsKey]);
-                next();
+                next(ex.srsKey);
               }}
             >
               Kann ich schon
@@ -362,7 +377,7 @@ export function DailyMixSessionView({
             </div>
           )}
 
-          <button type="button" className="btn-primary" style={{ alignSelf: 'flex-start' }} onClick={next}>
+          <button type="button" className="btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => next()}>
             Verstanden — jetzt üben
           </button>
         </article>
@@ -573,7 +588,7 @@ export function DailyMixSessionView({
                   <SpeakButton text={feedbackSpeakText} speed="slow" label="Langsam" />
                 </>
               )}
-              <button type="button" className="btn-primary" onClick={next}>
+              <button type="button" className="btn-primary" onClick={() => next()}>
                 {index + 1 >= activeExercises.length ? 'Ergebnis ansehen' : 'Weiter'}
               </button>
             </div>
