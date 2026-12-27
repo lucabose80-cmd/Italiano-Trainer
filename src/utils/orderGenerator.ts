@@ -98,7 +98,7 @@ export function generateOrderExercise(
     return mods ? `${line.item.nameIt} ${mods}` : line.item.nameIt;
   });
   const partsDe = lines.map((line) => {
-    const mods = line.modifiers.map((m) => m.labelDe).join(', ');
+    const mods = line.modifiers.map((m) => m.labelDe.charAt(0).toLowerCase() + m.labelDe.slice(1)).join(', ');
     return mods ? `${line.item.nameDe} (${mods})` : line.item.nameDe;
   });
 
@@ -131,7 +131,7 @@ export function generateOrderExercise(
   }
 
   const spokenScriptIt = `${greeting} ${leadIt} ${joinedIt}, ${PLACE_LABELS[place].it}. ${closingIt}`;
-  const spokenScriptDe = `${greeting} ${leadDe} ${joinedDe}, ${PLACE_LABELS[place].phraseDe}. ${closingDe}`;
+  const spokenScriptDe = `${greeting} ${leadDe}: ${joinedDe}, ${PLACE_LABELS[place].phraseDe}. ${closingDe}`;
 
   const totalEur = Number(lines.reduce((sum, l) => sum + l.item.priceEur, 0).toFixed(2));
   const places: OrderPlace[] = ['al_banco', 'al_tavolo', 'da_portare_via'];

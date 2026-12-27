@@ -8,7 +8,7 @@ import {
   TextFitTier,
 } from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
-import { generateItalianListening } from '../utils/practiceGenerators';
+import { generateDifferent, generateItalianListening } from '../utils/practiceGenerators';
 import { seededShuffle } from '../utils/shuffle';
 import { speakItalian } from '../utils/tts';
 
@@ -86,7 +86,9 @@ export function ListeningTrainerView({
 
   const generateFresh = () => {
     const target: CefrLevel = level === 'ALL' ? recommendedLevel : level;
-    setGeneratedItem(generateItalianListening(target, Date.now() + genSeed));
+    setGeneratedItem((prev) =>
+      generateDifferent((seed) => generateItalianListening(target, seed), Date.now() + genSeed, (x) => x.spokenIt, prev),
+    );
     setGenSeed((s) => s + 1);
     setPicked(null);
     setShowTranscript(false);

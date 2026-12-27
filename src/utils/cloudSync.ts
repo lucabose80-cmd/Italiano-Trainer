@@ -7,6 +7,7 @@ import {
   SrsEntry,
   UserState,
 } from '../types/italian';
+import { isGeneratedKey } from './practiceGenerators';
 
 export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'offline';
 
@@ -92,6 +93,7 @@ export function mergeUserStateWithRemote(
   const mergedSrs: Record<string, SrsEntry> = { ...local.srs };
   if (remote.srs && typeof remote.srs === 'object') {
     for (const [key, rEntry] of Object.entries(remote.srs)) {
+      if (isGeneratedKey(key)) continue;
       const lEntry = mergedSrs[key];
       if (!lEntry || rEntry.lastSeenAt > lEntry.lastSeenAt || rEntry.seen > lEntry.seen) {
         mergedSrs[key] = rEntry;
@@ -115,6 +117,7 @@ export function mergeUserStateWithRemote(
   };
   if (remote.readingProgress && typeof remote.readingProgress === 'object') {
     for (const [id, r] of Object.entries(remote.readingProgress)) {
+      if (isGeneratedKey(id)) continue;
       const l = mergedReading[id];
       if (!l || (r.bestScore ?? 0) > (l.bestScore ?? 0)) {
         mergedReading[id] = {

@@ -10,9 +10,11 @@ import { mergeUserStateWithRemote } from '../cloudSync';
 import { evaluateItalianAnswer } from '../italianEvaluator';
 import { generateOrderExercise, isModifierSensible } from '../orderGenerator';
 import {
+  generateDifferent,
   generateItalianListening,
   generateItalianReading,
   generateItalianWriting,
+  isGeneratedKey,
 } from '../practiceGenerators';
 import { scrambleChunks, seededShuffle } from '../shuffle';
 import {
@@ -21,6 +23,7 @@ import {
   getEffectiveStreak,
   getVocabAcceptedAnswers,
   getWeakSrsCount,
+  recordAnswerResult,
 } from '../srsEngine';
 import { createDefaultState } from '../storage';
 
@@ -95,9 +98,12 @@ describe('Abwechslung', () => {
 
   it('varies every answer of the generated exercises', () => {
     for (const level of ['A1', 'A2', 'B1'] as const) {
-      expect(new Set(seeds.map((s) => generateItalianListening(level, s).answer)).size).toBe(3);
+      const items = seeds.map((s) => generateItalianListening(level, s));
+      expect(new Set(items.map((i) => i.answer)).size).toBeGreaterThanOrEqual(6);
+      expect(new Set(items.map((i) => i.titleDe)).size).toBeGreaterThanOrEqual(3);
+      for (const i of items) expect(i.choices).toContain(i.answer);
     }
-    for (const level of ['A1', 'A2'] as const) {
+    for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
       const passages = seeds.map((s) => generateItalianReading(level, s));
       for (const q of [0, 1, 2]) {
         expect(new Set(passages.map((p) => p.questions[q].answer)).size).toBeGreaterThanOrEqual(3);
@@ -121,6 +127,34 @@ describe('Abwechslung', () => {
       expect(order.spokenScriptIt.includes('il conto')).toBe(order.place === 'al_tavolo');
       expect(order.spokenScriptDe).not.toMatch(/am tisch|an der theke|zum mitnehmen/);
     }
+  });
+});
+
+describe('Einbindung der Generatoren', () => {
+  it('creates a different text for every reading level', () => {
+    const texts = (['A1', 'A2', 'B1', 'B2'] as const).map((l) => generateItalianReading(l, seeds[0]));
+    expect(new Set(texts.map((t) => t.genreDe)).size).toBe(4);
+    expect(texts.map((t) => t.level)).toEqual(['A1', 'A2', 'B1', 'B2']);
+  });
+
+  it('never shows the same exercise twice in a row', () => {
+    let prev = generateItalianListening('B1', 1);
+    for (const seed of seeds) {
+      const next = generateDifferent((x) => generateItalianListening('B1', x), seed, (x) => x.spokenIt, prev);
+      expect(next.spokenIt).not.toBe(prev.spokenIt);
+      prev = next;
+    }
+  });
+
+  it('counts generated exercises for the day without storing them', () => {
+    const passage = generateItalianReading('B2', seeds[0]);
+    const after = recordAnswerResult(createDefaultState(), `read:${passage.questions[0].id}`, true);
+    expect(after.todayStats.answered).toBe(1);
+    expect(after.streakDays).toBe(1);
+    expect(after.srs).toEqual({});
+    const writing = generateItalianWriting('B1', seeds[0]);
+    expect(isGeneratedKey(`write:${writing.id}`)).toBe(true);
+    expect(isGeneratedKey('vocab:v-001')).toBe(false);
   });
 });
 

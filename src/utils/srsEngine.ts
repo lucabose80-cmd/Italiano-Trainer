@@ -13,6 +13,7 @@ import {
   UserState,
   VocabItem,
 } from '../types/italian';
+import { isGeneratedKey } from './practiceGenerators';
 import { normalizeItalian } from './italianEvaluator';
 import { getShiftedDate, loadDailyResetHour } from './resetHour';
 import { scrambleChunks, shuffle } from './shuffle';
@@ -123,10 +124,12 @@ export function recordAnswerResult(
     history: nextHistory,
     streakDays: nextStreak,
     lastActiveDate: today,
-    srs: {
-      ...state.srs,
-      [srsKey]: updateSrsEntry(state.srs[srsKey], srsKey, isCorrect, today),
-    },
+    srs: isGeneratedKey(srsKey)
+      ? state.srs
+      : {
+          ...state.srs,
+          [srsKey]: updateSrsEntry(state.srs[srsKey], srsKey, isCorrect, today),
+        },
     updatedAt: new Date().toISOString(),
   };
 }

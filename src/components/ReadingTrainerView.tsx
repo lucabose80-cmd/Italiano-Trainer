@@ -14,7 +14,7 @@ import {
   TextFitTier,
 } from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
-import { generateItalianReading } from '../utils/practiceGenerators';
+import { generateDifferent, generateItalianReading } from '../utils/practiceGenerators';
 import { seededShuffle } from '../utils/shuffle';
 import { SpeakButton } from './SpeakButton';
 
@@ -92,7 +92,9 @@ export function ReadingTrainerView({
 
   const generateFresh = () => {
     const target: CefrLevel = level === 'ALL' ? recommendedLevel : level;
-    setGeneratedPassage(generateItalianReading(target, Date.now() + genSeed));
+    setGeneratedPassage((prev) =>
+      generateDifferent((seed) => generateItalianReading(target, seed), Date.now() + genSeed, (x) => x.textIt, prev),
+    );
     setGenSeed((s) => s + 1);
     setStep('read');
     setAnswers({});
@@ -318,7 +320,11 @@ export function ReadingTrainerView({
                     {score} von {total} richtig ({pct} %) — {verdict}
                   </div>
                   <div className="muted" style={{ fontSize: '0.82rem', marginTop: 2 }}>
-                    {pct >= 66 ? 'Als verstanden gespeichert ✓' : 'Ab 2 von 3 richtigen Antworten gilt der Text als bestanden.'}
+                    {pct >= 66
+                      ? generatedPassage
+                        ? 'Zählt für dein Tagesziel ✓'
+                        : 'Als verstanden gespeichert ✓'
+                      : 'Ab 2 von 3 richtigen Antworten gilt der Text als bestanden.'}
                   </div>
                 </div>
                 <div className="row-wrap">
