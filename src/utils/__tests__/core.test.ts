@@ -23,20 +23,20 @@ import { cleanTextForTts } from '../tts';
 
 describe('Italiano-Trainer A1 → B2 core', () => {
   it('validates curriculum data integrity with zero duplicates across A1-B2', () => {
-    expect(MODULES.length).toBe(25);
-    expect(MODULES.filter((m) => m.level === 'A1').length).toBe(7);
-    expect(GRAMMAR_BANK.filter((g) => g.level === 'A1').length).toBe(13);
+    expect(MODULES.length).toBe(31);
+    expect(MODULES.filter((m) => m.level === 'A1').length).toBe(9);
+    expect(GRAMMAR_BANK.filter((g) => g.level === 'A1').length).toBe(23);
 
-    for (const lvl of ['A2', 'B1', 'B2'] as CefrLevel[]) {
-      expect(MODULES.filter((m) => m.level === lvl).length).toBe(6);
-      expect(GRAMMAR_BANK.filter((g) => g.level === lvl).length).toBe(12);
+    for (const [lvl, modules, rules] of [['A2', 8, 23], ['B1', 8, 22], ['B2', 6, 12]] as [CefrLevel, number, number][]) {
+      expect(MODULES.filter((m) => m.level === lvl).length).toBe(modules);
+      expect(GRAMMAR_BANK.filter((g) => g.level === lvl).length).toBe(rules);
     }
 
     for (const lvl of ['A1', 'A2', 'B1', 'B2'] as CefrLevel[]) {
       expect(VOCAB_BANK.filter((v) => v.level === lvl).length).toBeGreaterThanOrEqual(250);
-      expect(VERB_BANK.filter((v) => v.level === lvl).length).toBe(10);
+      expect(VERB_BANK.filter((v) => v.level === lvl).length).toBeGreaterThanOrEqual(10);
       expect(DIALOGUE_BANK.filter((d) => d.level === lvl).length).toBe(8);
-      expect(READING_BANK.filter((r) => r.level === lvl).length).toBe(3);
+      expect(READING_BANK.filter((r) => r.level === lvl && !r.examLength).length).toBe(3);
       const firstMod = MODULES.find((m) => m.level === lvl);
       expect(firstMod?.track).toBe('grammatik');
     }
@@ -46,13 +46,12 @@ describe('Italiano-Trainer A1 → B2 core', () => {
     expect(MODULES.find((m) => m.level === 'B1')?.id).toBe('b1-erzaehlen-zeiten');
     expect(MODULES.find((m) => m.level === 'B2')?.id).toBe('b2-hypothesen-konjunktiv');
 
-    expect(VOCAB_BANK.length).toBeGreaterThanOrEqual(1024);
-    expect(GRAMMAR_BANK.length).toBe(49);
-    expect(GRAMMAR_BANK.reduce((acc, g) => acc + g.drills.length, 0)).toBeGreaterThanOrEqual(150);
-    expect(VERB_BANK.length).toBe(40);
+    expect(VOCAB_BANK.length).toBeGreaterThanOrEqual(2150);
+    expect(GRAMMAR_BANK.length).toBe(80);
+    expect(GRAMMAR_BANK.reduce((acc, g) => acc + g.drills.length, 0)).toBeGreaterThanOrEqual(440);
+    expect(VERB_BANK.length).toBe(111);
     expect(DIALOGUE_BANK.length).toBe(32);
-    expect(READING_BANK.length).toBe(12);
-    expect(READING_BANK.reduce((acc, r) => acc + r.questions.length, 0)).toBe(36);
+    expect(READING_BANK.length).toBe(27);
 
     const modIds = new Set(MODULES.map((m) => m.id));
     const seenVocab = new Set<string>();

@@ -3,6 +3,7 @@ import { LevelFocus, ReadingPassageProgress, SrsEntry, TtsSpeed } from '../types
 import { ListeningTrainerView } from './ListeningTrainerView';
 import { ReadingTrainerView } from './ReadingTrainerView';
 import { SmalltalkTrainerView } from './SmalltalkTrainerView';
+import { SpeakingTrainerView } from './SpeakingTrainerView';
 import { WritingTrainerView } from './WritingTrainerView';
 
 interface PracticeHubViewProps {
@@ -26,7 +27,7 @@ export function PracticeHubView({
   onRecordAnswer,
   onCompletePassage,
 }: PracticeHubViewProps) {
-  const [tab, setTab] = useState<'dialogue' | 'listening' | 'reading' | 'writing'>('dialogue');
+  const [tab, setTab] = useState<'dialogue' | 'listening' | 'reading' | 'writing' | 'speaking'>('dialogue');
 
   return (
     <div className="stack">
@@ -50,6 +51,9 @@ export function PracticeHubView({
         <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'writing'} onClick={() => setTab('writing')}>
           Schreiben
         </button>
+        <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'speaking'} onClick={() => setTab('speaking')}>
+          Sprechen
+        </button>
       </div>
 
       {tab === 'dialogue' ? (
@@ -66,7 +70,7 @@ export function PracticeHubView({
           readingProgress={readingProgress}
           hapticsEnabled={hapticsEnabled}
           onRecordAnswer={onRecordAnswer}
-          onCompleteListening={(key, ok) => onCompletePassage(key, ok ? 1 : 0, 1)}
+          onCompleteListening={onCompletePassage}
         />
       ) : tab === 'reading' ? (
         <ReadingTrainerView
@@ -76,6 +80,14 @@ export function PracticeHubView({
           hapticsEnabled={hapticsEnabled}
           onRecordAnswer={onRecordAnswer}
           onCompletePassage={onCompletePassage}
+        />
+      ) : tab === 'speaking' ? (
+        <SpeakingTrainerView
+          defaultLevelFocus={defaultLevelFocus}
+          readingProgress={readingProgress}
+          hapticsEnabled={hapticsEnabled}
+          onRecordAnswer={onRecordAnswer}
+          onCompleteSpeaking={onCompletePassage}
         />
       ) : (
         <WritingTrainerView

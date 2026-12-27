@@ -87,8 +87,8 @@ export const GRAMMAR_A2: GrammarCard[] = [
       { it: 'Da bambino bevevo sempre latte caldo.', de: 'Als Kind trank ich immer warme Milch.' },
     ],
     drills: [
-      { id: 'gd-imp-1', grammarId: 'g-imperfetto', type: 'cloze', promptDe: 'Wetter gestern: „Es regnete“:', sentenceIt: 'Ieri ___, ma oggi c’è il sole.', answer: 'pioveva', choices: ['pioveva', 'ha piovuto', 'piove', 'pioverà'], explanationDe: 'Wetterzustände in der Vergangenheit stehen im Imperfetto.' },
-      { id: 'gd-imp-2', grammarId: 'g-imperfetto', type: 'cloze', promptDe: '„Gestern war ich sehr müde“:', sentenceIt: 'Ieri ___ molto stanco.', answer: 'ero', choices: ['ero', 'sono stato', 'sarò', 'sono'], explanationDe: 'Zustände → Imperfetto: ero.' },
+      { id: 'gd-imp-1', grammarId: 'g-imperfetto', type: 'cloze', promptDe: '„Als ich hinausging, regnete es“ (Kulisse):', sentenceIt: 'Quando sono uscito, ___ ancora.', answer: 'pioveva', choices: ['pioveva', 'ha piovuto', 'piove', 'pioverà'], explanationDe: 'Wetterzustände in der Vergangenheit stehen im Imperfetto.' },
+      { id: 'gd-imp-2', grammarId: 'g-imperfetto', type: 'cloze', promptDe: '„Gestern war ich sehr müde“:', sentenceIt: 'Ieri ___ molto stanco.', answer: 'ero', choices: ['ero', 'eri', 'sarò', 'sono'], explanationDe: 'Zustände → Imperfetto: ero.' },
       { id: 'gd-imp-3', grammarId: 'g-imperfetto', type: 'cloze', promptDe: '„Früher machte ich immer den Kaffee“:', sentenceIt: 'Da giovane ___ sempre il caffè.', answer: 'facevo', choices: ['facevo', 'ho fatto', 'faccio', 'farò'], explanationDe: 'fare im Imperfetto: io facevo.' },
     ],
   },
