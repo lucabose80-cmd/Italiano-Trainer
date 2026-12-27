@@ -1,16 +1,34 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronRight, HelpCircle, RotateCcw, Sparkles } from 'lucide-react';
 import { WRITING_BANK, WritingTask } from '../data/writingBank';
-import { CefrLevel, LevelFocus, ReadingPassageProgress } from '../types/italian';
+import { CefrLevel, LevelFocus, ReadingPassageProgress, SrsEntry } from '../types/italian';
+import {
+  assessItalianTextFit,
+  getRecommendedItalianLevel,
+  TextFitTier,
+} from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
 import { generateItalianWriting } from '../utils/practiceGenerators';
 import { SpeakButton } from './SpeakButton';
 
 interface WritingTrainerViewProps {
   defaultLevelFocus: LevelFocus;
+  srs: Record<string, SrsEntry>;
   readingProgress: Record<string, ReadingPassageProgress>;
   hapticsEnabled: boolean;
   onCompleteWriting: (key: string, score: number, total: number) => void;
+}
+
+const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
+
+function fitBadgeStyle(tier: TextFitTier): React.CSSProperties | undefined {
+  if (tier === 'stretch') {
+    return { background: 'rgba(217, 119, 6, 0.14)', color: '#b45309' };
+  }
+  if (tier === 'hard') {
+    return { background: 'rgba(220, 38, 38, 0.12)', color: '#b91c1c' };
+  }
+  return undefined;
 }
 
 function countWords(text: string): number {
@@ -21,6 +39,7 @@ function countWords(text: string): number {
 
 export function WritingTrainerView({
   defaultLevelFocus,
+  srs,
   readingProgress,
   hapticsEnabled,
   onCompleteWriting,
@@ -36,13 +55,29 @@ export function WritingTrainerView({
   const [evaluated, setEvaluated] = useState(false);
   const [checks, setChecks] = useState<[boolean, boolean, boolean]>([false, false, false]);
 
-  const pool = useMemo(
-    () => (level === 'ALL' ? WRITING_BANK : WRITING_BANK.filter((w) => w.level === level)),
-    [level],
+  const recommendedLevel = useMemo(
+    () => getRecommendedItalianLevel(srs, defaultLevelFocus),
+    [srs, defaultLevelFocus],
   );
+
+  const pool = useMemo(() => {
+    const base = level === 'ALL' ? WRITING_BANK : WRITING_BANK.filter((w) => w.level === level);
+    return base
+      .map((w, idx) => ({
+        w,
+        idx,
+        rank: FIT_ORDER[assessItalianTextFit(w.level, srs, defaultLevelFocus).tier],
+      }))
+      .sort((a, b) => a.rank - b.rank || a.idx - b.idx)
+      .map((entry) => entry.w);
+  }, [level, srs, defaultLevelFocus]);
 
   const currentIdx = Math.max(0, pool.findIndex((w) => w.id === selectedId));
   const task = generatedTask ?? pool[currentIdx] ?? pool[0];
+  const fit = useMemo(
+    () => assessItalianTextFit(task.level, srs, defaultLevelFocus),
+    [task.level, srs, defaultLevelFocus],
+  );
   const progressKey = `write:${task.id}`;
   const isDone = Boolean(readingProgress[progressKey]?.passed);
   const wordCount = countWords(text);
@@ -59,8 +94,7 @@ export function WritingTrainerView({
   };
 
   const generateFresh = () => {
-    const levels: CefrLevel[] = ['A1', 'A2', 'B1'];
-    const target: CefrLevel = level === 'ALL' ? levels[genSeed % levels.length] : level;
+    const target: CefrLevel = level === 'ALL' ? recommendedLevel : level;
     setGeneratedTask(generateItalianWriting(target, Date.now() + genSeed));
     setGenSeed((s) => s + 1);
     setText('');
@@ -139,6 +173,12 @@ export function WritingTrainerView({
         <div>
           <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
             <span className="badge accent">{task.level}</span>
+            <span
+              className={fit.tier === 'fit' ? 'badge sage' : 'badge'}
+              style={fitBadgeStyle(fit.tier)}
+            >
+              {fit.labelDe}
+            </span>
             <span className="muted" style={{ fontSize: '0.78rem' }}>Ziel: mind. {task.minWords} Wörter</span>
             {isDone && (
               <span className="badge sage">

@@ -1,21 +1,40 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronRight, Eye, EyeOff, Sparkles, Volume2 } from 'lucide-react';
 import { ITALIAN_LISTENING_BANK, ItalianListeningExercise } from '../data/listeningBank';
-import { CefrLevel, LevelFocus, ReadingPassageProgress } from '../types/italian';
+import { CefrLevel, LevelFocus, ReadingPassageProgress, SrsEntry } from '../types/italian';
+import {
+  assessItalianTextFit,
+  getRecommendedItalianLevel,
+  TextFitTier,
+} from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
 import { generateItalianListening } from '../utils/practiceGenerators';
 import { speakItalian } from '../utils/tts';
 
 interface ListeningTrainerViewProps {
   defaultLevelFocus: LevelFocus;
+  srs: Record<string, SrsEntry>;
   readingProgress: Record<string, ReadingPassageProgress>;
   hapticsEnabled: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onCompleteListening: (key: string, correct: boolean) => void;
 }
 
+const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
+
+function fitBadgeStyle(tier: TextFitTier): React.CSSProperties | undefined {
+  if (tier === 'stretch') {
+    return { background: 'rgba(217, 119, 6, 0.14)', color: '#b45309' };
+  }
+  if (tier === 'hard') {
+    return { background: 'rgba(220, 38, 38, 0.12)', color: '#b91c1c' };
+  }
+  return undefined;
+}
+
 export function ListeningTrainerView({
   defaultLevelFocus,
+  srs,
   readingProgress,
   hapticsEnabled,
   onRecordAnswer,
@@ -30,16 +49,32 @@ export function ListeningTrainerView({
   const [picked, setPicked] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(false);
 
-  const pool = useMemo(
-    () =>
+  const recommendedLevel = useMemo(
+    () => getRecommendedItalianLevel(srs, defaultLevelFocus),
+    [srs, defaultLevelFocus],
+  );
+
+  const pool = useMemo(() => {
+    const base =
       level === 'ALL'
         ? ITALIAN_LISTENING_BANK
-        : ITALIAN_LISTENING_BANK.filter((i) => i.level === level),
-    [level],
-  );
+        : ITALIAN_LISTENING_BANK.filter((i) => i.level === level);
+    return base
+      .map((i, idx) => ({
+        i,
+        idx,
+        rank: FIT_ORDER[assessItalianTextFit(i.level, srs, defaultLevelFocus).tier],
+      }))
+      .sort((a, b) => a.rank - b.rank || a.idx - b.idx)
+      .map((entry) => entry.i);
+  }, [level, srs, defaultLevelFocus]);
 
   const currentIdx = Math.max(0, pool.findIndex((i) => i.id === selectedId));
   const item = generatedItem ?? pool[currentIdx] ?? pool[0];
+  const fit = useMemo(
+    () => assessItalianTextFit(item.level, srs, defaultLevelFocus),
+    [item.level, srs, defaultLevelFocus],
+  );
   const progressKey = `listen:${item.id}`;
   const isDone = Boolean(readingProgress[progressKey]?.passed);
   const isCorrect = picked === item.answer;
@@ -52,8 +87,7 @@ export function ListeningTrainerView({
   };
 
   const generateFresh = () => {
-    const levels: CefrLevel[] = ['A1', 'A2', 'B1'];
-    const target: CefrLevel = level === 'ALL' ? levels[genSeed % levels.length] : level;
+    const target: CefrLevel = level === 'ALL' ? recommendedLevel : level;
     setGeneratedItem(generateItalianListening(target, Date.now() + genSeed));
     setGenSeed((s) => s + 1);
     setPicked(null);
@@ -127,6 +161,12 @@ export function ListeningTrainerView({
         <div>
           <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
             <span className="badge accent">{item.level}</span>
+            <span
+              className={fit.tier === 'fit' ? 'badge sage' : 'badge'}
+              style={fitBadgeStyle(fit.tier)}
+            >
+              {fit.labelDe}
+            </span>
             <span className="muted" style={{ fontSize: '0.78rem' }}>{item.situationDe}</span>
             {isDone && (
               <span className="badge sage">

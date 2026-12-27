@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LevelFocus, ReadingPassageProgress, TtsSpeed } from '../types/italian';
+import { LevelFocus, ReadingPassageProgress, SrsEntry, TtsSpeed } from '../types/italian';
 import { ListeningTrainerView } from './ListeningTrainerView';
 import { ReadingTrainerView } from './ReadingTrainerView';
 import { SmalltalkTrainerView } from './SmalltalkTrainerView';
@@ -7,6 +7,7 @@ import { WritingTrainerView } from './WritingTrainerView';
 
 interface PracticeHubViewProps {
   defaultLevelFocus: LevelFocus;
+  srs: Record<string, SrsEntry>;
   autoSpeak?: boolean;
   ttsSpeed?: TtsSpeed;
   readingProgress: Record<string, ReadingPassageProgress>;
@@ -17,6 +18,7 @@ interface PracticeHubViewProps {
 
 export function PracticeHubView({
   defaultLevelFocus,
+  srs,
   autoSpeak = true,
   ttsSpeed = 'normal',
   readingProgress,
@@ -60,6 +62,7 @@ export function PracticeHubView({
       ) : tab === 'listening' ? (
         <ListeningTrainerView
           defaultLevelFocus={defaultLevelFocus}
+          srs={srs}
           readingProgress={readingProgress}
           hapticsEnabled={hapticsEnabled}
           onRecordAnswer={onRecordAnswer}
@@ -68,6 +71,7 @@ export function PracticeHubView({
       ) : tab === 'reading' ? (
         <ReadingTrainerView
           defaultLevelFocus={defaultLevelFocus}
+          srs={srs}
           readingProgress={readingProgress}
           hapticsEnabled={hapticsEnabled}
           onRecordAnswer={onRecordAnswer}
@@ -76,6 +80,7 @@ export function PracticeHubView({
       ) : (
         <WritingTrainerView
           defaultLevelFocus={defaultLevelFocus}
+          srs={srs}
           readingProgress={readingProgress}
           hapticsEnabled={hapticsEnabled}
           onCompleteWriting={onCompletePassage}

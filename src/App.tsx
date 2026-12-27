@@ -496,6 +496,7 @@ export function App() {
         ) : tab === 'smalltalk' ? (
           <PracticeHubView
             defaultLevelFocus={state.settings.targetLevel}
+            srs={state.srs}
             autoSpeak={state.settings.autoSpeak}
             ttsSpeed={state.settings.ttsSpeed}
             readingProgress={state.readingProgress ?? {}}

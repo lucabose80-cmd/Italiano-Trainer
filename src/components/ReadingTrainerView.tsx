@@ -1,23 +1,48 @@
 import { useMemo, useState } from 'react';
 import { BookOpenCheck, CheckCircle2, ChevronRight, Eye, EyeOff, RotateCcw, Sparkles } from 'lucide-react';
 import { READING_BANK } from '../data/readingBank';
-import { CefrLevel, LevelFocus, ReadingPassage, ReadingPassageProgress } from '../types/italian';
+import {
+  CefrLevel,
+  LevelFocus,
+  ReadingPassage,
+  ReadingPassageProgress,
+  SrsEntry,
+} from '../types/italian';
+import {
+  assessItalianTextFit,
+  getRecommendedItalianLevel,
+  TextFitTier,
+} from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
 import { generateItalianReading } from '../utils/practiceGenerators';
 import { SpeakButton } from './SpeakButton';
 
 interface ReadingTrainerViewProps {
   defaultLevelFocus: LevelFocus;
+  srs: Record<string, SrsEntry>;
   readingProgress: Record<string, ReadingPassageProgress>;
   hapticsEnabled: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onCompletePassage: (passageId: string, score: number, total: number) => void;
 }
 
+const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
+
+function fitBadgeStyle(tier: TextFitTier): React.CSSProperties | undefined {
+  if (tier === 'stretch') {
+    return { background: 'rgba(217, 119, 6, 0.14)', color: '#b45309' };
+  }
+  if (tier === 'hard') {
+    return { background: 'rgba(220, 38, 38, 0.12)', color: '#b91c1c' };
+  }
+  return undefined;
+}
+
 type Step = 'read' | 'quiz' | 'result';
 
 export function ReadingTrainerView({
   defaultLevelFocus,
+  srs,
   readingProgress,
   hapticsEnabled,
   onRecordAnswer,
@@ -34,13 +59,29 @@ export function ReadingTrainerView({
   const [showTextInQuiz, setShowTextInQuiz] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
-  const pool = useMemo(
-    () => (level === 'ALL' ? READING_BANK : READING_BANK.filter((r) => r.level === level)),
-    [level],
+  const recommendedLevel = useMemo(
+    () => getRecommendedItalianLevel(srs, defaultLevelFocus),
+    [srs, defaultLevelFocus],
   );
+
+  const pool = useMemo(() => {
+    const base = level === 'ALL' ? READING_BANK : READING_BANK.filter((r) => r.level === level);
+    return base
+      .map((r, idx) => ({
+        r,
+        idx,
+        rank: FIT_ORDER[assessItalianTextFit(r.level, srs, defaultLevelFocus).tier],
+      }))
+      .sort((a, b) => a.rank - b.rank || a.idx - b.idx)
+      .map((entry) => entry.r);
+  }, [level, srs, defaultLevelFocus]);
 
   const currentIdx = Math.max(0, pool.findIndex((p) => p.id === selectedId));
   const passage = generatedPassage ?? pool[currentIdx] ?? pool[0];
+  const fit = useMemo(
+    () => assessItalianTextFit(passage.level, srs, defaultLevelFocus),
+    [passage.level, srs, defaultLevelFocus],
+  );
   const saved = readingProgress[passage.id];
 
   const resetForPassage = (id: string) => {
@@ -53,8 +94,7 @@ export function ReadingTrainerView({
   };
 
   const generateFresh = () => {
-    const levels: CefrLevel[] = ['A1', 'A2', 'B1'];
-    const target: CefrLevel = level === 'ALL' ? levels[genSeed % levels.length] : level;
+    const target: CefrLevel = level === 'ALL' ? recommendedLevel : level;
     setGeneratedPassage(generateItalianReading(target, Date.now() + genSeed));
     setGenSeed((s) => s + 1);
     setStep('read');
@@ -150,6 +190,12 @@ export function ReadingTrainerView({
           <div>
             <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
               <span className="badge accent">{passage.level}</span>
+              <span
+                className={fit.tier === 'fit' ? 'badge sage' : 'badge'}
+                style={fitBadgeStyle(fit.tier)}
+              >
+                {fit.labelDe}
+              </span>
               <span className="badge">{passage.genreDe}</span>
               {saved?.passed && (
                 <span className="badge sage">
