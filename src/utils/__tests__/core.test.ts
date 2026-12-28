@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAFE_MENU } from '../../data/defaultCafeMenu';
+import { buildLevelCheckSession } from '../levelCheck';
 import { DIALOGUE_BANK } from '../../data/dialogueBank';
 import { GRAMMAR_BANK } from '../../data/grammarBank';
 import { MODULES } from '../../data/modules';
@@ -12,7 +13,6 @@ import { generateOrderExercise } from '../orderGenerator';
 import {
   buildDailyMixSession,
   buildGuidedLessonSession,
-  buildLevelCheckSession,
   getLevelReadiness,
   getModuleProgress,
   markItemKnown,
@@ -144,7 +144,7 @@ describe('Italiano-Trainer A1 → B2 core', () => {
 
   it('builds 20-question milestone check sessions for A1, A2, B1, and B2', () => {
     for (const lvl of ['A1', 'A2', 'B1', 'B2'] as CefrLevel[]) {
-      const check = buildLevelCheckSession(lvl, {});
+      const check = buildLevelCheckSession(lvl, {}).exercises;
       expect(check.length).toBe(20);
       expect(check.every((e) => e.level === lvl)).toBe(true);
     }

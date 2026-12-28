@@ -308,7 +308,7 @@ function pickDistractors(item: VocabItem, field: 'it' | 'de'): string[] {
   return result;
 }
 
-function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): SessionExercise {
+export function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): SessionExercise {
   const accepted = getVocabAcceptedAnswers(item);
   const words = item.it.split(/\s+/);
 
@@ -623,79 +623,6 @@ export function buildDailyMixSession(
   }
 
   return result;
-}
-
-export function buildLevelCheckSession(
-  level: CefrLevel,
-  srs: Record<string, SrsEntry>,
-): SessionExercise[] {
-  const vocabPool = shuffle(VOCAB_BANK.filter((v) => v.level === level)).slice(0, 8);
-  const vocabExercises = vocabPool.map((v, i) =>
-    makeVocabQuizExercise(v, Math.max(1, srs[`vocab:${v.id}`]?.box ?? 1), i),
-  );
-
-  const allDrills = GRAMMAR_BANK.filter((g) => g.level === level).flatMap((g) =>
-    g.drills.map((d) => ({ g, d })),
-  );
-  const drillExercises: SessionExercise[] = shuffle(allDrills)
-    .slice(0, 6)
-    .map(({ g, d }) => ({
-      id: `chk-g-${d.id}`,
-      srsKey: `grammar:${d.id}`,
-      moduleId: g.moduleId,
-      level: g.level,
-      kind: 'grammar_drill',
-      register: 'neutral',
-      promptDe: d.promptDe,
-      promptIt: d.sentenceIt,
-      speakText: d.sentenceIt ? d.sentenceIt.replace('___', d.answer) : d.answer,
-      answer: d.answer,
-      acceptedAnswers: d.acceptedAnswers ?? [d.answer],
-      choices: d.choices ? shuffle(d.choices) : undefined,
-      chunks: d.chunks ? scrambleChunks(d.chunks) : undefined,
-      explanationDe: d.explanationDe,
-    }));
-
-  const dlgExercises: SessionExercise[] = shuffle(DIALOGUE_BANK.filter((d) => d.level === level))
-    .slice(0, 3)
-    .map((d) => ({
-      id: `chk-d-${d.id}`,
-      srsKey: `dlg:${d.id}`,
-      moduleId: d.moduleId,
-      level: d.level,
-      kind: 'dialogue_reply',
-      register: d.register,
-      promptDe: `${d.title}: Wie antwortest du passend?`,
-      promptIt: d.speakerLineIt,
-      speakText: d.speakerLineIt,
-      answer: d.bestReplyIt,
-      acceptedAnswers: d.acceptedReplies,
-      choices: shuffle([d.bestReplyIt, ...d.distractors]),
-      explanationDe: d.tipDe,
-    }));
-
-  const allReadQs = READING_BANK.filter((r) => r.level === level && !r.examLength).flatMap((r) =>
-    r.questions.map((q) => ({ r, q })),
-  );
-  const readExercises: SessionExercise[] = shuffle(allReadQs)
-    .slice(0, 3)
-    .map(({ r, q }) => ({
-      id: `chk-r-${q.id}`,
-      srsKey: `read:${q.id}`,
-      moduleId: r.moduleId,
-      level: r.level,
-      kind: 'reading_comprehension',
-      register: 'neutral',
-      promptDe: `Text „${r.title}“: ${q.questionDe}`,
-      promptIt: r.textIt,
-      speakText: r.textIt,
-      answer: q.answer,
-      acceptedAnswers: [q.answer],
-      choices: shuffle(q.choices),
-      explanationDe: q.explanationDe,
-    }));
-
-  return shuffle([...vocabExercises, ...drillExercises, ...dlgExercises, ...readExercises]).slice(0, 20);
 }
 
 export function getNextRecommendedModule(

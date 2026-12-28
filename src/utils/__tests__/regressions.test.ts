@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAFE_MENU } from '../../data/defaultCafeMenu';
+import { buildLevelCheckSession } from '../levelCheck';
 import { DIALOGUE_BANK } from '../../data/dialogueBank';
 import { GRAMMAR_BANK } from '../../data/grammarBank';
 import { getVerbAcceptedForms, VERB_BANK } from '../../data/verbBank';
@@ -20,7 +21,6 @@ import {
 } from '../practiceGenerators';
 import { scrambleChunks, seededShuffle } from '../shuffle';
 import {
-  buildLevelCheckSession,
   buildWeakDrillSession,
   getEffectiveStreak,
   getVocabAcceptedAnswers,
@@ -49,7 +49,7 @@ describe('Aufgaben sind lösbar', () => {
   it('offers exactly one correct choice per question in the level checks', () => {
     for (const level of ['A1', 'A2', 'B1', 'B2'] as const) {
       for (let run = 0; run < 40; run += 1) {
-        for (const ex of buildLevelCheckSession(level, {})) {
+        for (const ex of buildLevelCheckSession(level, {}).exercises) {
           if (!ex.choices || ex.chunks) continue;
           expect(new Set(ex.choices).size, ex.id).toBe(ex.choices.length);
           const right = ex.choices.filter((c) => evaluateItalianAnswer(c, ex.acceptedAnswers).correct);

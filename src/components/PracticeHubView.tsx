@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GraduationCap } from 'lucide-react';
 import { LevelFocus, ReadingPassageProgress, SrsEntry, TtsSpeed } from '../types/italian';
 import { ListeningTrainerView } from './ListeningTrainerView';
 import { ReadingTrainerView } from './ReadingTrainerView';
@@ -15,6 +16,7 @@ interface PracticeHubViewProps {
   hapticsEnabled: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onCompletePassage: (passageId: string, score: number, total: number) => void;
+  onOpenExam: () => void;
 }
 
 export function PracticeHubView({
@@ -26,6 +28,7 @@ export function PracticeHubView({
   hapticsEnabled,
   onRecordAnswer,
   onCompletePassage,
+  onOpenExam,
 }: PracticeHubViewProps) {
   const [tab, setTab] = useState<'dialogue' | 'listening' | 'reading' | 'writing' | 'speaking'>('dialogue');
 
@@ -37,6 +40,10 @@ export function PracticeHubView({
           Praxis-Studio
         </h1>
       </div>
+
+      <button type="button" className="btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={onOpenExam}>
+        <GraduationCap size={16} /> Prüfung simulieren
+      </button>
 
       <div className="tablist" role="tablist" aria-label="Praxis-Bereiche">
         <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'dialogue'} onClick={() => setTab('dialogue')}>

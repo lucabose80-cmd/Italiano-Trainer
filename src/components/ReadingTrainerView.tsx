@@ -13,6 +13,8 @@ import {
   getRecommendedItalianLevel,
   TextFitTier,
 } from '../utils/comprehensibleInput';
+import { createReadingTask } from '../utils/examEngine';
+import { nextFromHistory } from '../utils/examStorage';
 import { triggerHaptic } from '../utils/haptics';
 import { generateDifferent, generateItalianReading } from '../utils/practiceGenerators';
 import { seededShuffle } from '../utils/shuffle';
@@ -95,8 +97,15 @@ export function ReadingTrainerView({
 
   const generateFresh = () => {
     const target: CefrLevel = level === 'ALL' ? recommendedLevel : level;
-    setGeneratedPassage((prev) =>
-      generateDifferent((seed) => generateItalianReading(target, seed), Date.now() + genSeed, (x) => x.textIt, prev),
+    // Jede vierte Aufgabe ist kurz, die übrigen haben Prüfungslänge.
+    const fresh =
+      target === 'B2' || genSeed % 4 === 0
+        ? null
+        : nextFromHistory((history) => createReadingTask(target, history));
+    setGeneratedPassage(
+      (prev) =>
+        fresh ??
+        generateDifferent((seed) => generateItalianReading(target, seed), Date.now() + genSeed, (x) => x.textIt, prev),
     );
     setGenSeed((s) => s + 1);
     setStep('read');

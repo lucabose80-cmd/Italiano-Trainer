@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronRight, Eye, EyeOff, RotateCcw, Square, Volume2 } from 'lucide-react';
-import { LONG_LISTENING_BANK } from '../data/longListeningBank';
+import { CheckCircle2, ChevronRight, Eye, EyeOff, RotateCcw, Sparkles, Square, Volume2 } from 'lucide-react';
+import { LONG_LISTENING_BANK, type LongListeningExercise } from '../data/longListeningBank';
 import { LevelFocus, ReadingPassageProgress, TtsSpeed } from '../types/italian';
+import { createListeningTask } from '../utils/examEngine';
+import { nextFromHistory } from '../utils/examStorage';
 import { triggerHaptic } from '../utils/haptics';
 import { seededShuffle } from '../utils/shuffle';
 import { speakItalianDialogue, stopSpeaking } from '../utils/tts';
@@ -26,6 +28,7 @@ export function LongListeningTrainer({
 }: LongListeningTrainerProps) {
   const [level, setLevel] = useState<ListeningLevel>(defaultLevelFocus === 'B2' ? 'B1' : defaultLevelFocus);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [generated, setGenerated] = useState<LongListeningExercise | null>(null);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [showTranscript, setShowTranscript] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -40,7 +43,7 @@ export function LongListeningTrainer({
     [level],
   );
   const currentIdx = Math.max(0, pool.findIndex((i) => i.id === selectedId));
-  const item = pool[currentIdx];
+  const item = generated ?? pool[currentIdx];
   const progressKey = `listen:${item.id}`;
   const saved = readingProgress[progressKey];
   const total = item.questions.length;
@@ -64,7 +67,20 @@ export function LongListeningTrainer({
 
   const selectItem = (id: string | null) => {
     stop();
+    setGenerated(null);
     setSelectedId(id);
+    setAnswers({});
+    setShowTranscript(false);
+  };
+
+  const generateFresh = () => {
+    selectItem(selectedId);
+    setGenerated(nextFromHistory((history) => createListeningTask(level === 'ALL' ? 'A2' : level, history)));
+  };
+
+  // „Nochmal“ bleibt beim selben Text, auch wenn er neu erzeugt wurde.
+  const retry = () => {
+    stop();
     setAnswers({});
     setShowTranscript(false);
   };
@@ -106,7 +122,7 @@ export function LongListeningTrainer({
             <button
               key={p.id}
               type="button"
-              className={`chip ${p.id === item.id ? 'active' : rp?.passed ? 'sage' : ''}`}
+              className={`chip ${!generated && p.id === item.id ? 'active' : rp?.passed ? 'sage' : ''}`}
               style={{ whiteSpace: 'nowrap' }}
               onClick={() => selectItem(p.id)}
             >
@@ -116,6 +132,10 @@ export function LongListeningTrainer({
           );
         })}
       </div>
+
+      <button type="button" className="btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={generateFresh}>
+        <Sparkles size={15} /> Neuer Hörtext
+      </button>
 
       <article className="card stack">
         <div>
@@ -208,10 +228,10 @@ export function LongListeningTrainer({
               {score / total >= 0.66 ? 'Gut verstanden!' : 'Hör den Text am besten noch einmal mit Text.'}
             </strong>
             <div className="row-wrap">
-              <button type="button" className="btn-secondary" onClick={() => selectItem(item.id)}>
+              <button type="button" className="btn-secondary" onClick={retry}>
                 <RotateCcw size={15} /> Nochmal
               </button>
-              <button type="button" className="btn-primary" onClick={() => selectItem(pool[(currentIdx + 1) % pool.length].id)}>
+              <button type="button" className="btn-primary" onClick={() => (generated ? generateFresh() : selectItem(pool[(currentIdx + 1) % pool.length].id))}>
                 Nächster Hörtext <ChevronRight size={16} />
               </button>
             </div>

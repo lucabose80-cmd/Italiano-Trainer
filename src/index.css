@@ -892,3 +892,8 @@ dialog.app-dialog.update-dialog {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Beim Wechsel des Prüfungsteils nach oben springen, ohne unter der Kopfzeile zu landen. */
+.exam-top {
+  scroll-margin-top: 90px;
+}

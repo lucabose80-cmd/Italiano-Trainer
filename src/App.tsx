@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import { BookOpen, Cloud, Coffee, Home, Library, MessageCircle, Settings } from 'lucide-react';
 import { DailyMixSessionView } from './components/DailyMixSessionView';
+import { ExamView } from './components/ExamView';
 import { GrammarView } from './components/GrammarView';
 import { HomeView } from './components/HomeView';
 import { OrderSimulatorView } from './components/OrderSimulatorView';
@@ -54,7 +55,6 @@ import {
 import {
   buildDailyMixSession,
   buildGuidedLessonSession,
-  buildLevelCheckSession,
   buildWeakDrillSession,
   getEffectiveStreak,
   getTodayIso,
@@ -71,6 +71,8 @@ import {
   resetUserState,
   saveUserState,
 } from './utils/storage';
+import { clearExamData, loadExamHistory, saveExamHistory } from './utils/examStorage';
+import { buildLevelCheckSession } from './utils/levelCheck';
 import { applyColorScheme, COLOR_SCHEME_STORAGE_KEY } from './utils/theme';
 
 type Tab = 'home' | 'order' | 'smalltalk' | 'grammar' | 'ref';
@@ -84,6 +86,7 @@ export function App() {
     exercises: SessionExercise[];
     isLevelCheck?: CefrLevel;
   } | null>(null);
+  const [examOpen, setExamOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [otaUpdate, setOtaUpdate] = useState<OtaCheckResult | null>(null);
   const [apkUpdate, setApkUpdate] = useState<ApkUpdateInfo | null>(null);
@@ -313,9 +316,11 @@ export function App() {
   };
 
   const startLevelCheck = (level: CefrLevel) => {
+    const { exercises, history } = buildLevelCheckSession(level, state.srs, loadExamHistory());
+    saveExamHistory(history);
     setActiveSession({
       title: `Stufe ${level}-Check`,
-      exercises: buildLevelCheckSession(level, state.srs),
+      exercises,
       isLevelCheck: level,
     });
   };
@@ -327,6 +332,23 @@ export function App() {
       return {
         ...prev,
         passedChecks: [...prev.passedChecks, level],
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  }, []);
+
+  const handleCompletePassage = useCallback((passageId: string, score: number, total: number) => {
+    if (isGeneratedKey(passageId)) return;
+    setState((prev) => {
+      const existing = prev.readingProgress?.[passageId];
+      const bestScore = Math.max(existing?.bestScore ?? 0, score);
+      const passed = Boolean(existing?.passed || score / Math.max(1, total) >= 0.66);
+      return {
+        ...prev,
+        readingProgress: {
+          ...(prev.readingProgress ?? {}),
+          [passageId]: { bestScore, total, passed, completedAt: new Date().toISOString() },
+        },
         updatedAt: new Date().toISOString(),
       };
     });
@@ -385,6 +407,7 @@ export function App() {
 
   const openTab = (next: Tab) => {
     setActiveSession(null);
+    setExamOpen(false);
     setRefInitialTab('vocab');
     setTab(next);
   };
@@ -469,6 +492,14 @@ export function App() {
             onCompleteCheck={handleCompleteCheck}
             onExit={() => setActiveSession(null)}
           />
+        ) : examOpen ? (
+          <ExamView
+            defaultLevelFocus={state.settings.targetLevel}
+            hapticsEnabled={state.settings.hapticsEnabled}
+            onRecordAnswer={handleRecordAnswer}
+            onCompleteExam={(level, percent) => handleCompletePassage(`exam:${level}`, percent, 100)}
+            onExit={() => setExamOpen(false)}
+          />
         ) : tab === 'home' ? (
           <HomeView
             todayStats={state.todayStats}
@@ -495,6 +526,7 @@ export function App() {
             }}
             onStartGuidedLesson={startGuidedLesson}
             onStartLevelCheck={startLevelCheck}
+            onOpenExam={() => setExamOpen(true)}
             onOpenOrderSim={() => setTab('order')}
             onOpenSmalltalk={() => setTab('smalltalk')}
             onOpenGrammar={() => setTab('grammar')}
@@ -521,22 +553,8 @@ export function App() {
             readingProgress={state.readingProgress ?? {}}
             hapticsEnabled={state.settings.hapticsEnabled}
             onRecordAnswer={handleRecordAnswer}
-            onCompletePassage={(passageId, score, total) => {
-              if (isGeneratedKey(passageId)) return;
-              setState((prev) => {
-                const existing = prev.readingProgress?.[passageId];
-                const bestScore = Math.max(existing?.bestScore ?? 0, score);
-                const passed = Boolean(existing?.passed || score / Math.max(1, total) >= 0.66);
-                return {
-                  ...prev,
-                  readingProgress: {
-                    ...(prev.readingProgress ?? {}),
-                    [passageId]: { bestScore, total, passed, completedAt: new Date().toISOString() },
-                  },
-                  updatedAt: new Date().toISOString(),
-                };
-              });
-            }}
+            onCompletePassage={handleCompletePassage}
+            onOpenExam={() => setExamOpen(true)}
           />
         ) : tab === 'grammar' ? (
           <GrammarView
@@ -567,7 +585,7 @@ export function App() {
             <button
               key={item.id}
               type="button"
-              className={`bottom-nav-btn ${!activeSession && tab === item.id ? 'active' : ''}`}
+              className={`bottom-nav-btn ${!activeSession && !examOpen && tab === item.id ? 'active' : ''}`}
               onClick={() => openTab(item.id)}
             >
               <Icon size={20} />
@@ -586,6 +604,7 @@ export function App() {
         onImportBackup={handleImportBackup}
         onResetProgress={() => {
           if (window.confirm('Gesamten Lernfortschritt wirklich zurücksetzen?')) {
+            clearExamData();
             setState(resetUserState());
           }
         }}
