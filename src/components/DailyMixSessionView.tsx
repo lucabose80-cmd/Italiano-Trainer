@@ -327,7 +327,7 @@ export function DailyMixSessionView({
         <article className="card stack" style={{ padding: 22 }}>
           <div className="row-wrap" style={{ gap: 6 }}>
             <span className="badge sage">
-              <BookOpenCheck size={12} /> Regel lernen
+              <BookOpenCheck size={12} /> {ex.badge ?? 'Regel lernen'}
             </span>
             <span className="badge accent">{ex.level}</span>
           </div>
@@ -363,6 +363,13 @@ export function DailyMixSessionView({
                   )}
                 </div>
               ))}
+            </div>
+          )}
+
+          {!ex.exampleIt && ex.speakText && (
+            <div className="row-wrap">
+              <SpeakButton text={ex.speakText} speed="normal" label="Formen anhören" />
+              <SpeakButton text={ex.speakText} speed="slow" label="Langsam" />
             </div>
           )}
 
@@ -416,7 +423,7 @@ export function DailyMixSessionView({
           )}
           <span className="badge">
             {ex.kind === 'grammar_drill'
-              ? 'Grammatik'
+              ? ex.badge ?? 'Grammatik'
               : ex.kind === 'dialogue_reply'
                 ? 'Dialog-Reaktion'
                 : ex.kind === 'reading_comprehension'
