@@ -67,6 +67,11 @@ export interface SpeakingFrame extends FrameBase {
   /** Frei sprechen: Musterantwort. */
   sampleIt?: string;
   sampleDe?: string;
+  /**
+   * Sechs Nachfragen zum Vortrag, davon kommen je zwei dran:
+   * „Frage | Übersetzung | a=Musterantwort | d=Übersetzung“.
+   */
+  followUps?: string[];
   /** Rollenspiel: „Partner | Übersetzung | deine Aufgabe | Musterantwort“. */
   turns?: string[];
 }
@@ -258,7 +263,12 @@ export function buildSpeaking(
   previous?: FramePicks,
   random: Random = Math.random,
 ): Generated<SpeakingTask> {
-  const { picks, fill } = fillFrame(frame, previous, random);
+  const { followUps } = frame;
+  const slots = followUps ? { ...frame.slots, n1: followUps.slice(0, 3), n2: followUps.slice(3) } : frame.slots;
+  const { picks, fill } = fillFrame({ ...frame, slots }, previous, random);
+  const extraGuide = followUps ? ['Nachfrage: {n1} ({n1.de})', 'Nachfrage: {n2} ({n2.de})'] : [];
+  const withAnswers = (sample: string | undefined, field: string) =>
+    sample && fill(followUps ? `${sample} {n1.${field}} {n2.${field}}` : sample);
   return {
     picks,
     item: {
@@ -268,11 +278,11 @@ export function buildSpeaking(
       titleDe: fill(frame.titleDe),
       promptDe: fill(frame.promptDe),
       seconds: frame.seconds,
-      guideDe: frame.guideDe.map(fill),
+      guideDe: [...frame.guideDe, ...extraGuide].map(fill),
       helpfulPhrases: frame.phrases.map((p) => split(fill(p))).map(([it, de]) => ({ it, de })),
       checklistDe: frame.checklistDe,
-      sampleIt: frame.sampleIt && fill(frame.sampleIt),
-      sampleDe: frame.sampleDe && fill(frame.sampleDe),
+      sampleIt: withAnswers(frame.sampleIt, 'a'),
+      sampleDe: withAnswers(frame.sampleDe, 'd'),
       turns: frame.turns?.map((t) => {
         const [partnerIt, partnerDe, yourTaskDe, sampleIt] = split(fill(t));
         return { partnerIt, partnerDe, yourTaskDe, sampleIt };

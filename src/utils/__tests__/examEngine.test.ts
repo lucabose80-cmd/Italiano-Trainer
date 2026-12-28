@@ -115,6 +115,36 @@ describe('Prüfungstexte mit Bausteinen', () => {
     }
   });
 
+  it('stellt beim nächsten Vortrag andere Nachfragen', () => {
+    for (const frame of SPEAKING_FRAMES.filter((f) => f.kind === 'monologue')) {
+      expect(frame.followUps, frame.id).toHaveLength(6);
+      const random = seeded(`nachfrage-${frame.id}`);
+      const first = buildSpeaking(frame, undefined, random);
+      const second = buildSpeaking(frame, first.picks, random);
+      const asked = [...first.item.guideDe, ...second.item.guideDe].filter((g) => g.startsWith('Nachfrage'));
+      expect(new Set(asked).size, frame.id).toBe(4);
+      for (const t of [...asked, first.item.sampleIt, first.item.sampleDe]) expect(t, frame.id).not.toMatch(LEFTOVER);
+    }
+  });
+
+  it.each(EXAM_LEVELS)('erzeugt für %s jeden Teil einzeln und ohne Ende', (level) => {
+    for (const section of EXAM_SECTIONS) {
+      const random = seeded(`endlos-${level}-${section}`);
+      let history = emptyExamHistory();
+      const recent: string[] = [];
+      for (let i = 0; i < 200; i += 1) {
+        const next = createExam(level, [section], history, random);
+        history = next.history;
+        const content = next.exam[section];
+        expect(content.length, `${level} ${section}`).toBeGreaterThan(0);
+        // Unter den letzten fünf Durchgängen ist keiner gleich.
+        const text = JSON.stringify(content, (key, value) => (key === 'id' || key === 'key' ? undefined : value));
+        expect(recent.slice(-5)).not.toContain(text);
+        recent.push(text);
+      }
+    }
+  });
+
   it('hat eindeutige Kennungen und genug Anzeigen für Zuordnungen', () => {
     for (const frames of [LISTENING_FRAMES, READING_FRAMES, WRITING_FRAMES, SPEAKING_FRAMES]) {
       expect(new Set(frames.map((f) => f.id)).size).toBe(frames.length);
