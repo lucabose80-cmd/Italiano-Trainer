@@ -17,6 +17,15 @@ import { isGeneratedKey } from './practiceGenerators';
 import { normalizeItalian } from './italianEvaluator';
 import { getShiftedDate, loadDailyResetHour } from './resetHour';
 import { scrambleChunks, shuffle } from './shuffle';
+import {
+  getNewVerbTasks,
+  getVerbTasks,
+  makeNewVerbExercises,
+  makeVerbReviewExercises,
+  NEW_VERB_SLOTS,
+  REVIEW_VERB_SLOTS,
+  VerbTask,
+} from './verbPractice';
 
 function formatLocalIso(date: Date): string {
   const y = date.getFullYear();
@@ -89,6 +98,22 @@ export function markItemKnown(
   };
 }
 
+/**
+ * Eine Konjugation wird mit mehreren Fragen hintereinander geübt. Sie steigt dabei höchstens
+ * eine Stufe pro Tag, sonst käme sie nach einer Runde erst in einer Woche wieder.
+ */
+function updateVerbEntry(
+  prev: SrsEntry | undefined,
+  srsKey: string,
+  isCorrect: boolean,
+  today: string,
+): SrsEntry {
+  const next = updateSrsEntry(prev, srsKey, isCorrect, today);
+  const promotedToday =
+    prev && prev.box > 0 && prev.dueAt === addDaysIso(today, BOX_INTERVAL_DAYS[prev.box]);
+  return isCorrect && promotedToday ? { ...next, box: prev.box, dueAt: prev.dueAt } : next;
+}
+
 export function recordAnswerResult(
   state: UserState,
   srsKey: string,
@@ -128,7 +153,12 @@ export function recordAnswerResult(
       ? state.srs
       : {
           ...state.srs,
-          [srsKey]: updateSrsEntry(state.srs[srsKey], srsKey, isCorrect, today),
+          [srsKey]: (srsKey.startsWith('verb:') ? updateVerbEntry : updateSrsEntry)(
+            state.srs[srsKey],
+            srsKey,
+            isCorrect,
+            today,
+          ),
         },
     updatedAt: new Date().toISOString(),
   };
@@ -411,6 +441,7 @@ function buildDueReviews(
   srs: Record<string, SrsEntry>,
   vocabPool: VocabItem[],
   grammarPool: GrammarCard[],
+  verbPool: VerbTask[],
   limit: number,
   today: string,
 ): SessionExercise[] {
@@ -429,17 +460,28 @@ function buildDueReviews(
     .filter(({ d }) => isDue(`grammar:${d.id}`))
     .sort((a, b) => byUrgency(`grammar:${a.d.id}`, `grammar:${b.d.id}`));
 
+  const dueVerbs = verbPool
+    .filter((t) => isDue(t.key))
+    .sort((a, b) => byUrgency(a.key, b.key));
+
+  const freeForVerbs = Math.floor((limit - dueVocab.length - dueDrills.length) / REVIEW_VERB_SLOTS);
+  const verbCount = Math.min(
+    dueVerbs.length,
+    Math.max(Math.round(limit * 0.2), freeForVerbs),
+  );
+  const rest = limit - verbCount * REVIEW_VERB_SLOTS;
   const drillCount = Math.min(
     dueDrills.length,
-    Math.max(Math.round(limit * 0.25), limit - dueVocab.length),
+    Math.max(Math.round(rest * 0.25), rest - dueVocab.length),
   );
   return [
     ...dueVocab
-      .slice(0, limit - drillCount)
+      .slice(0, rest - drillCount)
       .map((v, idx) => makeVocabQuizExercise(v, srs[`vocab:${v.id}`].box, idx)),
     ...dueDrills
       .slice(0, drillCount)
       .map(({ g, d }) => makeGrammarDrillExercise(g, d, srs[`grammar:${d.id}`].box, 'ex-g')),
+    ...dueVerbs.slice(0, verbCount).flatMap((t) => makeVerbReviewExercises(t, srs[t.key])),
   ];
 }
 
@@ -475,6 +517,7 @@ export function buildGuidedLessonSession(
     srs,
     reviewFocus ? VOCAB_BANK.filter((v) => matchesLevelFocus(v.level, reviewFocus)) : modVocab,
     reviewFocus ? GRAMMAR_BANK.filter((g) => matchesLevelFocus(g.level, reviewFocus)) : modGrammar,
+    reviewFocus ? getVerbTasks(reviewFocus) : getVerbTasks('ALL', moduleId),
     REVIEW_LIMIT,
     today,
   );
@@ -562,7 +605,11 @@ export function getDueSrsCount(
       }).length,
     0,
   );
-  return vocabDue + grammarDue;
+  const verbsDue = getVerbTasks(levelFocus).filter(({ key }) => {
+    const e = srs[key];
+    return Boolean(e && e.seen > 0 && e.dueAt <= today);
+  }).length;
+  return vocabDue + grammarDue + verbsDue;
 }
 
 export interface SessionBuildOptions {
@@ -572,7 +619,7 @@ export interface SessionBuildOptions {
 
 /**
  * SRS-First & Teach-First Daily Mix:
- * Phase 1: All due SRS reviews (vocab + grammar) come STRICTLY FIRST.
+ * Phase 1: All due SRS reviews (vocab + grammar + conjugations) come STRICTLY FIRST.
  * Phase 2: Only if slots remain, introduce new items with their learn card
  * placed immediately BEFORE their gentle quiz card.
  */
@@ -594,10 +641,22 @@ export function buildDailyMixSession(
     : GRAMMAR_BANK.filter((g) => matchesLevelFocus(g.level, levelFocus));
 
   // Phase 1: SRS-due reviews STRICTLY FIRST
-  const result = buildDueReviews(srs, vocabPool, grammarPool, count, today);
+  const verbPool = getVerbTasks(levelFocus, opts.moduleId);
+  const result = buildDueReviews(srs, vocabPool, grammarPool, verbPool, count, today);
+  const freeSlots = count - result.filter((ex) => ex.kind !== 'learn_grammar').length;
+
+  // Konjugationen gelernter Grundformen kommen vor neuen Wörtern. In einer vollen Runde hängt
+  // auch bei lauter Fälligem noch ein Verb hinten an, sonst käme bei großem Rückstand nie eins.
+  const waitingVerbs = getNewVerbTasks(srs, verbPool, levelFocus);
+  const newVerbCount = Math.max(
+    count >= 10 ? 1 : 0,
+    Math.min(waitingVerbs.length >= 3 ? 2 : 1, Math.floor(freeSlots / NEW_VERB_SLOTS)),
+  );
+  const newVerbs = waitingVerbs.slice(0, newVerbCount);
+  newVerbs.forEach((task) => result.push(...makeNewVerbExercises(task)));
 
   // Phase 2: Only add NEW items if slots remain
-  const remainingSlots = Math.max(0, count - result.length);
+  const remainingSlots = Math.max(0, freeSlots - newVerbs.length * NEW_VERB_SLOTS);
   if (remainingSlots > 0) {
     const unseenVocab = vocabPool.filter((v) => isUnseen(srs, `vocab:${v.id}`));
     const unseenDrills = grammarPool

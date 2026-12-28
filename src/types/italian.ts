@@ -273,4 +273,6 @@ export interface SessionExercise {
   targetSrsKey?: string;
   breakdown?: string;
   grammarTable?: ConjugationRow[];
+  /** Ersetzt die Bezeichnung der Aufgabenart, z. B. „Konjugation · Presente“. */
+  badge?: string;
 }

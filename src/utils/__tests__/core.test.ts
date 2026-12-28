@@ -49,7 +49,7 @@ describe('Italiano-Trainer A1 → B2 core', () => {
     expect(VOCAB_BANK.length).toBeGreaterThanOrEqual(2150);
     expect(GRAMMAR_BANK.length).toBe(80);
     expect(GRAMMAR_BANK.reduce((acc, g) => acc + g.drills.length, 0)).toBeGreaterThanOrEqual(440);
-    expect(VERB_BANK.length).toBe(111);
+    expect(VERB_BANK.length).toBe(186);
     expect(DIALOGUE_BANK.length).toBe(32);
     expect(READING_BANK.length).toBe(27);
 
