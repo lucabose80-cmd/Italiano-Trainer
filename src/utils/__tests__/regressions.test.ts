@@ -21,6 +21,8 @@ import {
 } from '../practiceGenerators';
 import { scrambleChunks, seededShuffle } from '../shuffle';
 import {
+  buildDailyMixSession,
+  buildGuidedLessonSession,
   buildWeakDrillSession,
   getEffectiveStreak,
   getVocabAcceptedAnswers,
@@ -217,5 +219,40 @@ describe('Fortschritt', () => {
     const local: UserState = { ...createDefaultState(), streakDays: 1, lastActiveDate: '2026-03-10' };
     const merged = mergeUserStateWithRemote(local, { streakDays: 30, lastActiveDate: '2026-03-01' });
     expect(merged.streakDays).toBe(1);
+  });
+});
+
+describe('Fällige Wiederholungen zuerst', () => {
+  const today = '2026-12-28';
+  const due = (key: string) => ({
+    [key]: { itemId: key, box: 1, dueAt: '2026-12-27', seen: 2, correct: 1, lastSeenAt: '2026-12-26T10:00:00Z' },
+  });
+  const a1Drills = GRAMMAR_BANK.filter((g) => g.level === 'A1').flatMap((g) => g.drills);
+
+  it('füllt den Tages-Mix mit fälliger Grammatik, bevor Neues kommt', () => {
+    const srs = Object.assign({}, ...a1Drills.slice(0, 12).map((d) => due(`grammar:${d.id}`)));
+    const session = buildDailyMixSession(srs, 10, { levelFocus: 'A1' }, today);
+    expect(session).toHaveLength(10);
+    expect(session.every((ex) => srs[ex.srsKey])).toBe(true);
+  });
+
+  it('beginnt die Lektion des Tages mit Fälligem aus der ganzen Stufe', () => {
+    const moduleId = 'a1-begrussung';
+    const other = VOCAB_BANK.filter((v) => v.level === 'A1' && v.moduleId !== moduleId).slice(0, 5);
+    const srs = Object.assign({}, ...other.map((v) => due(`vocab:${v.id}`)), due(`grammar:${a1Drills[0].id}`));
+    const lesson = buildGuidedLessonSession(moduleId, srs, 5, today, 'A1');
+    expect(lesson.slice(0, 6).every((ex) => srs[ex.srsKey])).toBe(true);
+    expect(lesson[6].kind).toBe('learn_vocab');
+    expect(lesson.slice(6).every((ex) => ex.moduleId === moduleId)).toBe(true);
+  });
+
+  it('wiederholt in einer selbst gewählten Lektion nur das eigene Modul', () => {
+    const moduleId = 'a1-begrussung';
+    const own = VOCAB_BANK.filter((v) => v.moduleId === moduleId).slice(0, 5);
+    const other = VOCAB_BANK.find((v) => v.level === 'A1' && v.moduleId !== moduleId)!;
+    const srs = Object.assign({}, ...own.map((v) => due(`vocab:${v.id}`)), due(`vocab:${other.id}`));
+    const lesson = buildGuidedLessonSession(moduleId, srs, 5, today);
+    expect(lesson.slice(0, 5).every((ex) => srs[ex.srsKey])).toBe(true);
+    expect(lesson.every((ex) => ex.moduleId === moduleId)).toBe(true);
   });
 });

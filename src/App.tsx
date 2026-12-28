@@ -306,9 +306,9 @@ export function App() {
     });
   };
 
-  const startGuidedLesson = (moduleId: string) => {
+  const startGuidedLesson = (moduleId: string, reviewFocus?: LevelFocus) => {
     const mod = getModuleById(moduleId);
-    const exercises = buildGuidedLessonSession(moduleId, state.srs, 5);
+    const exercises = buildGuidedLessonSession(moduleId, state.srs, 5, undefined, reviewFocus);
     setActiveSession({
       title: mod ? `Lernen: ${mod.title}` : 'Geführte Lektion',
       exercises,
