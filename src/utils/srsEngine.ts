@@ -401,16 +401,61 @@ export function makeVocabQuizExercise(item: VocabItem, box: number, idx: number)
   };
 }
 
+const REVIEW_LIMIT = 10;
+
+/**
+ * Fällige Wiederholungen (Vokabeln, dann Grammatik), die unsichersten zuerst.
+ * Grammatik bekommt ein Viertel der Plätze und dazu alle, die Vokabeln frei lassen.
+ */
+function buildDueReviews(
+  srs: Record<string, SrsEntry>,
+  vocabPool: VocabItem[],
+  grammarPool: GrammarCard[],
+  limit: number,
+  today: string,
+): SessionExercise[] {
+  const isDue = (key: string) => {
+    const e = srs[key];
+    return Boolean(e && e.seen > 0 && e.dueAt <= today);
+  };
+  const byUrgency = (keyA: string, keyB: string) =>
+    srs[keyA].box - srs[keyB].box || srs[keyA].dueAt.localeCompare(srs[keyB].dueAt);
+
+  const dueVocab = vocabPool
+    .filter((v) => isDue(`vocab:${v.id}`))
+    .sort((a, b) => byUrgency(`vocab:${a.id}`, `vocab:${b.id}`));
+  const dueDrills = grammarPool
+    .flatMap((g) => g.drills.map((d) => ({ g, d })))
+    .filter(({ d }) => isDue(`grammar:${d.id}`))
+    .sort((a, b) => byUrgency(`grammar:${a.d.id}`, `grammar:${b.d.id}`));
+
+  const drillCount = Math.min(
+    dueDrills.length,
+    Math.max(Math.round(limit * 0.25), limit - dueVocab.length),
+  );
+  return [
+    ...dueVocab
+      .slice(0, limit - drillCount)
+      .map((v, idx) => makeVocabQuizExercise(v, srs[`vocab:${v.id}`].box, idx)),
+    ...dueDrills
+      .slice(0, drillCount)
+      .map(({ g, d }) => makeGrammarDrillExercise(g, d, srs[`grammar:${d.id}`].box, 'ex-g')),
+  ];
+}
+
 /**
  * Teach-First guided lesson for a module:
- * Phase 1: Introduces up to `newLimit` unseen vocab items (+ 1 unseen grammar card)
- * Phase 2: Immediately quizzes those newly taught items + up to 3 due SRS reviews
+ * Phase 1: Up to `REVIEW_LIMIT` due SRS reviews STRICTLY FIRST, from this module or,
+ * with `reviewFocus` (lesson of the day), from the whole chosen level
+ * Phase 2: Introduces up to `newLimit` unseen vocab items (+ 1 unseen grammar card)
+ * Phase 3: Immediately quizzes those newly taught items
  */
 export function buildGuidedLessonSession(
   moduleId: string,
   srs: Record<string, SrsEntry>,
   newLimit = 5,
   today = getTodayIso(),
+  reviewFocus?: LevelFocus,
 ): SessionExercise[] {
   const modVocab = VOCAB_BANK.filter((v) => v.moduleId === moduleId);
   const modGrammar = GRAMMAR_BANK.filter((g) => g.moduleId === moduleId);
@@ -419,10 +464,6 @@ export function buildGuidedLessonSession(
     .filter((v) => isUnseen(srs, `vocab:${v.id}`))
     .sort((a, b) => vocabComplexityTier(a) - vocabComplexityTier(b))
     .slice(0, newLimit);
-  const seenDueVocab = modVocab
-    .filter((v) => !isUnseen(srs, `vocab:${v.id}`))
-    .filter((v) => (srs[`vocab:${v.id}`]?.dueAt ?? today) <= today)
-    .slice(0, 3);
 
   const unseenGrammar = modGrammar.find((g) =>
     g.drills.some((d) => isUnseen(srs, `grammar:${d.id}`)),
@@ -430,13 +471,13 @@ export function buildGuidedLessonSession(
 
   const teachingCards: SessionExercise[] = [];
   const practiceCards: SessionExercise[] = [];
-  const dueReviewCards: SessionExercise[] = [];
-
-  // Put due SRS reviews of this module FIRST
-  seenDueVocab.forEach((v, i) => {
-    const box = srs[`vocab:${v.id}`]?.box ?? 1;
-    dueReviewCards.push(makeVocabQuizExercise(v, box, i));
-  });
+  const dueReviewCards = buildDueReviews(
+    srs,
+    reviewFocus ? VOCAB_BANK.filter((v) => matchesLevelFocus(v.level, reviewFocus)) : modVocab,
+    reviewFocus ? GRAMMAR_BANK.filter((g) => matchesLevelFocus(g.level, reviewFocus)) : modGrammar,
+    REVIEW_LIMIT,
+    today,
+  );
 
   for (const v of unseenVocab) {
     teachingCards.push(makeLearnVocabCard(v));
@@ -552,45 +593,8 @@ export function buildDailyMixSession(
     ? GRAMMAR_BANK.filter((g) => g.moduleId === opts.moduleId)
     : GRAMMAR_BANK.filter((g) => matchesLevelFocus(g.level, levelFocus));
 
-  const dueVocab = vocabPool
-    .filter((v) => {
-      const e = srs[`vocab:${v.id}`];
-      return e && e.seen > 0 && e.dueAt <= today;
-    })
-    .sort((a, b) => {
-      const ea = srs[`vocab:${a.id}`];
-      const eb = srs[`vocab:${b.id}`];
-      if ((ea?.box ?? 0) !== (eb?.box ?? 0)) return (ea?.box ?? 0) - (eb?.box ?? 0);
-      return (ea?.dueAt ?? '').localeCompare(eb?.dueAt ?? '');
-    });
-
-  const dueDrills = grammarPool
-    .flatMap((g) => g.drills.map((d) => ({ g, d })))
-    .filter(({ d }) => {
-      const e = srs[`grammar:${d.id}`];
-      return e && e.seen > 0 && e.dueAt <= today;
-    })
-    .sort((a, b) => {
-      const ea = srs[`grammar:${a.d.id}`];
-      const eb = srs[`grammar:${b.d.id}`];
-      if ((ea?.box ?? 0) !== (eb?.box ?? 0)) return (ea?.box ?? 0) - (eb?.box ?? 0);
-      return (ea?.dueAt ?? '').localeCompare(eb?.dueAt ?? '');
-    });
-
-  const result: SessionExercise[] = [];
-
   // Phase 1: SRS-due reviews STRICTLY FIRST
-  const chosenDueDrills = dueDrills.slice(0, Math.max(0, Math.min(dueDrills.length, Math.round(count * 0.25))));
-  const chosenDueVocab = dueVocab.slice(0, Math.max(0, count - chosenDueDrills.length));
-
-  chosenDueVocab.forEach((v, idx) => {
-    const box = srs[`vocab:${v.id}`]?.box ?? 0;
-    result.push(makeVocabQuizExercise(v, box, idx));
-  });
-  chosenDueDrills.forEach(({ g, d }) => {
-    const box = srs[`grammar:${d.id}`]?.box ?? 0;
-    result.push(makeGrammarDrillExercise(g, d, box, 'ex-g'));
-  });
+  const result = buildDueReviews(srs, vocabPool, grammarPool, count, today);
 
   // Phase 2: Only add NEW items if slots remain
   const remainingSlots = Math.max(0, count - result.length);

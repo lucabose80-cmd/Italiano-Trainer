@@ -24,7 +24,7 @@ interface HomeViewProps {
   srs: Record<string, SrsEntry>;
   activeMenuCount: number;
   onChangeTargetLevel: (level: LevelFocus) => void;
-  onStartGuidedLesson: (moduleId: string) => void;
+  onStartGuidedLesson: (moduleId: string, reviewFocus?: LevelFocus) => void;
   onStartDailyMix: (moduleId?: string) => void;
   onStartQuick5: () => void;
   onStartWeakDrill: () => void;
@@ -131,7 +131,7 @@ export function HomeView({
             <button
               type="button"
               className="btn-primary"
-              onClick={() => onStartGuidedLesson(nextMod.id)}
+              onClick={() => onStartGuidedLesson(nextMod.id, targetLevel)}
             >
               <Play size={16} />
               <span>Lektion: {nextMod.title} ({nextMod.level})</span>
