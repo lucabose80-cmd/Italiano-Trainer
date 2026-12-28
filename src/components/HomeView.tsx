@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, BookOpen, Coffee, Flame, MessageCircle, Play, Sparkles, Target, Zap } from 'lucide-react';
+import { Award, BookOpen, Coffee, Flame, GraduationCap, MessageCircle, Play, Sparkles, Target, Zap } from 'lucide-react';
 import { GRAMMAR_BANK } from '../data/grammarBank';
 import { MODULES } from '../data/modules';
 import { VERB_BANK } from '../data/verbBank';
@@ -29,6 +29,7 @@ interface HomeViewProps {
   onStartQuick5: () => void;
   onStartWeakDrill: () => void;
   onStartLevelCheck: (level: CefrLevel) => void;
+  onOpenExam: () => void;
   onOpenOrderSim: () => void;
   onOpenSmalltalk: () => void;
   onOpenGrammar: () => void;
@@ -52,6 +53,7 @@ export function HomeView({
   onStartQuick5,
   onStartWeakDrill,
   onStartLevelCheck,
+  onOpenExam,
   onOpenOrderSim,
   onOpenSmalltalk,
   onOpenGrammar,
@@ -221,6 +223,19 @@ export function HomeView({
             );
           })}
         </div>
+      </section>
+
+      <section className="card stack" style={{ gap: 10 }}>
+        <div>
+          <div className="eyebrow">Prüfungssimulation A1 bis B1</div>
+          <h2 style={{ margin: '4px 0 0', fontSize: '1.1rem' }}>Jedes Mal eine neue Prüfung</h2>
+          <p className="muted" style={{ margin: '4px 0 0', fontSize: '0.88rem' }}>
+            Hören, Lesen, Grammatik, Schreiben und Sprechen, als ganze Prüfung oder einzeln.
+          </p>
+        </div>
+        <button type="button" className="btn-primary" style={{ alignSelf: 'flex-start' }} onClick={onOpenExam}>
+          <GraduationCap size={16} /> <span>Prüfung starten</span>
+        </button>
       </section>
 
       <section className="stack" style={{ gap: 10 }}>

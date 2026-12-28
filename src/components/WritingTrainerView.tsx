@@ -7,6 +7,8 @@ import {
   getRecommendedItalianLevel,
   TextFitTier,
 } from '../utils/comprehensibleInput';
+import { createWritingTask } from '../utils/examEngine';
+import { nextFromHistory } from '../utils/examStorage';
 import { triggerHaptic } from '../utils/haptics';
 import { generateDifferent, generateItalianWriting } from '../utils/practiceGenerators';
 import { normalizeItalian, stripAccents } from '../utils/italianEvaluator';
@@ -116,8 +118,15 @@ export function WritingTrainerView({
 
   const generateFresh = () => {
     const target: CefrLevel = level === 'ALL' ? recommendedLevel : level;
-    setGeneratedTask((prev) =>
-      generateDifferent((seed) => generateItalianWriting(target, seed), Date.now() + genSeed, (x) => x.promptDe, prev),
+    // Jede vierte Aufgabe ist kurz, die übrigen haben Prüfungslänge.
+    const fresh =
+      target === 'B2' || genSeed % 4 === 0
+        ? null
+        : nextFromHistory((history) => createWritingTask(target, history));
+    setGeneratedTask(
+      (prev) =>
+        fresh ??
+        generateDifferent((seed) => generateItalianWriting(target, seed), Date.now() + genSeed, (x) => x.promptDe, prev),
     );
     setGenSeed((s) => s + 1);
     setText('');

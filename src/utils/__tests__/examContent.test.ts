@@ -9,7 +9,7 @@ import { VOCAB_BANK } from '../../data/vocabBank';
 import { WRITING_BANK } from '../../data/writingBank';
 import { VerbTense } from '../../types/italian';
 import { evaluateItalianAnswer } from '../italianEvaluator';
-import { buildLevelCheckSession } from '../srsEngine';
+import { buildLevelCheckSession } from '../levelCheck';
 import { splitSentences } from '../tts';
 import { checkItalianWriting } from '../writingCheck';
 
@@ -71,7 +71,7 @@ describe('Inhalte in Prüfungslänge', () => {
       }
     }
     const examIds = new Set(READING_BANK.filter((r) => r.examLength).flatMap((r) => r.questions.map((q) => `read:${q.id}`)));
-    expect(buildLevelCheckSession('B1', {}).some((e) => examIds.has(e.srsKey))).toBe(false);
+    expect(buildLevelCheckSession('B1', {}).exercises.some((e) => examIds.has(e.srsKey))).toBe(false);
   });
 
   it('gives writing samples in the requested length', () => {
