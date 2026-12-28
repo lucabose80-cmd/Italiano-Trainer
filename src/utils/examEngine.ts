@@ -177,8 +177,7 @@ function speakingCandidates(level: CefrLevel, kinds: SpeakingTask['kind'][]): Ca
     ...fixedCandidates(SPEAKING_BANK.filter((s) => s.level === level && kinds.includes(s.kind))),
     ...SPEAKING_FRAMES.filter((f) => f.level === level && kinds.includes(f.kind)).map((f) => ({
       key: `frame-speak:${f.id}`,
-      // Vorträge ohne Bausteine bleiben beim zweiten Mal gleich.
-      fixed: Object.keys(f.slots).length === 0,
+      fixed: false,
       make: (previous: FramePicks | undefined, random: Random) => buildSpeaking(f, previous, random),
     })),
   ];
