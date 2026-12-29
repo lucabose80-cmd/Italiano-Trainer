@@ -208,12 +208,19 @@ function getCandidates(
   }
 }
 
+/** Reihenfolge für Fälliges: am längsten fällig zuerst, am selben Tag das am längsten nicht Geübte. */
+export function compareReviewAge(a: SrsEntry, b: SrsEntry): number {
+  return a.dueAt.localeCompare(b.dueAt) || a.lastSeenAt.localeCompare(b.lastSeenAt);
+}
+
 /** Zuerst Fälliges, dann Neues in der Reihenfolge der Sammlung, sonst das am längsten nicht Geübte. */
 function pickCandidate(candidates: Candidate[], srs: Srs, today: string): PracticePick | null {
   const seen = (c: Candidate) => (srs[c.key]?.seen ?? 0) > 0;
   const oldestFirst = (a: Candidate, b: Candidate) =>
     srs[a.key].lastSeenAt.localeCompare(srs[b.key].lastSeenAt);
-  const due = candidates.filter((c) => seen(c) && srs[c.key].dueAt <= today).sort(oldestFirst)[0];
+  const due = candidates
+    .filter((c) => seen(c) && srs[c.key].dueAt <= today)
+    .sort((a, b) => compareReviewAge(srs[a.key], srs[b.key]))[0];
   const chosen = due ?? candidates.find((c) => !seen(c)) ?? candidates.filter(seen).sort(oldestFirst)[0];
   return chosen ? { exercise: chosen.build(), due: Boolean(due) } : null;
 }

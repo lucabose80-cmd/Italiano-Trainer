@@ -16,7 +16,7 @@ import {
 } from '../types/italian';
 import { isGeneratedKey } from './practiceGenerators';
 import { normalizeItalian } from './italianEvaluator';
-import { pickPracticeExercises } from './practiceMix';
+import { compareReviewAge, pickPracticeExercises } from './practiceMix';
 import { getShiftedDate, loadDailyResetHour } from './resetHour';
 import { scrambleChunks, shuffle } from './shuffle';
 import {
@@ -94,6 +94,27 @@ export function updateSrsEntry(
     seen: (prev?.seen ?? 0) + 1,
     correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
     lastSeenAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Eine Lernkarte wurde angesehen, aber noch nicht abgefragt. Nach einem Abbruch fängt die nächste
+ * Lektion dann gleich mit der Abfrage an, statt dieselben Karten noch einmal zu zeigen.
+ */
+export function markItemIntroduced(
+  state: UserState,
+  srsKey: string,
+  today = getTodayIso(),
+): UserState {
+  if (state.srs[srsKey]) return state;
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    srs: {
+      ...state.srs,
+      [srsKey]: { itemId: srsKey, box: 0, dueAt: today, seen: 0, correct: 0, lastSeenAt: now },
+    },
+    updatedAt: now,
   };
 }
 
@@ -247,11 +268,9 @@ export function buildWeakDrillSession(
   const pool = VOCAB_BANK.filter((v) => matchesLevelFocus(v.level, levelFocus));
   const weak = pool
     .filter((v) => isWeakEntry(srs[`vocab:${v.id}`]))
-    .sort((a, b) => {
-      const ea = srs[`vocab:${a.id}`];
-      const eb = srs[`vocab:${b.id}`];
-      return (ea?.box ?? 0) - (eb?.box ?? 0);
-    });
+    .sort((a, b) =>
+      srs[`vocab:${a.id}`].lastSeenAt.localeCompare(srs[`vocab:${b.id}`].lastSeenAt),
+    );
 
   if (weak.length === 0) {
     return buildDailyMixSession(srs, count, { levelFocus }, today);
@@ -266,6 +285,17 @@ export function buildWeakDrillSession(
 function isUnseen(srs: Record<string, SrsEntry>, key: string): boolean {
   const entry = srs[key];
   return !entry || entry.seen === 0;
+}
+
+/** Regelkarte schon angesehen, aber noch keine ihrer Aufgaben beantwortet. */
+function isGrammarCardPending(srs: Record<string, SrsEntry>, g: GrammarCard): boolean {
+  return Boolean(srs[`grammar_intro:${g.id}`]) && g.drills.every((d) => isUnseen(srs, `grammar:${d.id}`));
+}
+
+/** Neue Wörter; die schon vorgestellten zuerst, damit ihre Abfrage nachgeholt wird. */
+function getUnseenVocab(srs: Record<string, SrsEntry>, pool: VocabItem[]): VocabItem[] {
+  const waiting = (v: VocabItem) => (srs[`vocab:${v.id}`] ? 0 : 1);
+  return pool.filter((v) => isUnseen(srs, `vocab:${v.id}`)).sort((a, b) => waiting(a) - waiting(b));
 }
 
 function vocabComplexityTier(item: VocabItem): number {
@@ -457,8 +487,8 @@ export function makeVocabQuizExercise(item: VocabItem, box: number, idx: number)
 const REVIEW_LIMIT = 10;
 
 /**
- * Fällige Wiederholungen (Vokabeln, dann Grammatik), die unsichersten zuerst.
- * Grammatik bekommt ein Viertel der Plätze und dazu alle, die Vokabeln frei lassen.
+ * Fällige Wiederholungen aus Vokabeln, Grammatik und Konjugationen gemeinsam sortiert:
+ * was am längsten fällig ist, kommt zuerst. So kommt jede Art an die Reihe, sobald sie dran ist.
  */
 function buildDueReviews(
   srs: Record<string, SrsEntry>,
@@ -468,44 +498,35 @@ function buildDueReviews(
   limit: number,
   today: string,
 ): SessionExercise[] {
-  const isDue = (key: string) => {
-    const e = srs[key];
-    return Boolean(e && e.seen > 0 && e.dueAt <= today);
-  };
-  const byUrgency = (keyA: string, keyB: string) =>
-    srs[keyA].box - srs[keyB].box || srs[keyA].dueAt.localeCompare(srs[keyB].dueAt);
-
-  const dueVocab = vocabPool
-    .filter((v) => isDue(`vocab:${v.id}`))
-    .sort((a, b) => byUrgency(`vocab:${a.id}`, `vocab:${b.id}`));
-  const dueDrills = grammarPool
-    .flatMap((g) => g.drills.map((d) => ({ g, d })))
-    .filter(({ d }) => isDue(`grammar:${d.id}`))
-    .sort((a, b) => byUrgency(`grammar:${a.d.id}`, `grammar:${b.d.id}`));
-
-  const dueVerbs = verbPool
-    .filter((t) => isDue(t.key))
-    .sort((a, b) => byUrgency(a.key, b.key));
-
-  const freeForVerbs = Math.floor((limit - dueVocab.length - dueDrills.length) / REVIEW_VERB_SLOTS);
-  const verbCount = Math.min(
-    dueVerbs.length,
-    Math.max(Math.round(limit * 0.2), freeForVerbs),
-  );
-  const rest = limit - verbCount * REVIEW_VERB_SLOTS;
-  const drillCount = Math.min(
-    dueDrills.length,
-    Math.max(Math.round(rest * 0.25), rest - dueVocab.length),
-  );
-  return [
-    ...dueVocab
-      .slice(0, rest - drillCount)
-      .map((v, idx) => makeVocabQuizExercise(v, srs[`vocab:${v.id}`].box, idx)),
-    ...dueDrills
-      .slice(0, drillCount)
-      .map(({ g, d }) => makeGrammarDrillExercise(g, d, srs[`grammar:${d.id}`].box, 'ex-g')),
-    ...dueVerbs.slice(0, verbCount).flatMap((t) => makeVerbReviewExercises(t, srs[t.key])),
+  const reviews: { key: string; slots: number; build: (idx: number) => SessionExercise[] }[] = [
+    ...vocabPool.map((v) => {
+      const key = `vocab:${v.id}`;
+      return { key, slots: 1, build: (idx: number) => [makeVocabQuizExercise(v, srs[key].box, idx)] };
+    }),
+    ...grammarPool.flatMap((g) =>
+      g.drills.map((d) => {
+        const key = `grammar:${d.id}`;
+        return { key, slots: 1, build: () => [makeGrammarDrillExercise(g, d, srs[key].box, 'ex-g')] };
+      }),
+    ),
+    ...verbPool.map((t) => ({
+      key: t.key,
+      slots: REVIEW_VERB_SLOTS,
+      build: () => makeVerbReviewExercises(t, srs[t.key]),
+    })),
   ];
+
+  const result: SessionExercise[] = [];
+  let free = limit;
+  reviews
+    .filter(({ key }) => srs[key]?.seen > 0 && srs[key].dueAt <= today)
+    .sort((a, b) => compareReviewAge(srs[a.key], srs[b.key]))
+    .forEach(({ slots, build }, idx) => {
+      if (slots > free) return;
+      free -= slots;
+      result.push(...build(idx));
+    });
+  return result;
 }
 
 /**
@@ -527,10 +548,10 @@ export function buildGuidedLessonSession(
   const modVocab = VOCAB_BANK.filter((v) => v.moduleId === moduleId);
   const modGrammar = GRAMMAR_BANK.filter((g) => g.moduleId === moduleId);
 
-  const unseenVocab = modVocab
-    .filter((v) => isUnseen(srs, `vocab:${v.id}`))
-    .sort((a, b) => vocabComplexityTier(a) - vocabComplexityTier(b))
-    .slice(0, newLimit);
+  const unseenVocab = getUnseenVocab(
+    srs,
+    [...modVocab].sort((a, b) => vocabComplexityTier(a) - vocabComplexityTier(b)),
+  ).slice(0, newLimit);
 
   const unseenGrammar = modGrammar.find((g) =>
     g.drills.some((d) => isUnseen(srs, `grammar:${d.id}`)),
@@ -548,9 +569,9 @@ export function buildGuidedLessonSession(
   );
 
   for (const v of unseenVocab) {
-    teachingCards.push(makeLearnVocabCard(v));
+    if (!srs[`vocab:${v.id}`]) teachingCards.push(makeLearnVocabCard(v));
   }
-  if (unseenGrammar) {
+  if (unseenGrammar && !isGrammarCardPending(srs, unseenGrammar)) {
     teachingCards.push(makeLearnGrammarCard(unseenGrammar));
   }
 
@@ -696,12 +717,12 @@ export function buildDailyMixSession(
     Math.min(waitingVerbs.length >= 3 ? 2 : 1, Math.floor(freeSlots / NEW_VERB_SLOTS)),
   );
   const newVerbs = waitingVerbs.slice(0, newVerbCount);
-  newVerbs.forEach((task) => result.push(...makeNewVerbExercises(task)));
+  newVerbs.forEach((task) => result.push(...makeNewVerbExercises(task, srs)));
 
   // Phase 2: Only add NEW items if slots remain
   const remainingSlots = Math.max(0, freeSlots - newVerbs.length * NEW_VERB_SLOTS);
   if (remainingSlots > 0) {
-    const unseenVocab = vocabPool.filter((v) => isUnseen(srs, `vocab:${v.id}`));
+    const unseenVocab = getUnseenVocab(srs, vocabPool);
     const unseenDrills = grammarPool
       .flatMap((g) => g.drills.map((d) => ({ g, d })))
       .filter(({ d }) => isUnseen(srs, `grammar:${d.id}`));
@@ -712,7 +733,7 @@ export function buildDailyMixSession(
     const chosenNewDrills = unseenDrills.slice(0, newGrammarTarget);
 
     for (const v of chosenNewVocab) {
-      result.push(makeLearnVocabCard(v));
+      if (!srs[`vocab:${v.id}`]) result.push(makeLearnVocabCard(v));
     }
     chosenNewVocab.forEach((v, idx) => {
       result.push(makeVocabQuizExercise(v, 0, idx));
@@ -722,7 +743,7 @@ export function buildDailyMixSession(
     for (const { g, d } of chosenNewDrills) {
       if (!introducedGrammarIds.has(g.id)) {
         introducedGrammarIds.add(g.id);
-        result.push(makeLearnGrammarCard(g));
+        if (!isGrammarCardPending(srs, g)) result.push(makeLearnGrammarCard(g));
       }
       result.push(makeGrammarDrillExercise(g, d, 0, 'ex-g'));
     }

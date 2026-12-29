@@ -18,6 +18,8 @@ interface DailyMixSessionViewProps {
   isLevelCheck?: CefrLevel;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onMarkKnown?: (srsKey: string) => void;
+  /** Lernkarte angesehen; zählt auch, wenn die Session vor der Abfrage endet. */
+  onIntroduced: (srsKey: string) => void;
   onCompleteCheck?: (level: CefrLevel, passed: boolean) => void;
   cafeMenu: CafeMenuItem[];
   showTranscript: boolean;
@@ -92,6 +94,7 @@ export function DailyMixSessionView({
   isLevelCheck,
   onRecordAnswer,
   onMarkKnown,
+  onIntroduced,
   onCompleteCheck,
   cafeMenu,
   showTranscript,
@@ -221,6 +224,7 @@ export function DailyMixSessionView({
   };
 
   const next = (justSkippedKey?: string) => {
+    if (isTeachCard && ex.srsKey !== justSkippedKey) onIntroduced(ex.srsKey);
     // Gerade als bekannt markierte Wörter werden nicht mehr abgefragt und auch nicht vorgelesen.
     const upcoming = activeExercises
       .slice(index + 1)
