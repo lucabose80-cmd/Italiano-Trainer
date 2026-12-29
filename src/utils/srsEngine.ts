@@ -4,6 +4,7 @@ import { MODULES } from '../data/modules';
 import { READING_BANK } from '../data/readingBank';
 import { VOCAB_BANK } from '../data/vocabBank';
 import {
+  CafeMenuItem,
   CefrLevel,
   GrammarCard,
   LevelFocus,
@@ -15,6 +16,7 @@ import {
 } from '../types/italian';
 import { isGeneratedKey } from './practiceGenerators';
 import { normalizeItalian } from './italianEvaluator';
+import { pickPracticeExercises } from './practiceMix';
 import { getShiftedDate, loadDailyResetHour } from './resetHour';
 import { scrambleChunks, shuffle } from './shuffle';
 import {
@@ -512,6 +514,7 @@ function buildDueReviews(
  * with `reviewFocus` (lesson of the day), from the whole chosen level
  * Phase 2: Introduces up to `newLimit` unseen vocab items (+ 1 unseen grammar card)
  * Phase 3: Immediately quizzes those newly taught items
+ * The lesson of the day ends with one practice task (dialogue, listening, …) that fits the level.
  */
 export function buildGuidedLessonSession(
   moduleId: string,
@@ -519,6 +522,7 @@ export function buildGuidedLessonSession(
   newLimit = 5,
   today = getTodayIso(),
   reviewFocus?: LevelFocus,
+  cafeMenu: CafeMenuItem[] = [],
 ): SessionExercise[] {
   const modVocab = VOCAB_BANK.filter((v) => v.moduleId === moduleId);
   const modGrammar = GRAMMAR_BANK.filter((g) => g.moduleId === moduleId);
@@ -575,7 +579,14 @@ export function buildGuidedLessonSession(
     return buildDailyMixSession(srs, 8, { moduleId }, today);
   }
 
-  return [...dueReviewCards, ...teachingCards, ...practiceCards];
+  const applied = reviewFocus ? pickPracticeExercises(srs, reviewFocus, cafeMenu, 1, today) : [];
+  return [
+    ...dueReviewCards,
+    ...applied.filter((p) => p.due).map((p) => p.exercise),
+    ...teachingCards,
+    ...practiceCards,
+    ...applied.filter((p) => !p.due).map((p) => p.exercise),
+  ];
 }
 
 function makeGrammarDrillExercise(
@@ -636,6 +647,8 @@ export function getDueSrsCount(
 export interface SessionBuildOptions {
   moduleId?: string;
   levelFocus?: LevelFocus;
+  /** Karte für Bestellaufgaben; ohne sie kommen im Mix keine Bestellungen vor. */
+  cafeMenu?: CafeMenuItem[];
 }
 
 /**
@@ -643,6 +656,7 @@ export interface SessionBuildOptions {
  * Phase 1: All due SRS reviews (vocab + grammar + conjugations) come STRICTLY FIRST.
  * Phase 2: Only if slots remain, introduce new items with their learn card
  * placed immediately BEFORE their gentle quiz card.
+ * A full round also holds one or two practice tasks: due ones right after the reviews, new ones last.
  */
 export function buildDailyMixSession(
   srs: Record<string, SrsEntry>,
@@ -664,7 +678,15 @@ export function buildDailyMixSession(
   // Phase 1: SRS-due reviews STRICTLY FIRST
   const verbPool = getVerbTasks(levelFocus, opts.moduleId);
   const result = buildDueReviews(srs, vocabPool, grammarPool, verbPool, count, today);
-  const freeSlots = count - result.filter((ex) => ex.kind !== 'learn_grammar').length;
+  const openSlots = count - result.filter((ex) => ex.kind !== 'learn_grammar').length;
+
+  // Wie das neue Verb kommt auch bei lauter Fälligem noch eine Praxis-Aufgabe dazu.
+  const applied =
+    count >= 10 && !opts.moduleId
+      ? pickPracticeExercises(srs, levelFocus, opts.cafeMenu ?? [], openSlots >= 4 ? 2 : 1, today)
+      : [];
+  result.push(...applied.filter((p) => p.due).map((p) => p.exercise));
+  const freeSlots = openSlots - applied.length;
 
   // Konjugationen gelernter Grundformen kommen vor neuen Wörtern. In einer vollen Runde hängt
   // auch bei lauter Fälligem noch ein Verb hinten an, sonst käme bei großem Rückstand nie eins.
@@ -706,6 +728,7 @@ export function buildDailyMixSession(
     }
   }
 
+  result.push(...applied.filter((p) => !p.due).map((p) => p.exercise));
   return result;
 }
 

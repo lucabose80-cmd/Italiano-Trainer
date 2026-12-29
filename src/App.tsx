@@ -299,6 +299,7 @@ export function App() {
     const exercises = buildDailyMixSession(state.srs, 10, {
       moduleId,
       levelFocus: state.settings.targetLevel,
+      cafeMenu: state.cafeMenu,
     });
     setActiveSession({
       title: mod ? mod.title : `Tages-Mix (${state.settings.targetLevel === 'ALL' ? 'A1 → B2' : state.settings.targetLevel})`,
@@ -308,7 +309,7 @@ export function App() {
 
   const startGuidedLesson = (moduleId: string, reviewFocus?: LevelFocus) => {
     const mod = getModuleById(moduleId);
-    const exercises = buildGuidedLessonSession(moduleId, state.srs, 5, undefined, reviewFocus);
+    const exercises = buildGuidedLessonSession(moduleId, state.srs, 5, undefined, reviewFocus, state.cafeMenu);
     setActiveSession({
       title: mod ? `Lernen: ${mod.title}` : 'Geführte Lektion',
       exercises,
@@ -489,6 +490,10 @@ export function App() {
               handleRecordAnswer(srsKey, isCorrect);
             }}
             onMarkKnown={handleMarkKnown}
+            cafeMenu={state.cafeMenu}
+            showTranscript={state.settings.showTranscriptInAudio}
+            hapticsEnabled={state.settings.hapticsEnabled}
+            onCompletePractice={handleCompletePassage}
             onCompleteCheck={handleCompleteCheck}
             onExit={() => setActiveSession(null)}
           />
