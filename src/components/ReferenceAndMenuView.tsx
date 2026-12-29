@@ -4,6 +4,7 @@ import { DEFAULT_CAFE_MENU } from '../data/defaultCafeMenu';
 import { VOCAB_BANK } from '../data/vocabBank';
 import { CafeCategory, CafeMenuItem, SrsEntry } from '../types/italian';
 import { formatEur } from '../utils/orderGenerator';
+import { isItemKnown } from '../utils/srsEngine';
 import { SpeakButton } from './SpeakButton';
 
 interface ReferenceAndMenuViewProps {
@@ -34,7 +35,7 @@ export function ReferenceAndMenuView({
   const [newCat, setNewCat] = useState<CafeCategory>('kaffee');
 
   const knownCount = useMemo(
-    () => VOCAB_BANK.filter((v) => (srs[`vocab:${v.id}`]?.box ?? 0) >= 3).length,
+    () => VOCAB_BANK.filter((v) => isItemKnown(srs[`vocab:${v.id}`])).length,
     [srs],
   );
 
@@ -42,7 +43,7 @@ export function ReferenceAndMenuView({
     const q = query.trim().toLowerCase();
     let list = VOCAB_BANK.filter((v) => {
       if (levelFilter !== 'ALL' && v.level !== levelFilter) return false;
-      const isKnown = (srs[`vocab:${v.id}`]?.box ?? 0) >= 3;
+      const isKnown = isItemKnown(srs[`vocab:${v.id}`]);
       if (statusFilter === 'known' && !isKnown) return false;
       if (statusFilter === 'learning' && isKnown) return false;
       if (
@@ -196,7 +197,7 @@ export function ReferenceAndMenuView({
 
           <div className="stack" style={{ gap: 8 }}>
             {filteredVocab.slice(0, visibleCount).map((item) => {
-              const isKnown = (srs[`vocab:${item.id}`]?.box ?? 0) >= 3;
+              const isKnown = isItemKnown(srs[`vocab:${item.id}`]);
               return (
                 <div key={item.id} className="card space-between" style={{ padding: '12px 14px', gap: 10 }}>
                   <div style={{ minWidth: 0 }}>
