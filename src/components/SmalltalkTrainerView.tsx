@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { DIALOGUE_BANK } from '../data/dialogueBank';
 import { CoreCefrLevel, LevelFocus, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
+import { TypoPrompt } from './TypoPrompt';
 import { scrambleChunks, seededShuffle } from '../utils/shuffle';
 import { speakItalian, stopSpeaking } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
@@ -32,6 +34,7 @@ export function SmalltalkTrainerView({
   const [typed, setTyped] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [checked, setChecked] = useState<{ ok: boolean; hint?: string } | null>(null);
+  const [typoQuestion, setTypoQuestion] = useState<TypoQuestion | null>(null);
 
   const list = DIALOGUE_BANK.filter(
     (d) =>
@@ -51,14 +54,26 @@ export function SmalltalkTrainerView({
     };
   }, [autoSpeak, scenario?.id, scenario?.speakerLineIt, ttsSpeed]);
 
-  const submit = (answer: string) => {
+  const settle = (ok: boolean, hint?: string) => {
     if (checked) return;
-    const res = evaluateItalianAnswer(answer, scenario.acceptedReplies);
-    setChecked({ ok: res.correct, hint: res.accentWarning });
-    onRecordAnswer(`dlg:${scenario.id}`, res.correct);
+    setTypoQuestion(null);
+    setChecked({ ok, hint });
+    onRecordAnswer(`dlg:${scenario.id}`, ok);
     if (autoSpeak) {
       speakItalian(scenario.bestReplyIt, ttsSpeed);
     }
+  };
+
+  const submit = (answer: string) => {
+    const res = evaluateItalianAnswer(answer, scenario.acceptedReplies);
+    settle(res.correct, res.accentWarning);
+  };
+
+  const submitTyped = () => {
+    if (checked || typoQuestion || !typed.trim()) return;
+    const res = evaluateTypedAnswer(typed, scenario.acceptedReplies);
+    if (res.ask) setTypoQuestion(res.ask);
+    else settle(res.correct, res.hint);
   };
 
   const next = () => {
@@ -66,6 +81,7 @@ export function SmalltalkTrainerView({
     setBuilt([]);
     setTyped('');
     setChecked(null);
+    setTypoQuestion(null);
   };
 
   return (
@@ -83,6 +99,7 @@ export function SmalltalkTrainerView({
                 setBuilt([]);
                 setTyped('');
                 setChecked(null);
+                setTypoQuestion(null);
               }}
             >
               {lv === 'ALL' ? 'Alle Stufen' : lv}
@@ -104,6 +121,7 @@ export function SmalltalkTrainerView({
                 setBuilt([]);
                 setTyped('');
                 setChecked(null);
+                setTypoQuestion(null);
               }}
             >
               {label}
@@ -126,6 +144,7 @@ export function SmalltalkTrainerView({
                 setBuilt([]);
                 setTyped('');
                 setChecked(null);
+                setTypoQuestion(null);
               }}
             >
               {label}
@@ -238,18 +257,21 @@ export function SmalltalkTrainerView({
               className="text-input"
               placeholder="Schreibe deine Antwort auf Italienisch…"
               value={typed}
-              disabled={Boolean(checked)}
+              disabled={Boolean(checked || typoQuestion)}
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && typed.trim()) submit(typed);
+                if (e.key === 'Enter') submitTyped();
               }}
             />
-            {!checked && (
+            {typoQuestion && (
+              <TypoPrompt question={typoQuestion} onDecide={settle} />
+            )}
+            {!checked && !typoQuestion && (
               <button
                 type="button"
                 className="btn-primary"
                 disabled={!typed.trim()}
-                onClick={() => submit(typed)}
+                onClick={submitTyped}
               >
                 Antwort prüfen
               </button>

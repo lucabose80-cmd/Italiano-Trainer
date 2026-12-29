@@ -12,6 +12,7 @@ import { nextFromHistory } from '../utils/examStorage';
 import { triggerHaptic } from '../utils/haptics';
 import { generateDifferent, generateItalianWriting } from '../utils/practiceGenerators';
 import { normalizeItalian, stripAccents } from '../utils/italianEvaluator';
+import { collapseDoubles } from '../utils/typoCheck';
 import { checkItalianWriting, WritingHint } from '../utils/writingCheck';
 import { SpeakButton } from './SpeakButton';
 
@@ -32,9 +33,9 @@ const FIT_BADGE_CLASS: Record<TextFitTier, string> = {
   hard: 'badge accent',
 };
 
-/** Akzente und Apostroph-Varianten sollen die Stichwortsuche nicht verfälschen. */
+/** Akzente, Apostroph-Varianten und vergessene Doppelbuchstaben sollen die Stichwortsuche nicht verfälschen. */
 function normalizeForSearch(text: string): string {
-  return stripAccents(normalizeItalian(text));
+  return collapseDoubles(stripAccents(normalizeItalian(text)));
 }
 
 function countWords(text: string): number {
