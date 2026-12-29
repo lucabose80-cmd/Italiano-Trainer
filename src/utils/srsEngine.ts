@@ -55,6 +55,27 @@ export function matchesLevelFocus(level: CefrLevel, focus: LevelFocus): boolean 
 
 const BOX_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 
+/** Ab dieser Stufe (dreimal richtig, ohne Rückfall) gilt etwas als gekonnt. */
+const KNOWN_BOX = 3;
+
+/** Gekonnt heißt mehrfach richtig beantwortet oder selbst abgehakt, nicht bloß einmal gesehen. */
+export function isItemKnown(entry: SrsEntry | undefined): boolean {
+  if (!entry) return false;
+  // „Kann ich schon“ hat früher Stufe 2 mit nur einem Durchgang gespeichert.
+  const checkedOffEarlier = entry.box === 2 && entry.seen === 1;
+  return entry.box >= KNOWN_BOX || checkedOffEarlier;
+}
+
+/** Dialoge und Textfragen werden nicht wiederholt, hier zählt die richtige Lösung. */
+function isItemSolved(entry: SrsEntry | undefined): boolean {
+  return (entry?.box ?? 0) >= 1;
+}
+
+function countsAsLearned(srs: Record<string, SrsEntry>, key: string): boolean {
+  const isRepeated = key.startsWith('vocab:') || key.startsWith('grammar:');
+  return isRepeated ? isItemKnown(srs[key]) : isItemSolved(srs[key]);
+}
+
 export function updateSrsEntry(
   prev: SrsEntry | undefined,
   itemId: string,
@@ -82,7 +103,7 @@ export function markItemKnown(
   const prev = state.srs[srsKey];
   const entry: SrsEntry = {
     itemId: srsKey,
-    box: Math.max(2, prev?.box ?? 2),
+    box: Math.max(KNOWN_BOX, prev?.box ?? 0),
     dueAt: addDaysIso(today, 3),
     seen: Math.max(1, prev?.seen ?? 0),
     correct: Math.max(1, prev?.correct ?? 0),
@@ -694,17 +715,15 @@ export function getNextRecommendedModule(
 ): ModuleMeta {
   const candidates = MODULES.filter((m) => matchesLevelFocus(m.level, focus));
   for (const mod of candidates) {
-    if (getModuleProgress(mod.id, srs).percent < 100) {
+    // Weiter geht es, sobald alles einmal dran war, nicht erst, wenn alles gekonnt ist.
+    if (getModuleItemKeys(mod.id).some((key) => !isItemSolved(srs[key]))) {
       return mod;
     }
   }
   return candidates[0] ?? MODULES[0];
 }
 
-export function getModuleProgress(
-  moduleId: string,
-  srs: Record<string, SrsEntry>,
-): { total: number; learned: number; percent: number } {
+function getModuleItemKeys(moduleId: string): string[] {
   const vocabIds = VOCAB_BANK.filter((v) => v.moduleId === moduleId).map((v) => `vocab:${v.id}`);
   const grammarIds = GRAMMAR_BANK.filter((g) => g.moduleId === moduleId).flatMap((g) =>
     g.drills.map((d) => `grammar:${d.id}`),
@@ -713,9 +732,16 @@ export function getModuleProgress(
   const readIds = READING_BANK.filter((r) => r.moduleId === moduleId && !r.examLength).flatMap((r) =>
     r.questions.map((q) => `read:${q.id}`),
   );
-  const all = [...vocabIds, ...grammarIds, ...dlgIds, ...readIds];
+  return [...vocabIds, ...grammarIds, ...dlgIds, ...readIds];
+}
+
+export function getModuleProgress(
+  moduleId: string,
+  srs: Record<string, SrsEntry>,
+): { total: number; learned: number; percent: number } {
+  const all = getModuleItemKeys(moduleId);
   if (all.length === 0) return { total: 0, learned: 0, percent: 0 };
-  const learned = all.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
+  const learned = all.filter((id) => countsAsLearned(srs, id)).length;
   return { total: all.length, learned, percent: Math.round((learned / all.length) * 100) };
 }
 
@@ -745,10 +771,10 @@ export function getLevelReadiness(
     r.questions.map((q) => `read:${q.id}`),
   );
 
-  const vocabLearned = vIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
-  const grammarLearned = gIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
-  const dialoguesLearned = dIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
-  const readingsLearned = rIds.filter((id) => (srs[id]?.box ?? 0) >= 1).length;
+  const vocabLearned = vIds.filter((id) => countsAsLearned(srs, id)).length;
+  const grammarLearned = gIds.filter((id) => countsAsLearned(srs, id)).length;
+  const dialoguesLearned = dIds.filter((id) => countsAsLearned(srs, id)).length;
+  const readingsLearned = rIds.filter((id) => countsAsLearned(srs, id)).length;
 
   const total = vIds.length + gIds.length + dIds.length + rIds.length;
   const learned = vocabLearned + grammarLearned + dialoguesLearned + readingsLearned;

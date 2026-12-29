@@ -186,7 +186,12 @@ export function HomeView({
 
       {/* 4 CEFR Meilenstein-Karten */}
       <section className="stack" style={{ gap: 10 }}>
-        <div className="eyebrow">Dein Weg: A1 → A2 → B1 → B2</div>
+        <div>
+          <div className="eyebrow">Dein Weg: A1 → A2 → B1 → B2</div>
+          <p className="muted" style={{ margin: '4px 0 0', fontSize: '0.8rem' }}>
+            Vokabeln und Grammatik zählen erst, wenn du sie kannst: dreimal richtig oder als gekonnt abgehakt.
+          </p>
+        </div>
         <div className="level-grid">
           {LEVELS.map((lv) => {
             const st = getLevelReadiness(lv, srs);

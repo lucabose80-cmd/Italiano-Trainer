@@ -15,6 +15,7 @@ import {
   buildGuidedLessonSession,
   getLevelReadiness,
   getModuleProgress,
+  getNextRecommendedModule,
   markItemKnown,
   recordAnswerResult,
 } from '../srsEngine';
@@ -116,6 +117,7 @@ describe('Italiano-Trainer A1 → B2 core', () => {
     const known = markItemKnown(initial, 'vocab:v-001', '2026-12-25');
     expect(known.srs['vocab:v-001']).toBeDefined();
     expect(known.srs['vocab:v-001'].box).toBeGreaterThanOrEqual(2);
+    expect(getLevelReadiness('A1', known.srs).vocabLearned).toBe(1);
   });
 
   it('evaluates Italian answers with apostrophe and accent hints', () => {
@@ -134,12 +136,40 @@ describe('Italiano-Trainer A1 → B2 core', () => {
     expect(next.streakDays).toBe(1);
     expect(next.srs['vocab:v-001'].box).toBe(1);
 
-    const prog = getModuleProgress('a1-begrussung', next.srs);
-    expect(prog.learned).toBe(1);
+    // Einmal richtig ist noch nicht gekonnt.
+    expect(getModuleProgress('a1-begrussung', next.srs).learned).toBe(0);
+    expect(getLevelReadiness('A1', next.srs).vocabLearned).toBe(0);
 
-    const readiness = getLevelReadiness('A1', next.srs);
+    const twice = recordAnswerResult(next, 'vocab:v-001', true, '2026-12-26');
+    expect(getLevelReadiness('A1', twice.srs).vocabLearned).toBe(0);
+    const thrice = recordAnswerResult(twice, 'vocab:v-001', true, '2026-12-29');
+    expect(getModuleProgress('a1-begrussung', thrice.srs).learned).toBe(1);
+    const readiness = getLevelReadiness('A1', thrice.srs);
     expect(readiness.vocabLearned).toBe(1);
     expect(readiness.vocabTotal).toBeGreaterThanOrEqual(250);
+
+    // Wieder falsch: das Wort sitzt doch nicht.
+    const forgotten = recordAnswerResult(thrice, 'vocab:v-001', false, '2027-01-05');
+    expect(getLevelReadiness('A1', forgotten.srs).vocabLearned).toBe(0);
+  });
+
+  it('zählt früher mit „Kann ich schon“ abgehakte Wörter weiter mit', () => {
+    const old = { itemId: 'vocab:v-001', box: 2, dueAt: '2026-12-28', seen: 1, correct: 1, lastSeenAt: '2026-12-25T10:00:00Z' };
+    expect(getLevelReadiness('A1', { 'vocab:v-001': old }).vocabLearned).toBe(1);
+  });
+
+  it('empfiehlt das nächste Modul, sobald alles einmal dran war', () => {
+    const first = getNextRecommendedModule('A1', {});
+    let state = createDefaultState('2026-12-25');
+    const keys = [
+      ...VOCAB_BANK.filter((v) => v.moduleId === first.id).map((v) => `vocab:${v.id}`),
+      ...GRAMMAR_BANK.filter((g) => g.moduleId === first.id).flatMap((g) => g.drills.map((d) => `grammar:${d.id}`)),
+      ...DIALOGUE_BANK.filter((d) => d.moduleId === first.id).map((d) => `dlg:${d.id}`),
+      ...READING_BANK.filter((r) => r.moduleId === first.id && !r.examLength).flatMap((r) => r.questions.map((q) => `read:${q.id}`)),
+    ];
+    for (const key of keys) state = recordAnswerResult(state, key, true, '2026-12-25');
+    expect(getModuleProgress(first.id, state.srs).percent).toBeLessThan(100);
+    expect(getNextRecommendedModule('A1', state.srs).id).not.toBe(first.id);
   });
 
   it('builds 20-question milestone check sessions for A1, A2, B1, and B2', () => {
