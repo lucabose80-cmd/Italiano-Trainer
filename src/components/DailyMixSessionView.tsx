@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, RotateCcw } from 'lucide-react';
 import { CefrLevel, SessionExercise, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
 import { speakItalian, stopSpeaking, unlockWebTts } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
+import { TypoPrompt } from './TypoPrompt';
 
 interface DailyMixSessionViewProps {
   title: string;
@@ -73,7 +75,8 @@ export function DailyMixSessionView({
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [builtChunks, setBuiltChunks] = useState<string[]>([]);
   const [typed, setTyped] = useState('');
-  const [checked, setChecked] = useState<{ correct: boolean; accentWarning?: string } | null>(null);
+  const [checked, setChecked] = useState<{ correct: boolean; hint?: string } | null>(null);
+  const [typoQuestion, setTypoQuestion] = useState<TypoQuestion | null>(null);
   const [sessionCorrect, setSessionCorrect] = useState(0);
   const [quizCount, setQuizCount] = useState(0);
   const [checkReported, setCheckReported] = useState(false);
@@ -120,17 +123,13 @@ export function DailyMixSessionView({
     }
   }, [done, isLevelCheck, checkReported, onCompleteCheck, sessionCorrect, quizCount, exercises.length]);
 
-  const submitAnswer = (raw: string) => {
+  const settle = (correct: boolean, hint?: string) => {
     if (!ex || checked) return;
-    const isDirectChoice =
-      ex.kind === 'vocab_it_de' || ex.kind === 'reading_comprehension';
-    const evalRes: { correct: boolean; accentWarning?: string } = isDirectChoice
-      ? { correct: raw.trim().toLowerCase() === ex.answer.trim().toLowerCase() }
-      : evaluateItalianAnswer(raw, ex.acceptedAnswers);
-    setChecked({ correct: evalRes.correct, accentWarning: evalRes.accentWarning });
+    setTypoQuestion(null);
+    setChecked({ correct, hint });
     setQuizCount((q) => q + 1);
-    if (evalRes.correct) setSessionCorrect((c) => c + 1);
-    onRecordAnswer(ex.srsKey, evalRes.correct);
+    if (correct) setSessionCorrect((c) => c + 1);
+    onRecordAnswer(ex.srsKey, correct);
 
     if (autoSpeak) {
       const feedbackText = getAnswerFeedbackSpeakText(ex);
@@ -138,6 +137,25 @@ export function DailyMixSessionView({
         speakItalian(feedbackText, ttsSpeed);
       }
     }
+  };
+
+  const submitTyped = () => {
+    if (!ex || checked || typoQuestion || !typed.trim()) return;
+    const res = evaluateTypedAnswer(typed, ex.acceptedAnswers, {
+      formMatters: ex.kind === 'grammar_drill',
+    });
+    if (res.ask) setTypoQuestion(res.ask);
+    else settle(res.correct, res.hint);
+  };
+
+  const submitAnswer = (raw: string) => {
+    if (!ex || checked) return;
+    const isDirectChoice =
+      ex.kind === 'vocab_it_de' || ex.kind === 'reading_comprehension';
+    const evalRes: { correct: boolean; accentWarning?: string } = isDirectChoice
+      ? { correct: raw.trim().toLowerCase() === ex.answer.trim().toLowerCase() }
+      : evaluateItalianAnswer(raw, ex.acceptedAnswers);
+    settle(evalRes.correct, evalRes.accentWarning);
   };
 
   const handleExit = () => {
@@ -160,6 +178,7 @@ export function DailyMixSessionView({
     setBuiltChunks([]);
     setTyped('');
     setChecked(null);
+    setTypoQuestion(null);
 
     if (upcoming) {
       const upcomingIsTeach =
@@ -550,10 +569,10 @@ export function DailyMixSessionView({
               className="text-input"
               placeholder="Antwort auf Italienisch eintippen…"
               value={typed}
-              disabled={Boolean(checked)}
+              disabled={Boolean(checked || typoQuestion)}
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && typed.trim()) submitAnswer(typed);
+                if (e.key === 'Enter') submitTyped();
               }}
             />
             <div className="accent-bar">
@@ -562,19 +581,22 @@ export function DailyMixSessionView({
                   key={ch}
                   type="button"
                   className="accent-key"
-                  disabled={Boolean(checked)}
+                  disabled={Boolean(checked || typoQuestion)}
                   onClick={() => setTyped((t) => `${t}${ch}`)}
                 >
                   {ch}
                 </button>
               ))}
             </div>
-            {!checked && (
+            {typoQuestion && (
+              <TypoPrompt question={typoQuestion} onDecide={settle} />
+            )}
+            {!checked && !typoQuestion && (
               <button
                 type="button"
                 className="btn-primary"
                 disabled={!typed.trim()}
-                onClick={() => submitAnswer(typed)}
+                onClick={submitTyped}
               >
                 Prüfen
               </button>
@@ -585,7 +607,7 @@ export function DailyMixSessionView({
         {checked && (
           <div className={`feedback-box ${checked.correct ? 'correct' : 'wrong'}`}>
             <strong>{checked.correct ? 'Richtig!' : `Richtige Antwort: ${ex.answer}`}</strong>
-            {checked.accentWarning && <span>{checked.accentWarning}</span>}
+            {checked.hint && <span>{checked.hint}</span>}
             <span className="muted">{ex.explanationDe}</span>
             {ex.tip && <span style={{ fontSize: '0.84rem' }}>Tipp: {ex.tip}</span>}
             <div className="row-wrap" style={{ marginTop: 8 }}>

@@ -4,6 +4,8 @@ import { GRAMMAR_BANK } from '../data/grammarBank';
 import { getVerbAcceptedForms, getVerbForm, getVerbPersons, VERB_BANK } from '../data/verbBank';
 import { CefrLevel, LevelFocus, TtsSpeed, VerbPronoun, VerbTense } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
+import { TypoPrompt } from './TypoPrompt';
 import { scrambleChunks, seededShuffle } from '../utils/shuffle';
 import { speakItalian } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
@@ -73,6 +75,7 @@ export function GrammarView({
   const [pronounIdx, setPronounIdx] = useState(0);
   const [verbTyped, setVerbTyped] = useState('');
   const [verbChecked, setVerbChecked] = useState<{ ok: boolean; hint?: string } | null>(null);
+  const [typoQuestion, setTypoQuestion] = useState<TypoQuestion | null>(null);
 
   const cards = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -101,14 +104,22 @@ export function GrammarView({
     form: getVerbForm(currentVerb, tense, currentPronoun),
   };
 
-  const checkVerb = () => {
-    if (!verbTyped.trim() || verbChecked) return;
-    const res = evaluateItalianAnswer(verbTyped, getVerbAcceptedForms(currentVerb, expected.form));
-    setVerbChecked({ ok: res.correct, hint: res.accentWarning });
-    onRecordAnswer(`verb:${currentVerb.id}:${tense}`, res.correct);
+  const settleVerb = (ok: boolean, hint?: string) => {
+    setTypoQuestion(null);
+    setVerbChecked({ ok, hint });
+    onRecordAnswer(`verb:${currentVerb.id}:${tense}`, ok);
     if (autoSpeak) {
       speakItalian(expected.form, ttsSpeed);
     }
+  };
+
+  const checkVerb = () => {
+    if (!verbTyped.trim() || verbChecked || typoQuestion) return;
+    const res = evaluateTypedAnswer(verbTyped, getVerbAcceptedForms(currentVerb, expected.form), {
+      formMatters: true,
+    });
+    if (res.ask) setTypoQuestion(res.ask);
+    else settleVerb(res.correct, res.hint);
   };
 
   const nextVerb = () => {
@@ -118,6 +129,7 @@ export function GrammarView({
     setPronounIdx((p) => (p + 1 + Math.floor(Math.random() * 4)) % PRONOUNS.length);
     setVerbTyped('');
     setVerbChecked(null);
+    setTypoQuestion(null);
     if (autoSpeak && nextItem) {
       speakItalian(nextItem.infinitive, ttsSpeed);
     }
@@ -164,6 +176,7 @@ export function GrammarView({
               setVerbIdx(0);
               setVerbTyped('');
               setVerbChecked(null);
+              setTypoQuestion(null);
             }}
           >
             {lv === 'ALL' ? 'Alle' : lv}
@@ -452,6 +465,7 @@ export function GrammarView({
               setTense(e.target.value as VerbTense);
               setVerbTyped('');
               setVerbChecked(null);
+              setTypoQuestion(null);
             }}
           >
             {(Object.keys(TENSE_LABELS) as VerbTense[]).map((t) => (
@@ -476,14 +490,16 @@ export function GrammarView({
             className="text-input"
             placeholder="Antwort eintippen…"
             value={verbTyped}
-            disabled={Boolean(verbChecked)}
+            disabled={Boolean(verbChecked || typoQuestion)}
             onChange={(e) => setVerbTyped(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && verbTyped.trim()) checkVerb();
             }}
           />
 
-          {!verbChecked ? (
+          {typoQuestion ? (
+            <TypoPrompt question={typoQuestion} onDecide={settleVerb} />
+          ) : !verbChecked ? (
             <button
               type="button"
               className="btn-primary"
