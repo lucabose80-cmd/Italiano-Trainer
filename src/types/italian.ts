@@ -1,3 +1,7 @@
+import type { SpokenLine } from '../data/longListeningBank';
+import type { SpeakingTask } from '../data/speakingBank';
+import type { WritingTask } from '../data/writingBank';
+
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2';
 export type CoreCefrLevel = CefrLevel;
 export type LevelFocus = CefrLevel | 'ALL';
@@ -248,7 +252,11 @@ export type SessionExerciseKind =
   | 'phrase_builder'
   | 'grammar_drill'
   | 'dialogue_reply'
-  | 'reading_comprehension';
+  | 'reading_comprehension'
+  | 'listening'
+  | 'order'
+  | 'writing'
+  | 'speaking';
 
 export interface SessionExercise {
   id: string;
@@ -275,4 +283,10 @@ export interface SessionExercise {
   grammarTable?: ConjugationRow[];
   /** Ersetzt die Bezeichnung der Aufgabenart, z. B. „Konjugation · Presente“. */
   badge?: string;
+  /** Aufgaben mit eigener Oberfläche aus dem Praxis-Studio und dem Bestell-Simulator. */
+  order?: OrderExercise;
+  writingTask?: WritingTask;
+  speakingTask?: SpeakingTask;
+  /** Langer Hörtext mit mehreren Stimmen; kurze Hörtexte stehen in `speakText`. */
+  spokenLines?: SpokenLine[];
 }

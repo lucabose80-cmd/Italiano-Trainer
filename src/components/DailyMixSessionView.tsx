@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, RotateCcw } from 'lucide-react';
-import { CefrLevel, SessionExercise, TtsSpeed } from '../types/italian';
+import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, Eye, EyeOff, RotateCcw, Square, Volume2 } from 'lucide-react';
+import { CafeMenuItem, CefrLevel, SessionExercise, SessionExerciseKind, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
-import { speakItalian, stopSpeaking, unlockWebTts } from '../utils/tts';
+import { getTtsBackend, speakItalian, speakItalianDialogue, stopSpeaking, unlockWebTts } from '../utils/tts';
+import { OrderTaskPanel } from './OrderTaskPanel';
 import { SpeakButton } from './SpeakButton';
+import { SpeakingTaskPanel, type SpeakingChecks } from './SpeakingTaskPanel';
 import { TypoPrompt } from './TypoPrompt';
+import { WritingTaskPanel } from './WritingTaskPanel';
 
 interface DailyMixSessionViewProps {
   title: string;
@@ -16,8 +19,27 @@ interface DailyMixSessionViewProps {
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onMarkKnown?: (srsKey: string) => void;
   onCompleteCheck?: (level: CefrLevel, passed: boolean) => void;
+  cafeMenu: CafeMenuItem[];
+  showTranscript: boolean;
+  hapticsEnabled: boolean;
+  /** Hör-, Schreib- und Sprechaufgaben gelten damit auch im Praxis-Studio als erledigt. */
+  onCompletePractice: (key: string, score: number, total: number) => void;
   onExit: () => void;
 }
+
+const KIND_LABELS: Partial<Record<SessionExerciseKind, string>> = {
+  dialogue_reply: 'Dialog-Reaktion',
+  reading_comprehension: 'Leseverstehen',
+  phrase_builder: 'Satz-Puzzle',
+  vocab_type: 'Aktiv schreiben',
+  vocab_it_de: 'Italienisch → Deutsch',
+  vocab_de_it: 'Deutsch → Italienisch',
+  grammar_drill: 'Grammatik',
+  listening: 'Hörverstehen',
+  order: 'Bestellung aufnehmen',
+  writing: 'Text schreiben',
+  speaking: 'Sprechen',
+};
 
 const ACCENTS = ['à', 'è', 'é', 'ì', 'ò', 'ù', "'"];
 
@@ -32,6 +54,9 @@ function getCardAppearSpeakText(ex: SessionExercise | undefined): string | null 
       return ex.speakText ?? ex.promptIt ?? null;
     case 'dialogue_reply':
       return ex.speakText ?? ex.promptIt ?? null;
+    case 'listening':
+    case 'order':
+      return ex.speakText ?? null;
     default:
       // Do not spoil the answer on vocab_de_it, vocab_type, phrase_builder, grammar_drill, reading_comprehension
       return null;
@@ -68,6 +93,10 @@ export function DailyMixSessionView({
   onRecordAnswer,
   onMarkKnown,
   onCompleteCheck,
+  cafeMenu,
+  showTranscript,
+  hapticsEnabled,
+  onCompletePractice,
   onExit,
 }: DailyMixSessionViewProps) {
   const [index, setIndex] = useState(0);
@@ -80,6 +109,10 @@ export function DailyMixSessionView({
   const [sessionCorrect, setSessionCorrect] = useState(0);
   const [quizCount, setQuizCount] = useState(0);
   const [checkReported, setCheckReported] = useState(false);
+  const [showSpokenText, setShowSpokenText] = useState(false);
+  const [playingLines, setPlayingLines] = useState(false);
+  const [speakingChecks, setSpeakingChecks] = useState<SpeakingChecks>([false, false, false]);
+  const playRunRef = useRef(0);
   const lastAutoSpokenIdRef = useRef<string | null>(null);
 
   const activeExercises = useMemo(
@@ -123,13 +156,35 @@ export function DailyMixSessionView({
     }
   }, [done, isLevelCheck, checkReported, onCompleteCheck, sessionCorrect, quizCount, exercises.length]);
 
+  const countAnswer = (correct: boolean) => {
+    if (!ex) return;
+    setQuizCount((q) => q + 1);
+    if (correct) setSessionCorrect((c) => c + 1);
+    onRecordAnswer(ex.srsKey, correct);
+  };
+
+  const stopLines = () => {
+    // Das Ende einer gestoppten Ausgabe kann verspätet kommen und darf die nächste nicht beenden.
+    playRunRef.current += 1;
+    stopSpeaking();
+    setPlayingLines(false);
+  };
+
+  const playLines = (speed: TtsSpeed) => {
+    if (!ex?.spokenLines) return;
+    playRunRef.current += 1;
+    const run = playRunRef.current;
+    setPlayingLines(true);
+    speakItalianDialogue(ex.spokenLines, speed, () => {
+      if (run === playRunRef.current) setPlayingLines(false);
+    });
+  };
+
   const settle = (correct: boolean, hint?: string) => {
     if (!ex || checked) return;
     setTypoQuestion(null);
     setChecked({ correct, hint });
-    setQuizCount((q) => q + 1);
-    if (correct) setSessionCorrect((c) => c + 1);
-    onRecordAnswer(ex.srsKey, correct);
+    countAnswer(correct);
 
     if (autoSpeak) {
       const feedbackText = getAnswerFeedbackSpeakText(ex);
@@ -151,11 +206,13 @@ export function DailyMixSessionView({
   const submitAnswer = (raw: string) => {
     if (!ex || checked) return;
     const isDirectChoice =
-      ex.kind === 'vocab_it_de' || ex.kind === 'reading_comprehension';
+      ex.kind === 'vocab_it_de' || ex.kind === 'reading_comprehension' || ex.kind === 'listening';
     const evalRes: { correct: boolean; accentWarning?: string } = isDirectChoice
       ? { correct: raw.trim().toLowerCase() === ex.answer.trim().toLowerCase() }
       : evaluateItalianAnswer(raw, ex.acceptedAnswers);
     settle(evalRes.correct, evalRes.accentWarning);
+    // Bei langen Hörtexten steht im Schlüssel die einzelne Frage, erledigt ist damit noch nicht der ganze Text.
+    if (ex.kind === 'listening' && !ex.spokenLines) onCompletePractice(ex.srsKey, evalRes.correct ? 1 : 0, 1);
   };
 
   const handleExit = () => {
@@ -179,6 +236,9 @@ export function DailyMixSessionView({
     setTyped('');
     setChecked(null);
     setTypoQuestion(null);
+    setShowSpokenText(false);
+    setSpeakingChecks([false, false, false]);
+    if (playingLines) stopLines();
 
     if (upcoming) {
       const upcomingIsTeach =
@@ -411,6 +471,95 @@ export function DailyMixSessionView({
     );
   }
 
+  if (ex.order || ex.writingTask || ex.speakingTask) {
+    const checkedCount = speakingChecks.filter(Boolean).length;
+    const nextLabel = index + 1 >= activeExercises.length ? 'Ergebnis ansehen' : 'Weiter';
+    const completeTask = (score: number) => {
+      countAnswer(true);
+      onCompletePractice(ex.srsKey, score, 3);
+      next();
+    };
+    const skipButton = (
+      <button type="button" className="btn-ghost" onClick={() => next()}>
+        Heute überspringen
+      </button>
+    );
+    return (
+      <div className="stack">
+        <div className="space-between">
+          <button type="button" className="btn-ghost" onClick={handleExit}>
+            <ArrowLeft size={16} />
+            <span>{title}</span>
+          </button>
+          <span className="muted" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+            {index + 1} / {activeExercises.length}
+          </span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill" style={{ width: `${pct}%` }} />
+        </div>
+
+        <article className="card stack">
+          <div className="space-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <div className="row-wrap" style={{ gap: 6 }}>
+              <span className="badge accent">{ex.level}</span>
+              <span className="badge">{KIND_LABELS[ex.kind]}</span>
+            </div>
+            {!ex.order && skipButton}
+          </div>
+          <h2 style={{ fontSize: '1.2rem' }}>{ex.promptDe}</h2>
+          {(ex.writingTask ?? ex.speakingTask) && (
+            <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+              {(ex.writingTask ?? ex.speakingTask)!.promptDe}
+            </p>
+          )}
+
+          {ex.writingTask && (
+            <WritingTaskPanel
+              key={ex.id}
+              task={ex.writingTask}
+              hapticsEnabled={hapticsEnabled}
+              saveLabel="Geschafft, weiter"
+              savedLabel="Gespeichert ✓"
+              onSave={completeTask}
+            />
+          )}
+          {ex.speakingTask && (
+            <SpeakingTaskPanel key={ex.id} task={ex.speakingTask} checks={speakingChecks} onChangeChecks={setSpeakingChecks}>
+              {checkedCount < 2 && (
+                <div className="muted" style={{ fontSize: '0.82rem' }}>Zum Abschließen brauchst du zwei abgehakte Punkte.</div>
+              )}
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ alignSelf: 'flex-start' }}
+                disabled={checkedCount < 2}
+                onClick={() => completeTask(checkedCount)}
+              >
+                Geschafft, weiter
+              </button>
+            </SpeakingTaskPanel>
+          )}
+        </article>
+
+        {ex.order && (
+          <OrderTaskPanel
+            key={ex.id}
+            order={ex.order}
+            menu={cafeMenu}
+            showTranscript={showTranscript}
+            nextLabel={nextLabel}
+            onChecked={countAnswer}
+            onNext={() => next()}
+          />
+        )}
+      </div>
+    );
+  }
+
+  const spokenTextVisible =
+    ex.kind === 'listening' &&
+    (showSpokenText || showTranscript || Boolean(checked) || getTtsBackend() === 'unavailable');
   const useBuilder = Boolean(ex.chunks && ex.chunks.length > 0);
   const useChoices = !useBuilder && Boolean(ex.choices && ex.choices.length > 0);
   const topSpeakText =
@@ -441,19 +590,7 @@ export function DailyMixSessionView({
             </span>
           )}
           <span className="badge">
-            {ex.kind === 'grammar_drill'
-              ? ex.badge ?? 'Grammatik'
-              : ex.kind === 'dialogue_reply'
-                ? 'Dialog-Reaktion'
-                : ex.kind === 'reading_comprehension'
-                  ? 'Leseverstehen'
-                  : ex.kind === 'phrase_builder'
-                    ? 'Satz-Puzzle'
-                    : ex.kind === 'vocab_type'
-                      ? 'Aktiv schreiben'
-                      : ex.kind === 'vocab_it_de'
-                        ? 'Italienisch → Deutsch'
-                        : 'Deutsch → Italienisch'}
+            {ex.badge ?? KIND_LABELS[ex.kind]}
           </span>
         </div>
 
@@ -468,6 +605,45 @@ export function DailyMixSessionView({
           <div className="row-wrap">
             <SpeakButton text={topSpeakText} speed="normal" label="Anhören" />
             <SpeakButton text={topSpeakText} speed="slow" label="Langsam" />
+          </div>
+        )}
+
+        {ex.kind === 'listening' && (
+          <div className="ticket-box">
+            <div className="row-wrap">
+              {ex.spokenLines &&
+                (playingLines ? (
+                  <button type="button" className="btn-secondary" onClick={stopLines}>
+                    <Square size={15} /> Stoppen
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="btn-secondary" onClick={() => playLines('normal')}>
+                      <Volume2 size={16} /> Anhören
+                    </button>
+                    <button type="button" className="btn-secondary" onClick={() => playLines('slow')}>
+                      <Volume2 size={15} /> Langsam
+                    </button>
+                  </>
+                ))}
+              {!spokenTextVisible && (
+                <button type="button" className="btn-ghost" onClick={() => setShowSpokenText(true)}>
+                  <Eye size={15} /> Text zeigen
+                </button>
+              )}
+              {spokenTextVisible && showSpokenText && !checked && (
+                <button type="button" className="btn-ghost" onClick={() => setShowSpokenText(false)}>
+                  <EyeOff size={15} /> Text verbergen
+                </button>
+              )}
+            </div>
+            {spokenTextVisible &&
+              (ex.spokenLines ?? [{ speaker: '', it: ex.speakText ?? '' }]).map((line, i) => (
+                <div key={i} style={{ fontSize: '0.94rem', lineHeight: 1.55 }}>
+                  {line.speaker && <strong>{line.speaker}: </strong>}
+                  {line.it}
+                </div>
+              ))}
           </div>
         )}
 
