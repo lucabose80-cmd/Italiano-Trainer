@@ -16,6 +16,11 @@ let pendingPayload: { uid: string; state: UserState } | null = null;
 /** Letzter bekannter Cloud-Stand; undefined = noch nichts empfangen. */
 let lastCloudJson: string | undefined;
 let lastCloudResetAt: string | undefined;
+/**
+ * Nur beschreiben, solange der Stand vom Server aktuell ist. Sonst bringt ein lange nicht geöffnetes Gerät
+ * gelöschten Fortschritt zurück.
+ */
+let readyUid: string | null = null;
 
 /** JSON mit sortierten Schlüsseln, weil Firestore die Reihenfolge nicht erhält. */
 export function stableStringify(value: unknown): string {
@@ -30,7 +35,8 @@ export function stableStringify(value: unknown): string {
 }
 
 function rememberCloudState(data: { resetAt?: string | null } | null): void {
-  lastCloudJson = data ? stableStringify(data) : undefined;
+  const { resetAt, ...rest } = data ?? {};
+  lastCloudJson = data ? stableStringify(resetAt ? data : rest) : undefined;
   lastCloudResetAt = data?.resetAt ?? '';
 }
 
@@ -59,7 +65,8 @@ export function buildItalianoCloudPayload(state: UserState) {
     readingProgress: state.readingProgress ?? {},
     settings: state.settings,
     updatedAt: state.updatedAt,
-    resetAt: state.resetAt ?? null,
+    // Nur mitschicken, wenn gesetzt: Ein Gerät, das nichts vom Zurücksetzen weiß, soll es nicht aufheben.
+    ...(state.resetAt ? { resetAt: state.resetAt } : {}),
   };
 }
 
@@ -194,13 +201,25 @@ export function subscribeCloudState(
   const ref = doc(db, 'users', uid, 'apps', 'italiano-trainer');
   lastCloudJson = undefined;
   lastCloudResetAt = undefined;
+  readyUid = null;
   return onSnapshot(
     ref,
+    { includeMetadataChanges: true },
     (snap) => {
-      onStatus?.('synced');
       const data = snap.exists() ? (snap.data() as Partial<UserState>) : null;
+      if (snap.metadata.fromCache) {
+        readyUid = null;
+        onStatus?.(navigator.onLine === false ? 'offline' : 'syncing');
+        if (data) onRemote(data);
+        return;
+      }
+      if (!snap.metadata.hasPendingWrites) onStatus?.('synced');
       rememberCloudState(data);
       if (data) onRemote(data);
+      if (readyUid !== uid) {
+        readyUid = uid;
+        if (pendingPayload?.uid === uid) scheduleCloudStatePush(uid, pendingPayload.state, onStatus);
+      }
     },
     (err) => {
       console.warn('Cloud sync listener paused/offline:', err);
@@ -220,7 +239,7 @@ async function pushNow(
     const payload = buildItalianoCloudPayload(state);
     // Nach dem Zurücksetzen muss der alte Cloud-Stand ersetzt statt ergänzt werden.
     const replacesOldProgress =
-      payload.resetAt !== null &&
+      payload.resetAt !== undefined &&
       lastCloudResetAt !== undefined &&
       lastCloudResetAt < payload.resetAt;
     if (replacesOldProgress) {
@@ -256,10 +275,13 @@ export function scheduleCloudStatePush(
   }
   pendingPayload = { uid, state };
   onStatus?.('syncing');
+  if (readyUid !== uid) return;
   cloudTimer = setTimeout(() => {
+    cloudTimer = null;
+    // Inzwischen offline: bleibt vorgemerkt, bis der Server wieder antwortet.
+    if (readyUid !== uid) return;
     const job = pendingPayload;
     pendingPayload = null;
-    cloudTimer = null;
     if (job) {
       void pushNow(job.uid, job.state, onStatus);
     }
@@ -271,7 +293,7 @@ export function flushCloudStatePush(
   state: UserState,
   onStatus?: (status: CloudSyncStatus) => void,
 ): void {
-  if (!uid) return;
+  if (!uid || readyUid !== uid) return;
   if (cloudTimer) {
     clearTimeout(cloudTimer);
     cloudTimer = null;
