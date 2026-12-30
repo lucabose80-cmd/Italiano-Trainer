@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIALOGUE_BANK } from '../../data/dialogueBank';
+import { GRAMMAR_BANK } from '../../data/grammarBank';
 import { VERB_BANK } from '../../data/verbBank';
 import { VOCAB_BANK } from '../../data/vocabBank';
 import { CefrLevel, SessionExercise, SrsEntry } from '../../types/italian';
@@ -18,12 +19,16 @@ const words = (count: number, level: CefrLevel = 'A1', dueAt = '2027-02-01') =>
       .slice(0, count)
       .map((v) => entry(`vocab:${v.id}`, 3, dueAt)),
   ) as Record<string, SrsEntry>;
-/** Alle Wörter und Präsensformen der Stufe sind vorgestellt, die ersten davon sitzen. */
+/** Alle Wörter, Präsensformen und Regeln der Stufe sind vorgestellt, die ersten davon sitzen. */
 const introduced = (count: number, level: CefrLevel = 'A1') => ({
   ...Object.fromEntries(
     Object.entries(words(5000, level)).map(([key, e]) => [key, { ...e, box: 0, seen: 0, correct: 0 }]),
   ),
   ...Object.assign({}, ...VERB_BANK.map((v) => entry(`verb:${v.id}:presente`, 3, '2027-02-01'))),
+  ...Object.assign(
+    {},
+    ...GRAMMAR_BANK.filter((g) => g.level <= level).map((g) => entry(`grammar_intro:${g.id}`, 0, '2027-02-01')),
+  ),
   ...words(count, level),
 });
 const PRACTICE = ['dialogue_reply', 'listening', 'reading_comprehension', 'writing', 'speaking'];

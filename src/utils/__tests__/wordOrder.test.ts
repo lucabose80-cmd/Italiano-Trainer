@@ -15,7 +15,7 @@ import {
   recordAnswerResult,
 } from '../srsEngine';
 import { createDefaultState } from '../storage';
-import { findMissing, getDrillRequirement, getRequirement, Knowledge, Requirement } from '../wordKnowledge';
+import { findMissing, getDrillRequirement, getRequirement, getUnitCard, Knowledge, Requirement } from '../wordKnowledge';
 
 const START = '2026-01-01';
 const isCard = (ex: SessionExercise) => ex.kind === 'learn_vocab' || ex.kind === 'learn_grammar';
@@ -32,7 +32,7 @@ function play(state: UserState, session: SessionExercise[], focus: LevelFocus, d
     const requirement = (next.srs[ex.srsKey]?.box ?? 0) >= 1 ? null : getRequirement(ex);
     if (requirement) {
       findMissing(requirement, new Knowledge(next.srs, focus)).needs.forEach((need) =>
-        problems.push(`${ex.promptIt ?? ex.answer}: ${need.item.it} (${need.kind})`),
+        problems.push(`${ex.promptIt ?? ex.answer}: ${need.kind === 'tense' ? need.unit.name : need.item.it} (${need.kind})`),
       );
     }
     next = recordAnswerResult(next, ex.srsKey, true, day);
@@ -111,6 +111,26 @@ describe('Erst einführen, dann abfragen', () => {
     expect(findMissing({ texts: ['Come', forms], level: 'A1' }, known).needs).toEqual([]);
   });
 
+  it('verlangt vor einer Zeitform ihre Regelkarte, auch wenn das Verb schon bekannt ist', () => {
+    const vocabOnly = Object.fromEntries(
+      VOCAB_BANK.map((v) => [`vocab:${v.id}`, { itemId: v.id, box: 3, dueAt: START, seen: 3, correct: 3, lastSeenAt: START }]),
+    );
+    const tenses = (text: string, srs: UserState['srs'] = vocabOnly) =>
+      findMissing({ texts: [text], level: 'B1' }, new Knowledge(srs, 'ALL')).needs.flatMap((n) =>
+        n.kind === 'tense' ? [n.unit.id] : [],
+      );
+    expect(tenses('Domani arriveremo tardi.')).toEqual(['futuro']);
+    expect(tenses('Ieri ho lavorato.')).toEqual(['ppAvere']);
+    expect(tenses('Ieri sono tornato.')).toEqual(['ppEssere']);
+    expect(tenses('Avevo già lavorato.').sort()).toEqual(expect.arrayContaining(['trapassato']));
+    // Gleich geschriebene Präsensformen zählen nicht als Zeitform.
+    expect(tenses('Mangiate con noi?')).toEqual([]);
+    const card = { ...vocabOnly, 'grammar_intro:g-futuro': vocabOnly[`vocab:${VOCAB_BANK[0].id}`] };
+    expect(tenses('Domani arriveremo tardi.', card)).toEqual([]);
+    const table = { ...vocabOnly, 'verb_intro:v-essere:futuro': vocabOnly[`vocab:${VOCAB_BANK[0].id}`] };
+    expect(tenses('Domani arriveremo tardi.', table)).toEqual([]);
+  });
+
   it('nimmt als falsche Antworten schon vorgestellte Wörter', () => {
     const session = buildGuidedLessonSession(MODULES[0].id, {}, 5, START);
     const cards = session.filter((ex) => ex.kind === 'learn_vocab').map((ex) => ex.promptIt);
@@ -124,7 +144,7 @@ describe('Inhalte passen zur Stufe', () => {
   const check = (level: 'A1' | 'A2', requirement: Requirement | null, label: string): string[] => {
     if (!requirement) return [];
     const { needs, unlisted } = findMissing(requirement, new Knowledge({}, 'ALL'));
-    return [...unlisted, ...needs.filter((n) => n.item.level > level).map((n) => n.item.it)].map((w) => `${label}: ${w}`);
+    return [...unlisted, ...needs.flatMap((n) => (n.kind === 'tense' ? (getUnitCard(n.unit).level > level ? [n.unit.name] : []) : n.item.level > level ? [n.item.it] : []))].map((w) => `${label}: ${w}`);
   };
 
   it.each(['A1', 'A2'] as const)('%s kommt mit den Vokabeln bis zu dieser Stufe aus', (level) => {

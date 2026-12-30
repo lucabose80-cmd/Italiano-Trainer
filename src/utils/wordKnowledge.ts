@@ -14,13 +14,57 @@ type Srs = Record<string, SrsEntry>;
 const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2'];
 const rank = (level: CefrLevel) => LEVELS.indexOf(level);
 
-/** Etwas, das vor einer Aufgabe noch gelernt werden muss: ein Wort oder die Präsensformen eines Verbs. */
-export type Need = { kind: 'vocab'; item: VocabItem } | { kind: 'verb'; verb: VerbEntry; item: VocabItem };
+/**
+ * Eine Zeitform mit den Regelkarten, die ihre Bildung erklären. Die erste Karte wird gezeigt,
+ * wenn die Form noch fehlt; jede davon und jede geübte Verbtabelle der Zeitform macht sie bekannt.
+ */
+export interface TenseUnit {
+  id: string;
+  name: string;
+  cards: string[];
+  tense?: VerbTense;
+  /** Beim Passato prossimo zählen avere und essere getrennt. */
+  aux?: 'avere' | 'essere';
+}
+
+const UNITS = {
+  ppAvere: { name: 'Passato prossimo mit avere', cards: ['g-passato-avere'], tense: 'passatoProssimo', aux: 'avere' },
+  ppEssere: { name: 'Passato prossimo mit essere', cards: ['g-passato-essere'], tense: 'passatoProssimo', aux: 'essere' },
+  imperfetto: { name: 'Imperfetto', cards: ['g-imperfetto'], tense: 'imperfetto' },
+  futuro: { name: 'Futuro semplice', cards: ['g-futuro'], tense: 'futuro' },
+  condizionale: { name: 'Condizionale', cards: ['g-condizionale'], tense: 'condizionale' },
+  imperativo: { name: 'Imperativo', cards: ['g-imperativo-pronomen', 'g-imperativo'], tense: 'imperativo' },
+  gerundio: { name: 'Gerundio', cards: ['g-stare-per', 'g-gerundio'] },
+  trapassato: { name: 'Trapassato prossimo', cards: ['g-trapassato'], tense: 'trapassatoProssimo' },
+  congPresente: { name: 'Congiuntivo presente', cards: ['g-congiuntivo-pres'], tense: 'congiuntivoPresente' },
+  congPassato: { name: 'Congiuntivo passato', cards: ['g-congiuntivo-passato', 'g-cong-passato'] },
+  condPassato: { name: 'Condizionale passato', cards: ['g-condizionale-passato'], tense: 'condizionalePassato' },
+  congImperfetto: { name: 'Congiuntivo imperfetto', cards: ['g-periodo-1-2', 'g-cong-imperfetto'], tense: 'congiuntivoImperfetto' },
+  congTrapassato: { name: 'Congiuntivo trapassato', cards: ['g-periodo-3'] },
+  futuroAnteriore: { name: 'Futuro anteriore', cards: ['g-zeitenfolge-nebensatz', 'g-futuro-anteriore'] },
+  passatoRemoto: { name: 'Passato remoto', cards: ['g-passato-remoto'], tense: 'passatoRemoto' },
+} satisfies Record<string, Omit<TenseUnit, 'id'>>;
+type UnitId = keyof typeof UNITS;
+
+export const TENSE_UNITS = Object.fromEntries(
+  Object.entries(UNITS).map(([id, unit]) => [id, { id, ...unit }]),
+) as Record<UnitId, TenseUnit>;
+
+const cardById = new Map(GRAMMAR_BANK.map((card) => [card.id, card]));
+export const getUnitCard = (unit: TenseUnit): GrammarCard => cardById.get(unit.cards[0])!;
+
+/** Etwas, das vor einer Aufgabe noch gelernt werden muss: ein Wort, die Präsensformen eines Verbs oder eine Zeitform. */
+export type Need =
+  | { kind: 'vocab'; item: VocabItem }
+  | { kind: 'verb'; verb: VerbEntry; item: VocabItem }
+  | { kind: 'tense'; unit: TenseUnit };
 
 interface WordSource {
   item: VocabItem;
   /** Gesetzt, wenn die Form erst durch die Konjugationstabelle bekannt ist. */
   verb?: VerbEntry;
+  /** Gesetzt, wenn die Form erst durch die Regel zu dieser Zeitform bekannt ist. */
+  unit?: TenseUnit;
   /** Das Wort steht nur in einem längeren Ausdruck. */
   inPhrase?: boolean;
   /** Je kleiner, desto eher wird diese Quelle zum Einführen gewählt. */
@@ -103,10 +147,56 @@ function addSource(form: string, source: WordSource) {
 }
 
 const PARTICIPLE_ENDINGS = ['o', 'a', 'i', 'e'];
-const TENSES: VerbTense[] = [
-  'imperfetto', 'futuro', 'condizionale', 'imperativo', 'congiuntivoPresente', 'congiuntivoImperfetto', 'passatoRemoto',
+const TENSES: [VerbTense, UnitId][] = [
+  ['imperfetto', 'imperfetto'],
+  ['futuro', 'futuro'],
+  ['condizionale', 'condizionale'],
+  ['imperativo', 'imperativo'],
+  ['congiuntivoPresente', 'congPresente'],
+  ['congiuntivoImperfetto', 'congImperfetto'],
+  ['passatoRemoto', 'passatoRemoto'],
 ];
 const lastWord = (form: string) => form.split(' ').pop()!;
+const participleForms = (verb: VerbEntry) =>
+  PARTICIPLE_ENDINGS.map((end) => verb.passatoProssimo.participle.split('/')[0].slice(0, -1) + end);
+
+/** Hilfsverb in einer dieser Zeitformen + Partizip ergibt eine eigene Zeitform. */
+const COMPOUNDS: [VerbTense, UnitId][] = [
+  ['imperfetto', 'trapassato'],
+  ['condizionale', 'condPassato'],
+  ['congiuntivoPresente', 'congPassato'],
+  ['congiuntivoImperfetto', 'congTrapassato'],
+  ['futuro', 'futuroAnteriore'],
+];
+const auxiliaries = new Map<string, { aux: 'avere' | 'essere'; unit: TenseUnit }>();
+for (const verb of VERB_BANK.filter((v) => v.infinitive === 'avere' || v.infinitive === 'essere')) {
+  const aux = verb.infinitive as 'avere' | 'essere';
+  const present = getVerbPersons(verb, 'presente').map((p) => getVerbForm(verb, 'presente', p));
+  present.forEach((form) => auxiliaries.set(form, { aux, unit: TENSE_UNITS[aux === 'avere' ? 'ppAvere' : 'ppEssere'] }));
+  COMPOUNDS.forEach(([tense, id]) =>
+    getVerbPersons(verb, tense)
+      .map((p) => lastWord(getVerbForm(verb, tense, p)).toLowerCase())
+      .filter((form) => !present.includes(form))
+      .forEach((form) => auxiliaries.set(form, { aux, unit: TENSE_UNITS[id] })),
+  );
+}
+const participles = new Set(VERB_BANK.flatMap(participleForms));
+/** Nur Partizipien von Verben mit essere; „era chiuso“ ist dagegen ein Zustand oder Passiv. */
+const essereParticiples = new Set(VERB_BANK.filter((v) => v.passatoProssimo.aux === 'essere').flatMap(participleForms));
+const BETWEEN = new Set('non già mai ancora sempre appena anche più sicuramente veramente davvero'.split(' '));
+
+function findCompounds(tokens: Token[]): TenseUnit[] {
+  return tokens.flatMap(({ text }, i) => {
+    const found = auxiliaries.get(text);
+    if (!found) return [];
+    let next = i + 1;
+    while (BETWEEN.has(tokens[next]?.text)) next += 1;
+    const pool = found.aux === 'avere' ? participles : essereParticiples;
+    // „Sono nato a …“ lernt man in A1 als feste Wendung.
+    if (tokens[next]?.text.startsWith('nat') && found.unit.id === 'ppEssere') return [];
+    return pool.has(tokens[next]?.text) ? [found.unit] : [];
+  });
+}
 
 VOCAB_BANK.forEach((item, order) => {
   const base = rank(item.level) * 1000 + (moduleOrder.get(item.moduleId) ?? 99) * 10 + order / 10_000;
@@ -123,19 +213,24 @@ VOCAB_BANK.forEach((item, order) => {
     const forms = isNoun || words.length === 1 ? words.slice(isNoun ? 1 : 0) : [];
     const verb = verbByInfinitive.get(part.trim().toLowerCase().replace(/ (a|di)$/, ''));
     if (verb) {
-      const seen = new Set<string>();
-      const add = (form: string, needsTable: boolean) => {
-        if (seen.has(form)) return;
-        seen.add(form);
-        addSource(form, needsTable ? { item, verb, cost: base + 1 } : { item, cost: base + 500 });
-      };
+      const present = new Set<string>();
       addSource(verb.infinitive.replace(/rsi$/, 'r'), { item, cost: base });
-      getVerbPersons(verb, 'presente').forEach((p) => add(lastWord(getVerbForm(verb, 'presente', p)).toLowerCase(), true));
-      const { participle } = verb.passatoProssimo;
-      PARTICIPLE_ENDINGS.forEach((end) => add(participle.split('/')[0].slice(0, -1) + end, false));
-      add(verb.gerundio.replace(/si$/, ''), false);
-      TENSES.forEach((tense) =>
-        getVerbPersons(verb, tense).forEach((p) => add(lastWord(getVerbForm(verb, tense, p)).toLowerCase(), false)),
+      getVerbPersons(verb, 'presente').forEach((p) => present.add(lastWord(getVerbForm(verb, 'presente', p)).toLowerCase()));
+      present.forEach((form) => addSource(form, { item, verb, cost: base + 1 }));
+      // Gleicht eine Form dem Präsens („mangiate!“), reicht das Präsens. Gehört sie zu mehreren
+      // Zeitformen („abbia“), genügt eine davon.
+      const seen = new Set<string>();
+      let order = 0;
+      const add = (form: string, id: UnitId) => {
+        if (present.has(form) || seen.has(`${form}|${id}`)) return;
+        seen.add(`${form}|${id}`);
+        // „voglia“ kommt fast nur als Nomen vor („ho voglia di“).
+        addSource(form, { item, unit: form === 'voglia' ? undefined : TENSE_UNITS[id], cost: base + 500 + (order += 0.01) });
+      };
+      participleForms(verb).forEach((form) => add(form, verb.passatoProssimo.aux === 'avere' ? 'ppAvere' : 'ppEssere'));
+      add(verb.gerundio.replace(/si$/, ''), 'gerundio');
+      TENSES.forEach(([tense, id]) =>
+        getVerbPersons(verb, tense).forEach((p) => add(lastWord(getVerbForm(verb, tense, p)).toLowerCase(), id)),
       );
       continue;
     }
@@ -166,9 +261,21 @@ function lookup(word: string): WordSource[] {
   return [];
 }
 
+const verbById = new Map(VERB_BANK.map((v) => [v.id, v]));
+/** Zeitformen je Regelkarte, auch über die Kennung ihrer Aufgaben erreichbar. */
+const unitsByCard = new Map<string, TenseUnit[]>();
+for (const unit of Object.values(TENSE_UNITS)) {
+  for (const cardId of unit.cards) {
+    for (const key of [cardId, ...cardById.get(cardId)!.drills.map((d) => d.id)]) {
+      unitsByCard.set(key, [...(unitsByCard.get(key) ?? []), unit]);
+    }
+  }
+}
+
 export class Knowledge {
   private vocab: Set<string>;
   private verbs: Set<string>;
+  private units: Set<string>;
 
   constructor(srs: Srs, private focus: LevelFocus) {
     this.vocab = new Set(Object.keys(srs).filter((k) => k.startsWith('vocab:')).map((k) => k.slice(6)));
@@ -177,6 +284,19 @@ export class Knowledge {
         .map((k) => k.match(/^verb(?:_intro)?:(.+):presente$/)?.[1])
         .filter((id): id is string => Boolean(id)),
     );
+    this.units = new Set();
+    Object.keys(srs).forEach((key) => this.learnKey(key));
+  }
+
+  /** Eine Regelkarte, eine Aufgabe dazu oder eine Verbtabelle macht ihre Zeitform bekannt. */
+  learnKey(key: string): void {
+    unitsByCard.get(key.match(/^grammar(?:_intro)?:(.+)$/)?.[1] ?? '')?.forEach((unit) => this.units.add(unit.id));
+    const table = key.match(/^verb(?:_intro)?:(.+):(\w+)$/);
+    if (!table) return;
+    const aux = verbById.get(table[1])?.passatoProssimo.aux;
+    Object.values(TENSE_UNITS)
+      .filter((unit) => unit.tense === table[2] && (!unit.aux || unit.aux === aux))
+      .forEach((unit) => this.units.add(unit.id));
   }
 
   /** Wer eine höhere Stufe wählt, bringt die Stufen darunter mit. */
@@ -192,9 +312,14 @@ export class Knowledge {
     return this.assumed(item.level) || this.verbs.has(verb.id);
   }
 
+  hasUnit(unit: TenseUnit): boolean {
+    return this.assumed(getUnitCard(unit).level) || this.units.has(unit.id);
+  }
+
   learn(need: Need): void {
     if (need.kind === 'vocab') this.vocab.add(need.item.id);
-    else this.verbs.add(need.verb.id);
+    else if (need.kind === 'verb') this.verbs.add(need.verb.id);
+    else this.units.add(need.unit.id);
   }
 
   learnWord(id: string): void {
@@ -205,7 +330,8 @@ export class Knowledge {
     this.verbs.add(verbId);
   }
 
-  covers({ item, verb }: WordSource): boolean {
+  covers({ item, verb, unit }: WordSource): boolean {
+    if (unit) return this.hasWord(item) && this.hasUnit(unit);
     return verb ? this.hasForms(verb, item) : this.hasWord(item);
   }
 }
@@ -217,6 +343,8 @@ export interface Requirement {
   choices?: string[];
   /** Was die zugehörige Regelkarte selbst zeigt. */
   taught?: string[];
+  /** Zeitformen, die die zugehörige Regelkarte selbst erklärt. */
+  taughtUnits?: TenseUnit[];
   level: CefrLevel;
 }
 
@@ -243,9 +371,10 @@ function getTaughtForms(card: GrammarCard): string[] {
 export function getDrillRequirement(card: GrammarCard, drill: GrammarCard['drills'][number]): Requirement | null {
   if (card.id === SOUND_ONLY) return null;
   return {
-    texts: [drill.sentenceIt ?? '', drill.answer],
+    texts: drill.sentenceIt ? [drill.sentenceIt.replace(/_+/, ` ${drill.answer} `), drill.answer] : [drill.answer],
     choices: drill.choices,
     taught: getTaughtForms(card),
+    taughtUnits: unitsByCard.get(card.id),
     level: card.level,
   };
 }
@@ -272,26 +401,33 @@ export function findMissing(req: Requirement, known: Knowledge): Missing {
   const taught = new Set((req.taught ?? []).flatMap((t) => tokenize(t).map((x) => x.text)));
   const needs = new Map<string, Need>();
   const unlisted = new Set<string>();
+  const needUnit = (unit: TenseUnit) => {
+    if (!known.hasUnit(unit) && !req.taughtUnits?.includes(unit)) needs.set(unit.id, { kind: 'tense', unit });
+  };
 
   const check = ({ text, capital }: Token, isChoice: boolean) => {
     if (FREE.has(text) || taught.has(text)) return;
     const options = lookup(text);
     if (options.some((o) => known.covers(o))) return;
     const usable = isChoice
-      ? options.filter((o) => !o.verb && rank(o.item.level) <= rank(req.level))
+      ? options.filter((o) => !o.verb && !o.unit && rank(o.item.level) <= rank(req.level))
       : // Ein Ausdruck aus einer höheren Stufe wäre als Lernkarte für ein einzelnes Wort zu viel.
         options.filter((o) => !o.inPhrase || rank(o.item.level) <= rank(req.level));
     if (usable.length === 0) {
       if (!isChoice && !capital) unlisted.add(text);
       return;
     }
-    if (isChoice && options[0].verb) return;
-    const { item, verb } = usable[0];
+    if (isChoice && (options[0].verb || options[0].unit)) return;
+    const { item, verb, unit } = usable.find((o) => o.unit && req.taughtUnits?.includes(o.unit)) ?? usable[0];
     if (!known.hasWord(item)) needs.set(item.id, { kind: 'vocab', item });
     if (verb) needs.set(`${verb.id}+`, { kind: 'verb', verb, item });
+    if (unit) needUnit(unit);
   };
 
-  req.texts.flatMap(tokenize).forEach((t) => check(t, false));
+  for (const tokens of req.texts.map(tokenize)) {
+    tokens.forEach((t) => check(t, false));
+    findCompounds(tokens).forEach(needUnit);
+  }
   (req.choices ?? []).flatMap(tokenize).forEach((t) => check(t, true));
   return { needs: [...needs.values()], unlisted: [...unlisted] };
 }

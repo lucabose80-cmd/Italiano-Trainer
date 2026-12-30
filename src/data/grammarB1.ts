@@ -171,7 +171,14 @@ export const GRAMMAR_B1: GrammarCard[] = [
     title: 'Periodo ipotetico Typ 1 & 2',
     summary: '„Wenn es regnet…“ (real) vs. „Wenn ich Zeit hätte…“ (möglich).',
     formation: 'Typ 1: se + Präsens → Präsens/Futuro · Typ 2: se + Cong. imperfetto → Cond. presente',
-    ruleDe: 'Typ 1 für reale Bedingungen: „Se c’è il sole, usciamo“. Typ 2 für Wünsche/Hypothesen: „Se avessi tempo, farei una torta“ (NIE „se avrei“!).',
+    ruleDe: 'Typ 1 für reale Bedingungen: „Se c’è il sole, usciamo“. Typ 2 für Wünsche/Hypothesen: „Se avessi tempo, farei una torta“ (NIE „se avrei“!). Den Congiuntivo imperfetto bildest du aus dem Stamm und -ssi, -ssi, -sse, -ssimo, -ste, -ssero. Unregelmäßig sind essere (fossi), fare (facessi) und dire (dicessi).',
+    table: [
+      { pronoun: 'io, tu', form: 'parlassi / avessi / fossi' },
+      { pronoun: 'lui, lei', form: 'parlasse / avesse / fosse' },
+      { pronoun: 'noi', form: 'parlassimo / avessimo / fossimo' },
+      { pronoun: 'voi', form: 'parlaste / aveste / foste' },
+      { pronoun: 'loro', form: 'parlassero / avessero / fossero' },
+    ],
     examples: [
       { it: 'Se piove, restiamo a casa.', de: 'Wenn es regnet, bleiben wir zu Hause.' },
       { it: 'Se fossi in te, accetterei.', de: 'Wenn ich du wäre, würde ich annehmen.' },
