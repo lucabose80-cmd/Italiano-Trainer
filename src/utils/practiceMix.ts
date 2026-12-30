@@ -12,11 +12,13 @@ import {
   SrsEntry,
 } from '../types/italian';
 import { getRecommendedItalianLevel } from './comprehensibleInput';
+import { getShadowingVocab } from './shadowing';
 import { scrambleChunks, shuffle } from './shuffle';
+import { isTtsSupported } from './tts';
 import { findMissing, getRequirement, Knowledge } from './wordKnowledge';
 
 type Srs = Record<string, SrsEntry>;
-type PracticeSkill = 'dialogue' | 'listening' | 'reading' | 'writing' | 'speaking';
+type PracticeSkill = 'dialogue' | 'listening' | 'shadowing' | 'reading' | 'writing' | 'speaking';
 
 export interface PracticePick {
   exercise: SessionExercise;
@@ -31,6 +33,7 @@ export interface PracticePick {
 export const PRACTICE_UNLOCK: Record<PracticeSkill, number> = {
   dialogue: 10,
   listening: 20,
+  shadowing: 20,
   reading: 30,
   writing: 60,
   speaking: 60,
@@ -49,6 +52,7 @@ const MAX_NEW_SHARE = 0.05;
 const SKILL_KEYS: Record<PracticeSkill, string> = {
   dialogue: 'dlg:',
   listening: 'listen:',
+  shadowing: 'shadow:',
   reading: 'read:',
   writing: 'write:',
   speaking: 'speak:',
@@ -133,6 +137,22 @@ function getCandidates(
       );
       return [...short, ...long];
     }
+
+    case 'shadowing':
+      return getShadowingVocab(srs, level).map((v) => ({
+        key: `shadow:${v.id}`,
+        build: () => ({
+          ...base,
+          id: `mix-sh-${v.id}`,
+          srsKey: `shadow:${v.id}`,
+          moduleId: v.moduleId,
+          kind: 'shadowing',
+          promptDe: 'Sprich mit',
+          promptIt: v.exampleIt,
+          answer: v.exampleIt,
+          exampleDe: v.exampleDe,
+        }),
+      }));
 
     case 'reading':
       return READING_BANK.filter((r) => r.level === level && (allowLong || !r.examLength)).flatMap((r) =>
@@ -257,7 +277,8 @@ export function pickPracticeExercises(
     });
 
   const picks: PracticePick[] = [];
-  const rotation = unlocked(['dialogue', 'listening', 'reading'])
+  // Mitsprechen geht nur, wo die App auch vorlesen kann.
+  const rotation = unlocked(['dialogue', 'listening', ...(isTtsSupported() ? (['shadowing'] as const) : []), 'reading'])
     .map((skill) => ({ skill, last: lastSeen(skill) }))
     .sort((a, b) => a.last.localeCompare(b.last));
 

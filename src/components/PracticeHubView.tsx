@@ -16,6 +16,7 @@ interface PracticeHubViewProps {
   hapticsEnabled: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onCompletePassage: (passageId: string, score: number, total: number) => void;
+  onReadTime: (passageId: string, sec: number) => void;
   onOpenExam: () => void;
 }
 
@@ -28,6 +29,7 @@ export function PracticeHubView({
   hapticsEnabled,
   onRecordAnswer,
   onCompletePassage,
+  onReadTime,
   onOpenExam,
 }: PracticeHubViewProps) {
   const [tab, setTab] = useState<'dialogue' | 'listening' | 'reading' | 'writing' | 'speaking'>('dialogue');
@@ -88,6 +90,7 @@ export function PracticeHubView({
           hapticsEnabled={hapticsEnabled}
           onRecordAnswer={onRecordAnswer}
           onCompletePassage={onCompletePassage}
+          onReadTime={onReadTime}
         />
       ) : tab === 'speaking' ? (
         <SpeakingTrainerView

@@ -7,6 +7,7 @@ import {
   SrsEntry,
   UserState,
 } from '../types/italian';
+import { mergeReadTimes } from './readSpeed';
 import { isGeneratedKey } from './practiceGenerators';
 
 export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'offline';
@@ -136,11 +137,13 @@ export function mergeUserStateWithRemote(
             (r.completedAt ?? '') > (l?.completedAt ?? '')
               ? r.completedAt
               : l?.completedAt ?? r.completedAt,
+          ...mergeReadTimes(l?.readTimes, r.readTimes),
         };
       } else {
         mergedReading[id] = {
           ...l,
           passed: Boolean(l.passed || r.passed),
+          ...mergeReadTimes(l.readTimes, r.readTimes),
         };
       }
     }

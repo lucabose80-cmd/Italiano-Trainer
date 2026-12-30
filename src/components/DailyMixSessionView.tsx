@@ -3,11 +3,13 @@ import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, Eye, EyeOff, RotateCcw, 
 import { CefrLevel, SessionExercise, SessionExerciseKind, SrsEntry, TtsSpeed } from '../types/italian';
 import { getCatchUpLabel } from '../utils/catchUp';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { shuffle } from '../utils/shuffle';
 import { getItemStage } from '../utils/srsEngine';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
 import { getTtsBackend, speakItalian, speakItalianDialogue, stopSpeaking, unlockWebTts } from '../utils/tts';
 import { CatchUpSummary } from './CatchUpSummary';
 import { OwnSentencePanel } from './OwnSentencePanel';
+import { ShadowingCard } from './ShadowingCard';
 import { SpeakButton } from './SpeakButton';
 import { StageNote } from './StageNote';
 import { SpeakingTaskPanel, type SpeakingChecks } from './SpeakingTaskPanel';
@@ -23,7 +25,8 @@ interface DailyMixSessionViewProps {
   isLevelCheck?: CefrLevel;
   /** Aufhol-Runde nach einer Pause: so viel ist danach noch zu prüfen. */
   catchUp?: { pendingCount: number; onContinue: () => void };
-  onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
+  /** `isRepeat`: Wiederholung nach einem Fehler, sie zählt nur als Übung. */
+  onRecordAnswer: (srsKey: string, isCorrect: boolean, isRepeat: boolean) => void;
   onMarkKnown?: (srsKey: string) => void;
   /** Lernkarte angesehen; zählt auch, wenn die Session vor der Abfrage endet. */
   onIntroduced: (srsKey: string) => void;
@@ -45,6 +48,7 @@ const KIND_LABELS: Partial<Record<SessionExerciseKind, string>> = {
   grammar_drill: 'Grammatik',
   own_sentence: 'Eigener Satz',
   listening: 'Hörverstehen',
+  shadowing: 'Nachsprechen',
   writing: 'Text schreiben',
   speaking: 'Sprechen',
 };
@@ -109,6 +113,8 @@ export function DailyMixSessionView({
   onExit,
 }: DailyMixSessionViewProps) {
   const [index, setIndex] = useState(0);
+  /** Falsch Beantwortetes kommt am Ende der Runde einmal wieder. */
+  const [repeats, setRepeats] = useState<SessionExercise[]>([]);
   const [skippedKeys, setSkippedKeys] = useState<string[]>([]);
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [builtChunks, setBuiltChunks] = useState<string[]>([]);
@@ -127,7 +133,7 @@ export function DailyMixSessionView({
   const playRunRef = useRef(0);
   const lastAutoSpokenIdRef = useRef<string | null>(null);
 
-  const activeExercises = useMemo(
+  const firstRound = useMemo(
     () =>
       exercises.filter(
         (item) =>
@@ -137,6 +143,9 @@ export function DailyMixSessionView({
       ),
     [exercises, skippedKeys],
   );
+
+  const activeExercises = useMemo(() => [...firstRound, ...repeats], [firstRound, repeats]);
+  const isRepeat = index >= firstRound.length;
 
   const done = index >= activeExercises.length;
   const ex = activeExercises[index];
@@ -171,10 +180,17 @@ export function DailyMixSessionView({
 
   const countAnswer = (correct: boolean) => {
     if (!ex) return;
+    onRecordAnswer(ex.srsKey, correct, isRepeat);
+    // Für das Ergebnis zählt nur der erste Versuch.
+    if (isRepeat) return;
     setQuizCount((q) => q + 1);
-    if (correct) setSessionCorrect((c) => c + 1);
-    else setForgotten((prev) => Array.from(new Set([...prev, getCatchUpLabel(ex.srsKey)])));
-    onRecordAnswer(ex.srsKey, correct);
+    if (correct) {
+      setSessionCorrect((c) => c + 1);
+      return;
+    }
+    setForgotten((prev) => Array.from(new Set([...prev, getCatchUpLabel(ex.srsKey)])));
+    if (isLevelCheck || catchUp || ex.kind === 'own_sentence' || ex.kind === 'shadowing') return;
+    setRepeats((prev) => [...prev, { ...ex, id: `${ex.id}-again`, choices: ex.choices && shuffle(ex.choices) }]);
   };
 
   const stopLines = () => {
@@ -226,7 +242,7 @@ export function DailyMixSessionView({
       : evaluateItalianAnswer(raw, ex.acceptedAnswers);
     settle(evalRes.correct, evalRes.accentWarning);
     // Bei langen Hörtexten steht im Schlüssel die einzelne Frage, erledigt ist damit noch nicht der ganze Text.
-    if (ex.kind === 'listening' && !ex.spokenLines) onCompletePractice(ex.srsKey, evalRes.correct ? 1 : 0, 1);
+    if (ex.kind === 'listening' && !ex.spokenLines && !isRepeat) onCompletePractice(ex.srsKey, evalRes.correct ? 1 : 0, 1);
   };
 
   const handleExit = () => {
@@ -504,6 +520,39 @@ export function DailyMixSessionView({
     );
   }
 
+  if (ex.kind === 'shadowing') {
+    return (
+      <div className="stack">
+        <div className="space-between">
+          <button type="button" className="btn-ghost" onClick={handleExit}>
+            <ArrowLeft size={16} />
+            <span>{title}</span>
+          </button>
+          <span className="muted" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+            {index + 1} / {activeExercises.length}
+          </span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill" style={{ width: `${pct}%` }} />
+        </div>
+
+        <article className="card stack">
+          <div className="row-wrap" style={{ gap: 6 }}>
+            <span className="badge accent">{ex.level}</span>
+            <span className="badge">{KIND_LABELS[ex.kind]}</span>
+          </div>
+          <h2 style={{ fontSize: '1.2rem' }}>{ex.promptDe}</h2>
+          <ShadowingCard
+            key={ex.id}
+            sentences={[{ it: ex.answer, de: ex.exampleDe ?? '' }]}
+            onSentenceDone={countAnswer}
+            onComplete={() => next()}
+          />
+        </article>
+      </div>
+    );
+  }
+
   if (ex.writingTask || ex.speakingTask) {
     const checkedCount = speakingChecks.filter(Boolean).length;
     const completeTask = (score: number) => {
@@ -615,6 +664,7 @@ export function DailyMixSessionView({
           <span className="badge">
             {ex.badge ?? KIND_LABELS[ex.kind]}
           </span>
+          {isRepeat && <span className="badge crema">Noch einmal</span>}
         </div>
 
         <h2 style={{ fontSize: '1.2rem' }}>{ex.promptDe}</h2>

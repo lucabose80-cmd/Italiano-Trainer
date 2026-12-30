@@ -4,6 +4,7 @@ import type { SpeakingTask } from '../data/speakingBank';
 import { useVoiceRecorder } from '../utils/useVoiceRecorder';
 import { SpeakButton } from './SpeakButton';
 import { SpeakingScene } from './SpeakingScene';
+import { SpeechCheck } from './SpeechCheck';
 
 export type SpeakingChecks = [boolean, boolean, boolean];
 
@@ -111,6 +112,8 @@ export function SpeakingTaskPanel({ task, checks, onChangeChecks, children }: Sp
           Die Aufnahme bleibt nur auf diesem Gerät und wird beim Wechseln gelöscht.
         </div>
       </div>
+
+      <SpeechCheck key={turnIdx} phrases={task.helpfulPhrases} />
 
       <button type="button" className="btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={() => setShowSample((v) => !v)}>
         {showSample ? 'Musterantwort ausblenden' : 'Musterantwort zeigen'}

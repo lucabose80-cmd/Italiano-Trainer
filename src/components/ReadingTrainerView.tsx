@@ -19,6 +19,7 @@ import { triggerHaptic } from '../utils/haptics';
 import { generateDifferent, generateItalianReading } from '../utils/practiceGenerators';
 import { seededShuffle } from '../utils/shuffle';
 import { SpeakButton } from './SpeakButton';
+import { TimedReading } from './TimedReading';
 
 interface ReadingTrainerViewProps {
   defaultLevelFocus: LevelFocus;
@@ -27,6 +28,7 @@ interface ReadingTrainerViewProps {
   hapticsEnabled: boolean;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onCompletePassage: (passageId: string, score: number, total: number) => void;
+  onReadTime: (passageId: string, sec: number) => void;
 }
 
 const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
@@ -37,6 +39,9 @@ const FIT_BADGE_CLASS: Record<TextFitTier, string> = {
   hard: 'badge accent',
 };
 
+/** Schneller liest niemand Italienisch; Muttersprachler schaffen etwa 250. */
+const MAX_WORDS_PER_MINUTE = 500;
+
 type Step = 'read' | 'quiz' | 'result';
 
 export function ReadingTrainerView({
@@ -46,6 +51,7 @@ export function ReadingTrainerView({
   hapticsEnabled,
   onRecordAnswer,
   onCompletePassage,
+  onReadTime,
 }: ReadingTrainerViewProps) {
   const [level, setLevel] = useState<'ALL' | CefrLevel>(
     defaultLevelFocus === 'ALL' ? 'ALL' : defaultLevelFocus,
@@ -54,6 +60,7 @@ export function ReadingTrainerView({
   const [generatedPassage, setGeneratedPassage] = useState<ReadingPassage | null>(null);
   const [genSeed, setGenSeed] = useState(1);
   const [step, setStep] = useState<Step>('read');
+  const [isTimed, setIsTimed] = useState(false);
   const [showGlossary, setShowGlossary] = useState(false);
   const [showTextInQuiz, setShowTextInQuiz] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -88,6 +95,7 @@ export function ReadingTrainerView({
 
   const resetForPassage = (id: string) => {
     setGeneratedPassage(null);
+    setIsTimed(false);
     setSelectedId(id);
     setStep('read');
     setAnswers({});
@@ -108,6 +116,7 @@ export function ReadingTrainerView({
         generateDifferent((seed) => generateItalianReading(target, seed), Date.now() + genSeed, (x) => x.textIt, prev),
     );
     setGenSeed((s) => s + 1);
+    setIsTimed(false);
     setStep('read');
     setAnswers({});
     setShowGlossary(false);
@@ -160,6 +169,7 @@ export function ReadingTrainerView({
               onClick={() => {
                 setLevel(lv);
                 setGeneratedPassage(null);
+                setIsTimed(false);
                 setSelectedId(null);
                 setStep('read');
                 setAnswers({});
@@ -224,7 +234,23 @@ export function ReadingTrainerView({
           </span>
         </div>
 
-        {step === 'read' && (
+        {step === 'read' && saved?.passed && !isTask && (
+          <section style={{ padding: 14, borderRadius: 12, border: '1px solid var(--border)' }} aria-label="Auf Zeit lesen">
+            <TimedReading
+              key={passage.id}
+              units={passage.textIt.trim().split(/\s+/).length}
+              unitDe="Wörter"
+              maxPerMinute={MAX_WORDS_PER_MINUTE}
+              times={saved.readTimes}
+              onFinish={(sec) => onReadTime(passage.id, sec)}
+              onReadingChange={setIsTimed}
+            >
+              <div style={{ lineHeight: 1.65, whiteSpace: 'pre-line' }}>{passage.textIt}</div>
+            </TimedReading>
+          </section>
+        )}
+
+        {step === 'read' && !isTimed && (
           <>
             <div className="ticket-box" style={{ lineHeight: 1.65, fontSize: '1rem', whiteSpace: 'pre-line' }}>
               {passage.textIt}
