@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Snapshot = { exists: () => boolean; data: () => unknown };
+type Snapshot = { exists: () => boolean; data: () => unknown; metadata: { fromCache: boolean; hasPendingWrites: boolean } };
 
 const firestore = vi.hoisted(() => ({
   setDoc: vi.fn(async (..._args: unknown[]) => undefined),
@@ -11,7 +11,7 @@ vi.mock('../../firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(() => ({})),
   setDoc: firestore.setDoc,
-  onSnapshot: vi.fn((_ref: unknown, next: (snap: Snapshot) => void) => {
+  onSnapshot: vi.fn((_ref: unknown, _options: unknown, next: (snap: Snapshot) => void) => {
     firestore.emit = next;
     return () => undefined;
   }),
@@ -45,8 +45,8 @@ function connect(initial: UserState) {
   return { statuses, get: () => state };
 }
 
-function emit(data: unknown) {
-  firestore.emit?.({ exists: () => data !== null, data: () => data });
+function emit(data: unknown, fromCache = false) {
+  firestore.emit?.({ exists: () => data !== null, data: () => data, metadata: { fromCache, hasPendingWrites: false } });
 }
 
 describe('Cloud-Sync', () => {
@@ -62,6 +62,7 @@ describe('Cloud-Sync', () => {
       return undefined;
     });
     const app = connect(createDefaultState());
+    emit(null);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(firestore.setDoc).toHaveBeenCalledTimes(1);
     expect(app.statuses.at(-1)).toBe('synced');
@@ -74,6 +75,20 @@ describe('Cloud-Sync', () => {
     scheduleCloudStatePush('u1', state);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(firestore.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing from an old device before the server has answered', async () => {
+    const old = { ...createDefaultState(), streakDays: 9, lastActiveDate: '2026-01-01' };
+    const app = connect(old);
+    emit(buildItalianoCloudPayload(old), true);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(firestore.setDoc).not.toHaveBeenCalled();
+
+    const resetAt = '2026-01-02T00:00:00.000Z';
+    emit(buildItalianoCloudPayload({ ...createDefaultState(), resetAt }));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(app.get()).toMatchObject({ streakDays: 0, resetAt });
+    for (const [, payload] of firestore.setDoc.mock.calls) expect(payload).toMatchObject({ streakDays: 0, resetAt });
   });
 
   it('replaces the cloud copy after a reset instead of merging into it', async () => {

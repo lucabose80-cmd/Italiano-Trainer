@@ -138,8 +138,16 @@ export function importUserStateJson(json: string): UserState {
   return normalizeLoadedState(parsed);
 }
 
-export function resetUserState(): UserState {
-  const fresh: UserState = { ...createDefaultState(), resetAt: new Date().toISOString() };
+/** Fängt von vorne an, behält aber die Einstellungen. */
+export function resetUserState(prev: UserState): UserState {
+  const now = new Date().toISOString();
+  const fresh: UserState = {
+    ...createDefaultState(),
+    settings: prev.settings,
+    cafeMenu: prev.cafeMenu,
+    resetAt: now,
+    updatedAt: now,
+  };
   saveUserState(fresh);
   return fresh;
 }
