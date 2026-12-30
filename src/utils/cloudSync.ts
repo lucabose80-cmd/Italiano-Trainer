@@ -57,7 +57,6 @@ export function buildItalianoCloudPayload(state: UserState) {
     srs: state.srs,
     passedChecks: state.passedChecks,
     readingProgress: state.readingProgress ?? {},
-    cafeMenu: state.cafeMenu,
     settings: state.settings,
     updatedAt: state.updatedAt,
     resetAt: state.resetAt ?? null,
@@ -180,10 +179,6 @@ export function mergeUserStateWithRemote(
     srs: mergedSrs,
     passedChecks: Array.from(passedSet),
     readingProgress: mergedReading,
-    cafeMenu:
-      remoteIsNewer && Array.isArray(remote.cafeMenu) && remote.cafeMenu.length > 0
-        ? remote.cafeMenu
-        : local.cafeMenu,
     settings: remoteIsNewer && remote.settings ? { ...local.settings, ...remote.settings } : local.settings,
     updatedAt: remoteIsNewer && remote.updatedAt ? remote.updatedAt : local.updatedAt,
   };

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, Eye, EyeOff, RotateCcw, Square, Volume2 } from 'lucide-react';
-import { CafeMenuItem, CefrLevel, SessionExercise, SessionExerciseKind, TtsSpeed } from '../types/italian';
+import { CefrLevel, SessionExercise, SessionExerciseKind, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
 import { getTtsBackend, speakItalian, speakItalianDialogue, stopSpeaking, unlockWebTts } from '../utils/tts';
-import { OrderTaskPanel } from './OrderTaskPanel';
 import { SpeakButton } from './SpeakButton';
 import { SpeakingTaskPanel, type SpeakingChecks } from './SpeakingTaskPanel';
 import { TypoPrompt } from './TypoPrompt';
@@ -21,7 +20,6 @@ interface DailyMixSessionViewProps {
   /** Lernkarte angesehen; zählt auch, wenn die Session vor der Abfrage endet. */
   onIntroduced: (srsKey: string) => void;
   onCompleteCheck?: (level: CefrLevel, passed: boolean) => void;
-  cafeMenu: CafeMenuItem[];
   showTranscript: boolean;
   hapticsEnabled: boolean;
   /** Hör-, Schreib- und Sprechaufgaben gelten damit auch im Praxis-Studio als erledigt. */
@@ -38,7 +36,6 @@ const KIND_LABELS: Partial<Record<SessionExerciseKind, string>> = {
   vocab_de_it: 'Deutsch → Italienisch',
   grammar_drill: 'Grammatik',
   listening: 'Hörverstehen',
-  order: 'Bestellung aufnehmen',
   writing: 'Text schreiben',
   speaking: 'Sprechen',
 };
@@ -57,7 +54,6 @@ function getCardAppearSpeakText(ex: SessionExercise | undefined): string | null 
     case 'dialogue_reply':
       return ex.speakText ?? ex.promptIt ?? null;
     case 'listening':
-    case 'order':
       return ex.speakText ?? null;
     default:
       // Do not spoil the answer on vocab_de_it, vocab_type, phrase_builder, grammar_drill, reading_comprehension
@@ -96,7 +92,6 @@ export function DailyMixSessionView({
   onMarkKnown,
   onIntroduced,
   onCompleteCheck,
-  cafeMenu,
   showTranscript,
   hapticsEnabled,
   onCompletePractice,
@@ -475,9 +470,8 @@ export function DailyMixSessionView({
     );
   }
 
-  if (ex.order || ex.writingTask || ex.speakingTask) {
+  if (ex.writingTask || ex.speakingTask) {
     const checkedCount = speakingChecks.filter(Boolean).length;
-    const nextLabel = index + 1 >= activeExercises.length ? 'Ergebnis ansehen' : 'Weiter';
     const completeTask = (score: number) => {
       countAnswer(true);
       onCompletePractice(ex.srsKey, score, 3);
@@ -509,7 +503,7 @@ export function DailyMixSessionView({
               <span className="badge accent">{ex.level}</span>
               <span className="badge">{KIND_LABELS[ex.kind]}</span>
             </div>
-            {!ex.order && skipButton}
+            {skipButton}
           </div>
           <h2 style={{ fontSize: '1.2rem' }}>{ex.promptDe}</h2>
           {(ex.writingTask ?? ex.speakingTask) && (
@@ -545,18 +539,6 @@ export function DailyMixSessionView({
             </SpeakingTaskPanel>
           )}
         </article>
-
-        {ex.order && (
-          <OrderTaskPanel
-            key={ex.id}
-            order={ex.order}
-            menu={cafeMenu}
-            showTranscript={showTranscript}
-            nextLabel={nextLabel}
-            onChecked={countAnswer}
-            onNext={() => next()}
-          />
-        )}
       </div>
     );
   }

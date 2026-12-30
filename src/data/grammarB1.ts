@@ -8,14 +8,14 @@ export const GRAMMAR_B1: GrammarCard[] = [
     title: 'Imperativo (tu / voi / Lei)',
     summary: 'Bitten, Einladungen und Anweisungen freundlich formulieren.',
     formation: 'tu: parla! / prendi! (verneint: non parlare!) · Lei: parli! / prenda! / si accomodi! · voi: parlate! / prendete! · noi: andiamo!',
-    ruleDe: 'Im Café begegnet dir der höfliche Imperativ ständig: „Si accomodi!“ (Nehmen Sie Platz), „Mi dica!“ (Sagen Sie mir), „Entri pure!“ (Treten Sie ein). Beim du-Imperativ nutzt man in der Verneinung immer non + Infinitiv! Für voi und noi nimmst du einfach die Präsensform: „Entrate!“, „Aspettate!“, „Andiamo!“, verneint „Non correte!“.',
+    ruleDe: 'Der höfliche Imperativ begegnet dir im Geschäft, beim Arzt und am Telefon ständig: „Si accomodi!“ (Nehmen Sie Platz), „Mi dica!“ (Sagen Sie mir), „Entri pure!“ (Treten Sie ein). Beim du-Imperativ nutzt man in der Verneinung immer non + Infinitiv! Für voi und noi nimmst du einfach die Präsensform: „Entrate!“, „Aspettate!“, „Andiamo!“, verneint „Non correte!“.',
     examples: [
       { it: 'Prego, si accomodi pure al tavolo.', de: 'Bitte nehmen Sie doch am Tisch Platz.' },
       { it: 'Non dimenticare lo scontrino!', de: 'Vergiss den Kassenbon nicht!' },
     ],
     drills: [
       { id: 'gd-impv-1', grammarId: 'g-imperativo', type: 'cloze', promptDe: 'Höflich (Lei): „Treten Sie ein!“ (entrare):', sentenceIt: 'Prego, ___ pure!', answer: 'entri', choices: ['entri', 'entra', 'entro', 'entriamo'], explanationDe: 'Der höfliche Lei-Imperativ von -are-Verben endet auf -i.' },
-      { id: 'gd-impv-2', grammarId: 'g-imperativo', type: 'cloze', promptDe: 'Verneinter tu-Imperativ: „Vergiss nicht!“:', sentenceIt: 'Non ___ il latte d’avena!', answer: 'dimenticare', choices: ['dimenticare', 'dimentica', 'dimentichi', 'dimenticato'], explanationDe: 'non + Infinitiv beim verneinten tu-Imperativ.' },
+      { id: 'gd-impv-2', grammarId: 'g-imperativo', type: 'cloze', promptDe: 'Verneinter tu-Imperativ: „Vergiss nicht!“:', sentenceIt: 'Non ___ le chiavi!', answer: 'dimenticare', choices: ['dimenticare', 'dimentica', 'dimentichi', 'dimenticato'], explanationDe: 'non + Infinitiv beim verneinten tu-Imperativ.' },
       { id: 'gd-impv-3', grammarId: 'g-imperativo', type: 'cloze', promptDe: '„Lass dir Zeit!“ (tu, fare):', sentenceIt: '___ con calma, nessun problema.', answer: 'Fai', acceptedAnswers: ['fai', 'Fai', 'fa’'], choices: ['Fai', 'Faccia', 'Facciamo', 'Fate'], explanationDe: 'tu-Imperativ von fare: fai! (oder fa’).' },
     ],
   },
@@ -26,9 +26,9 @@ export const GRAMMAR_B1: GrammarCard[] = [
     title: 'Gerundio & stare + gerundio',
     summary: '„Ich mache gerade…“ ausdrücken.',
     formation: 'stare + -ando (-are) / -endo (-ere/-ire): sto preparando, stavo pensando',
-    ruleDe: 'Mit stare + gerundio zeigst du, dass etwas GENAU JETZT passiert: „Sto preparando il suo caffè“. In der Vergangenheit: „Stavo pensando di cambiare il menu“.',
+    ruleDe: 'Mit stare + gerundio zeigst du, dass etwas GENAU JETZT passiert: „Sto preparando la cena“. In der Vergangenheit: „Stavo pensando di cambiare lavoro“.',
     examples: [
-      { it: 'Un attimo, sto preparando il cappuccino.', de: 'Einen Moment, ich mache gerade den Cappuccino.' },
+      { it: 'Un attimo, sto parlando al telefono.', de: 'Einen Moment, ich telefoniere gerade.' },
       { it: 'Sto imparando l’italiano ogni giorno.', de: 'Ich lerne jeden Tag Italienisch.' },
     ],
     drills: [
@@ -44,9 +44,9 @@ export const GRAMMAR_B1: GrammarCard[] = [
     title: 'Trapassato prossimo (Vorvergangenheit)',
     summary: 'Was vorher schon passiert war („Ich hatte schon geschlossen“).',
     formation: 'Imperfetto von avere/essere (avevo/ero) + Partizip Perfekt',
-    ruleDe: 'Wenn zwei Dinge in der Vergangenheit passieren, steht das frühere im Trapassato prossimo: „Quando è arrivato, avevo già chiuso il bar“.',
+    ruleDe: 'Wenn zwei Dinge in der Vergangenheit passieren, steht das frühere im Trapassato prossimo: „Quando è arrivato, avevo già mangiato“.',
     examples: [
-      { it: 'Avevo ordinato il latte d’avena.', de: 'Ich hatte Hafermilch bestellt.' },
+      { it: 'Avevo prenotato una camera singola.', de: 'Ich hatte ein Einzelzimmer reserviert.' },
       { it: 'Eravamo appena arrivati quando ha iniziato a piovere.', de: 'Wir waren gerade angekommen, als es begann zu regnen.' },
     ],
     drills: [
@@ -62,7 +62,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
     title: 'Kombinierte Pronomen (glielo, me ne, te lo)',
     summary: 'Zwei Pronomen elegant in einem Wort verbinden.',
     formation: 'mi→me · ti→te · ci→ce · vi→ve · gli/le→glie + lo/la/li/le/ne',
-    ruleDe: 'Im echten Bar-Alltag hörst du ständig: „Glielo porto subito!“ (Ich bringe es Ihnen sofort), „Me ne dai due?“ (Gibst du mir zwei davon?), „Te lo prometto“ (Ich verspreche es dir).',
+    ruleDe: 'Im Alltag hörst du ständig: „Glielo porto subito!“ (Ich bringe es Ihnen sofort), „Me ne dai due?“ (Gibst du mir zwei davon?), „Te lo prometto“ (Ich verspreche es dir).',
     examples: [
       { it: 'Non si preoccupi, glielo rifaccio subito.', de: 'Keine Sorge, ich mache es Ihnen sofort neu.' },
       { it: 'Ce ne sono ancora tre.', de: 'Es sind noch drei davon da.' },
@@ -78,17 +78,17 @@ export const GRAMMAR_B1: GrammarCard[] = [
     moduleId: 'b1-pronomi-satzbau',
     level: 'B1',
     title: 'Relativpronomen (che, cui, il quale)',
-    summary: 'Nebensätze sauber anschließen: „die Bar, in der ich arbeite“.',
+    summary: 'Nebensätze sauber anschließen: „die Stadt, in der ich wohne“.',
     formation: 'che (Subjekt/Objekt) · Präposition + cui (in cui, con cui, di cui)',
-    ruleDe: 'Ohne Präposition nutzt man fast immer „che“. Sobald eine Präposition davor steht (in, con, di, per), wird es „cui“: „Il bar in cui lavoro“, „L’amico con cui parlo“.',
+    ruleDe: 'Ohne Präposition nutzt man fast immer „che“. Sobald eine Präposition davor steht (in, con, di, per), wird es „cui“: „La città in cui vivo“, „L’amico con cui parlo“.',
     examples: [
-      { it: 'Il caffè che usiamo è 100% Arabica.', de: 'Der Kaffee, den wir nutzen, ist 100% Arabica.' },
-      { it: 'Il bar in cui lavoro è molto accogliente.', de: 'Die Bar, in der ich arbeite, ist sehr gemütlich.' },
+      { it: 'Il libro che leggo è interessante.', de: 'Das Buch, das ich lese, ist interessant.' },
+      { it: 'La città in cui vivo è molto tranquilla.', de: 'Die Stadt, in der ich lebe, ist sehr ruhig.' },
     ],
     drills: [
-      { id: 'gd-rel-1', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Die Bar, in der ich arbeite“:', sentenceIt: 'Il bar in ___ lavoro è vicino.', answer: 'cui', choices: ['cui', 'che', 'chi', 'dove'], explanationDe: 'Nach Präpositionen (in, con, di) steht „cui“.' },
+      { id: 'gd-rel-1', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Das Büro, in dem ich arbeite“:', sentenceIt: 'L’ufficio in ___ lavoro è vicino.', answer: 'cui', choices: ['cui', 'che', 'chi', 'dove'], explanationDe: 'Nach Präpositionen (in, con, di) steht „cui“.' },
       { id: 'gd-rel-2', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Der Kuchen, den du gemacht hast“:', sentenceIt: 'La torta ___ hai fatto è ottima.', answer: 'che', choices: ['che', 'cui', 'chi', 'quale'], explanationDe: 'Als direktes Objekt ohne Präposition steht „che“.' },
-      { id: 'gd-rel-b1', grammarId: 'g-relativ', type: 'builder', promptDe: 'Baue: „Die Bar, in der ich arbeite.“', answer: 'Il bar in cui lavoro', chunks: ['Il bar', 'in cui', 'lavoro'], explanationDe: 'Präposition (in) + Relativpronomen (cui) + Verb (lavoro).' },
+      { id: 'gd-rel-b1', grammarId: 'g-relativ', type: 'builder', promptDe: 'Baue: „Das Büro, in dem ich arbeite.“', answer: 'L’ufficio in cui lavoro', chunks: ['L’ufficio', 'in cui', 'lavoro'], explanationDe: 'Präposition (in) + Relativpronomen (cui) + Verb (lavoro).' },
       { id: 'gd-rel-3', grammarId: 'g-relativ', type: 'cloze', promptDe: '„Der Kollege, mit dem ich arbeite“:', sentenceIt: 'Il collega con ___ lavoro è bravo.', answer: 'cui', choices: ['cui', 'che', 'quale', 'chi'], explanationDe: 'Nach „con“ verwendet man „cui“.' },
     ],
   },
@@ -101,8 +101,8 @@ export const GRAMMAR_B1: GrammarCard[] = [
     formation: 'qualcuno/nessuno · qualcosa/niente · ogni + Singular',
     ruleDe: 'Wichtige Doppelverneinung: Wenn „nessuno“ oder „niente“ NACH dem Verb stehen, bleibt „non“ davor! „Non ho visto nessuno“ (Ich habe niemanden gesehen).',
     examples: [
-      { it: 'Non c’è nessuno in terrazza.', de: 'Es ist niemand auf der Terrasse.' },
-      { it: 'Ogni cliente merita un sorriso.', de: 'Jeder Gast verdient ein Lächeln.' },
+      { it: 'Non c’è nessuno in casa.', de: 'Es ist niemand zu Hause.' },
+      { it: 'Ogni giorno imparo qualcosa di nuovo.', de: 'Jeden Tag lerne ich etwas Neues.' },
     ],
     drills: [
       { id: 'gd-ind-1', grammarId: 'g-indefinit', type: 'cloze', promptDe: '„Ich habe nichts getrunken“:', sentenceIt: 'Non ho bevuto ___.', answer: 'niente', choices: ['niente', 'qualcosa', 'nessuno', 'ogni'], explanationDe: 'Doppelverneinung: non … niente.' },
@@ -137,7 +137,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
     formation: 'so che / è vero che → Indicativo · penso che / dubito che → Congiuntivo',
     ruleDe: 'Fakten und Sicherheit stehen im Indicativo („So che è aperto“). Subjektive Meinungen, Gefühle, Zweifel und Wünsche verlangen den Congiuntivo („Credo che sia aperto“).',
     examples: [
-      { it: 'So che il bar apre alle sette.', de: 'Ich weiß, dass die Bar um sieben öffnet.' },
+      { it: 'So che il negozio apre alle nove.', de: 'Ich weiß, dass der Laden um neun öffnet.' },
       { it: 'Dubito che sia già pronto.', de: 'Ich bezweifle, dass es schon fertig ist.' },
     ],
     drills: [
@@ -161,7 +161,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
     drills: [
       { id: 'gd-cpa-1', grammarId: 'g-condizionale-passato', type: 'cloze', promptDe: '„Ich wäre gern gekommen“:', sentenceIt: '___ venuto volentieri!', answer: 'Sarei', acceptedAnswers: ['sarei', 'Sarei'], choices: ['Sarei', 'Avrei', 'Sono', 'Ero'], explanationDe: 'venire nutzt essere → sarei venuto.' },
       { id: 'gd-cpa-2', grammarId: 'g-condizionale-passato', type: 'cloze', promptDe: '„Du hättest es mir sagen sollen“:', sentenceIt: '___ dovuto dirmelo prima.', answer: 'Avresti', acceptedAnswers: ['avresti', 'Avresti'], choices: ['Avresti', 'Saresti', 'Hai', 'Avevi'], explanationDe: 'dovere + avere → avresti dovuto.' },
-      { id: 'gd-cpa-3', grammarId: 'g-condizionale-passato', type: 'cloze', promptDe: '„Ich hätte den Kaffee lieber heiß gehabt“:', sentenceIt: '___ preferito il caffè caldo.', answer: 'Avrei', acceptedAnswers: ['avrei', 'Avrei'], choices: ['Avrei', 'Sarei', 'Vorrei', 'Ho'], explanationDe: 'preferire + avere → avrei preferito.' },
+      { id: 'gd-cpa-3', grammarId: 'g-condizionale-passato', type: 'cloze', promptDe: '„Ich wäre lieber zu Hause geblieben“:', sentenceIt: '___ preferito restare a casa.', answer: 'Avrei', acceptedAnswers: ['avrei', 'Avrei'], choices: ['Avrei', 'Sarei', 'Vorrei', 'Ho'], explanationDe: 'preferire + avere → avrei preferito.' },
     ],
   },
   {
@@ -173,7 +173,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
     formation: 'Typ 1: se + Präsens → Präsens/Futuro · Typ 2: se + Cong. imperfetto → Cond. presente',
     ruleDe: 'Typ 1 für reale Bedingungen: „Se c’è il sole, usciamo“. Typ 2 für Wünsche/Hypothesen: „Se avessi tempo, farei una torta“ (NIE „se avrei“!).',
     examples: [
-      { it: 'Se piove, chiudiamo la terrazza.', de: 'Wenn es regnet, schließen wir die Terrasse.' },
+      { it: 'Se piove, restiamo a casa.', de: 'Wenn es regnet, bleiben wir zu Hause.' },
       { it: 'Se fossi in te, accetterei.', de: 'Wenn ich du wäre, würde ich annehmen.' },
     ],
     drills: [
@@ -184,14 +184,14 @@ export const GRAMMAR_B1: GrammarCard[] = [
   },
   {
     id: 'g-si-impersonale',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     level: 'B1',
     title: 'Unpersönliches „si“ (man)',
     summary: '„Man sagt…“, „Man zahlt hier…“ — extrem häufig im Alltag.',
     formation: 'si + 3. Person Singular (oder Plural bei Plural-Objekt: si preparano i dolci)',
     ruleDe: 'Das italienische „man“ ist ganz einfach: „Qui si parla italiano“ (Hier spricht man Italienisch), „Si paga alla cassa“ (Man zahlt an der Kasse).',
     examples: [
-      { it: 'Si dice che qui facciano il miglior espresso.', de: 'Man sagt, hier gibt es den besten Espresso.' },
+      { it: 'Si dice che qui facciano la migliore pizza.', de: 'Man sagt, hier gibt es die beste Pizza.' },
       { it: 'Come si scrive questa parola?', de: 'Wie schreibt man dieses Wort?' },
     ],
     drills: [
@@ -209,7 +209,7 @@ export const GRAMMAR_B1: GrammarCard[] = [
     formation: 'benché / sebbene / nonostante / affinché (+ Congiuntivo) · tuttavia / perciò (+ Indicativo)',
     ruleDe: 'Konnektoren wie „benché“ (obwohl) und „affinché“ (damit) verlangen den Congiuntivo. „Tuttavia“ (jedoch) und „perciò“ (deshalb) bleiben beim normalen Indicativo.',
     examples: [
-      { it: 'Benché piova, la terrazza è piena.', de: 'Obwohl es regnet, ist die Terrasse voll.' },
+      { it: 'Benché piova, facciamo una passeggiata.', de: 'Obwohl es regnet, machen wir einen Spaziergang.' },
       { it: 'È caro, tuttavia la qualità è eccellente.', de: 'Es ist teuer, dennoch ist die Qualität exzellent.' },
     ],
     drills: [

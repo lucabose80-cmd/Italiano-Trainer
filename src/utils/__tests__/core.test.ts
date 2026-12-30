@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CAFE_MENU } from '../../data/defaultCafeMenu';
 import { buildLevelCheckSession } from '../levelCheck';
 import { DIALOGUE_BANK } from '../../data/dialogueBank';
 import { GRAMMAR_BANK } from '../../data/grammarBank';
@@ -9,7 +8,6 @@ import { VERB_BANK } from '../../data/verbBank';
 import { VOCAB_BANK } from '../../data/vocabBank';
 import { CefrLevel } from '../../types/italian';
 import { evaluateItalianAnswer } from '../italianEvaluator';
-import { generateOrderExercise } from '../orderGenerator';
 import {
   buildDailyMixSession,
   buildGuidedLessonSession,
@@ -178,17 +176,6 @@ describe('Italiano-Trainer A1 → B2 core', () => {
       expect(check.length).toBe(20);
       expect(check.every((e) => e.level === lvl)).toBe(true);
     }
-  });
-
-  it('generates guest orders across A1, A2, B1, and B2 from active cafe menu', () => {
-    for (const lvl of ['A1', 'A2', 'B1', 'B2'] as CefrLevel[]) {
-      const ord = generateOrderExercise(DEFAULT_CAFE_MENU, lvl);
-      expect(ord.lines.length).toBeGreaterThanOrEqual(1);
-      expect(ord.totalEur).toBeGreaterThan(0);
-      expect(ord.difficulty).toBe(lvl);
-    }
-    const a1Ord = generateOrderExercise(DEFAULT_CAFE_MENU, 'A1');
-    expect(a1Ord.lines.length).toBe(1);
   });
 
   it('rolls over todayStats when date changes and migrates legacy A1_A2 focus to ALL', () => {

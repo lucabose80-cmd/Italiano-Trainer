@@ -309,7 +309,7 @@ export const READING_FRAMES: ReadingFrame[] = [
   {
     id: 'b1-stadtteilprojekt',
     level: 'B1',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     title: 'Un quartiere che cambia',
     genreDe: 'Zeitungsartikel',
     summaryDe: 'Bewohner beleben ein leer stehendes Gebäude.',
@@ -335,7 +335,7 @@ export const READING_FRAMES: ReadingFrame[] = [
   {
     id: 'b1-ratgeber',
     level: 'B1',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     title: 'Cara Donatella…',
     genreDe: 'Leserbrief mit Antwort',
     summaryDe: 'Eine Leserin bittet um Rat und bekommt eine Antwort.',
@@ -361,7 +361,7 @@ export const READING_FRAMES: ReadingFrame[] = [
   {
     id: 'b1-buchkritik',
     level: 'B1',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     title: 'Il libro del mese',
     genreDe: 'Buchbesprechung',
     summaryDe: 'Eine Kritikerin stellt einen Roman vor.',
@@ -387,7 +387,7 @@ export const READING_FRAMES: ReadingFrame[] = [
   {
     id: 'b1-neuanfang',
     level: 'B1',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     title: 'Ho cambiato vita',
     genreDe: 'Erfahrungsbericht',
     summaryDe: 'Jemand hat sein Leben im Ausland neu begonnen.',
@@ -413,7 +413,7 @@ export const READING_FRAMES: ReadingFrame[] = [
   {
     id: 'b1-umfrage',
     level: 'B1',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     title: 'Come passano il tempo libero gli italiani?',
     genreDe: 'Bericht über eine Umfrage',
     summaryDe: 'Eine Umfrage untersucht die Freizeit der Italiener.',
@@ -439,7 +439,7 @@ export const READING_FRAMES: ReadingFrame[] = [
   {
     id: 'b1-firmenmail',
     level: 'B1',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     title: 'Novità in azienda',
     genreDe: 'Rundmail an die Belegschaft',
     summaryDe: 'Eine Firma informiert über neue Regeln.',

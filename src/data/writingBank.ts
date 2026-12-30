@@ -32,8 +32,8 @@ const WRITING_SHORT_BANK: WritingTask[] = [
       { it: 'A presto!', de: 'Bis bald!' },
     ],
     expectedKeywords: ['ciao', 'chiamo', 'sono', 'abito', 'presto'],
-    sampleIt: 'Ciao Marco! Mi chiamo Luca e sono tedesco. Abito a Berlino e lavoro al bar dei miei genitori. Parlo un po’ di italiano. A presto!',
-    sampleDe: 'Hallo Marco! Ich heiße Luca und bin Deutscher. Ich wohne in Berlin und arbeite in der Bar meiner Eltern. Ich spreche ein bisschen Italienisch. Bis bald!',
+    sampleIt: 'Ciao Marco! Mi chiamo Luca e sono tedesco. Abito a Berlino e lavoro in un ufficio. Parlo un po’ di italiano. A presto!',
+    sampleDe: 'Hallo Marco! Ich heiße Luca und bin Deutscher. Ich wohne in Berlin und arbeite in einem Büro. Ich spreche ein bisschen Italienisch. Bis bald!',
   },
   {
     id: 'w-a1-2',
@@ -48,8 +48,8 @@ const WRITING_SHORT_BANK: WritingTask[] = [
       { it: 'Un saluto!', de: 'Liebe Grüße!' },
     ],
     expectedKeywords: ['ciao', 'sole', 'pizza', 'caffe', 'saluto', 'italia'],
-    sampleIt: 'Ciao a tutti! Sono a Firenze. Il tempo è bello e c’è il sole. Ogni mattina bevo un espresso buono e mangio un cornetto. Un saluto!',
-    sampleDe: 'Hallo zusammen! Ich bin in Florenz. Das Wetter ist schön und es scheint die Sonne. Jeden Morgen trinke ich einen guten Espresso und esse ein Croissant. Liebe Grüße!',
+    sampleIt: 'Ciao a tutti! Sono a Firenze. Il tempo è bello e c’è il sole. Ogni giorno mangio un gelato. Un saluto!',
+    sampleDe: 'Hallo zusammen! Ich bin in Florenz. Das Wetter ist schön und es scheint die Sonne. Jeden Tag esse ich ein Eis. Liebe Grüße!',
   },
   {
     id: 'w-a1-3',
@@ -121,7 +121,7 @@ const WRITING_SHORT_BANK: WritingTask[] = [
     id: 'w-b1-1',
     level: 'B1',
     titleDe: 'Kurze Bewerbung',
-    promptDe: 'Bewirb dich mit einer kurzen E-Mail für eine Stelle in einem italienischen Café oder Hotel.',
+    promptDe: 'Bewirb dich mit einer kurzen E-Mail für eine Stelle in einem italienischen Hotel oder Geschäft.',
     minWords: 50,
     checklistDe: ['Interesse an der Stelle ausdrücken', 'Eigene Erfahrung & Sprachen nennen', 'Gespräch vorschlagen'],
     helpfulPhrases: [
@@ -130,8 +130,8 @@ const WRITING_SHORT_BANK: WritingTask[] = [
       { it: 'Resto a disposizione per un colloquio.', de: 'Für ein Gespräch stehe ich gerne zur Verfügung.' },
     ],
     expectedKeywords: ['gentile', 'lavoro', 'esperienza', 'parlo', 'colloquio', 'saluti'],
-    sampleIt: 'Gentili Signori, vi scrivo perché sono molto interessato a lavorare nel vostro bar. Negli ultimi due anni ho aiutato nel locale dei miei genitori, quindi ho già esperienza con i clienti e la macchina del caffè. Parlo tedesco, inglese e italiano. Resto volentieri a disposizione per un colloquio conoscitivo. Cordiali saluti.',
-    sampleDe: 'Sehr geehrte Damen und Herren, ich schreibe Ihnen, weil ich sehr interessiert bin, in Ihrem Café zu arbeiten. In den letzten zwei Jahren habe ich im Lokal meiner Eltern geholfen und habe Erfahrung mit Gästen und der Kaffeemaschine. Ich spreche Deutsch, Englisch und Italienisch. Für ein Kennenlerngespräch stehe ich gerne zur Verfügung. Mit freundlichen Grüßen.',
+    sampleIt: 'Gentili Signori, vi scrivo perché sono molto interessato a lavorare nel vostro albergo. Negli ultimi due anni ho lavorato alla reception di un piccolo hotel, quindi ho già esperienza con gli ospiti e con le prenotazioni. Parlo tedesco, inglese e italiano. Resto volentieri a disposizione per un colloquio conoscitivo. Cordiali saluti.',
+    sampleDe: 'Sehr geehrte Damen und Herren, ich schreibe Ihnen, weil ich sehr interessiert bin, in Ihrem Hotel zu arbeiten. In den letzten zwei Jahren habe ich an der Rezeption eines kleinen Hotels gearbeitet und habe deshalb schon Erfahrung mit Gästen und Reservierungen. Ich spreche Deutsch, Englisch und Italienisch. Für ein Kennenlerngespräch stehe ich gerne zur Verfügung. Mit freundlichen Grüßen.',
   },
   {
     id: 'w-b1-2',
@@ -196,8 +196,8 @@ const WRITING_SHORT_BANK: WritingTask[] = [
       { it: 'Non tutto il male viene per nuocere.', de: 'Alles hat auch sein Gutes.' },
     ],
     expectedKeywords: ['avessi', 'sarei', 'senno di poi', 'occasione'],
-    sampleIt: 'Qualche anno fa mi offrirono un posto in un albergo di Firenze, ma rifiutai perché avevo paura di trasferirmi da solo. Se avessi accettato, sarei andato a vivere in Italia molto prima e avrei imparato la lingua più in fretta. Col senno di poi, è stata un’occasione persa. Eppure, se fossi partito, non avrei mai aperto il bar con i miei amici. Non tutto il male viene per nuocere.',
-    sampleDe: 'Vor einigen Jahren bot man mir eine Stelle in einem Hotel in Florenz an, aber ich lehnte ab, weil ich Angst hatte, allein umzuziehen. Wenn ich angenommen hätte, wäre ich viel früher nach Italien gezogen und hätte die Sprache schneller gelernt. Im Nachhinein war es eine verpasste Chance. Und doch: Wäre ich gegangen, hätte ich nie mit meinen Freunden die Bar eröffnet. Alles hat auch sein Gutes.',
+    sampleIt: 'Qualche anno fa mi offrirono un posto in un albergo di Firenze, ma rifiutai perché avevo paura di trasferirmi da solo. Se avessi accettato, sarei andato a vivere in Italia molto prima e avrei imparato la lingua più in fretta. Col senno di poi, è stata un’occasione persa. Eppure, se fossi partito, non avrei mai conosciuto mia moglie. Non tutto il male viene per nuocere.',
+    sampleDe: 'Vor einigen Jahren bot man mir eine Stelle in einem Hotel in Florenz an, aber ich lehnte ab, weil ich Angst hatte, allein umzuziehen. Wenn ich angenommen hätte, wäre ich viel früher nach Italien gezogen und hätte die Sprache schneller gelernt. Im Nachhinein war es eine verpasste Chance. Und doch: Wäre ich gegangen, hätte ich nie meine Frau kennengelernt. Alles hat auch sein Gutes.',
   },
   {
     id: 'w-b2-3',

@@ -5,7 +5,6 @@ import { READING_BANK } from '../data/readingBank';
 import { SPEAKING_BANK } from '../data/speakingBank';
 import { WRITING_BANK } from '../data/writingBank';
 import {
-  CafeMenuItem,
   CefrLevel,
   DialogueScenario,
   LevelFocus,
@@ -13,11 +12,11 @@ import {
   SrsEntry,
 } from '../types/italian';
 import { getRecommendedItalianLevel } from './comprehensibleInput';
-import { generateOrderExercise } from './orderGenerator';
 import { scrambleChunks, shuffle } from './shuffle';
+import { findMissing, getRequirement, Knowledge } from './wordKnowledge';
 
 type Srs = Record<string, SrsEntry>;
-type PracticeSkill = 'dialogue' | 'order' | 'listening' | 'reading' | 'writing' | 'speaking';
+type PracticeSkill = 'dialogue' | 'listening' | 'reading' | 'writing' | 'speaking';
 
 export interface PracticePick {
   exercise: SessionExercise;
@@ -31,7 +30,6 @@ export interface PracticePick {
  */
 export const PRACTICE_UNLOCK: Record<PracticeSkill, number> = {
   dialogue: 10,
-  order: 10,
   listening: 20,
   reading: 30,
   writing: 60,
@@ -42,9 +40,14 @@ export const LONG_TEXT_UNLOCK = 150;
 /** Schreiben und Sprechen dauern länger, deshalb kommen sie nur jeden dritten Tag. */
 const PRODUCTION_EVERY_DAYS = 3;
 
+/** So viele neue Wörter darf eine neue Aufgabe mitbringen; sie werden direkt davor vorgestellt. */
+const MAX_NEW_WORDS: Partial<Record<PracticeSkill, number>> = { dialogue: 1, listening: 2, reading: 3 };
+
+/** In langen Texten darf jedes zwanzigste Wort neu sein, auch wenn das mehr sind. */
+const MAX_NEW_SHARE = 0.05;
+
 const SKILL_KEYS: Record<PracticeSkill, string> = {
   dialogue: 'dlg:',
-  order: 'sim:order',
   listening: 'listen:',
   reading: 'read:',
   writing: 'write:',
@@ -86,7 +89,6 @@ function getCandidates(
   level: CefrLevel,
   srs: Srs,
   learnedWords: number,
-  menu: CafeMenuItem[],
 ): Candidate[] {
   const base = { moduleId: 'praxis', level, register: 'neutral' as const, acceptedAnswers: [], explanationDe: '' };
   const allowLong = learnedWords >= LONG_TEXT_UNLOCK;
@@ -97,27 +99,6 @@ function getCandidates(
         key: `dlg:${d.id}`,
         build: () => makeDialogueExercise(d, srs[`dlg:${d.id}`]?.box ?? 0),
       }));
-
-    case 'order':
-      if (menu.length === 0) return [];
-      return [
-        {
-          key: 'sim:order',
-          build: () => {
-            const order = generateOrderExercise(menu, level);
-            return {
-              ...base,
-              id: `mix-${order.id}`,
-              srsKey: 'sim:order',
-              kind: 'order',
-              promptDe: 'Nimm die Bestellung auf',
-              speakText: order.spokenScriptIt,
-              answer: '',
-              order,
-            };
-          },
-        },
-      ];
 
     case 'listening': {
       const short: Candidate[] = ITALIAN_LISTENING_BANK.filter((i) => i.level === level).map((i) => ({
@@ -214,25 +195,41 @@ export function compareReviewAge(a: SrsEntry, b: SrsEntry): number {
 }
 
 /** Zuerst Fälliges, dann Neues in der Reihenfolge der Sammlung, sonst das am längsten nicht Geübte. */
-function pickCandidate(candidates: Candidate[], srs: Srs, today: string): PracticePick | null {
+function pickCandidate(
+  candidates: Candidate[],
+  srs: Srs,
+  today: string,
+  fits: (exercise: SessionExercise) => boolean,
+): PracticePick | null {
   const seen = (c: Candidate) => (srs[c.key]?.seen ?? 0) > 0;
   const oldestFirst = (a: Candidate, b: Candidate) =>
     srs[a.key].lastSeenAt.localeCompare(srs[b.key].lastSeenAt);
   const due = candidates
     .filter((c) => seen(c) && srs[c.key].dueAt <= today)
     .sort((a, b) => compareReviewAge(srs[a.key], srs[b.key]))[0];
-  const chosen = due ?? candidates.find((c) => !seen(c)) ?? candidates.filter(seen).sort(oldestFirst)[0];
+  const chosen = due ?? candidates.find((c) => !seen(c) && fits(c.build())) ?? candidates.filter(seen).sort(oldestFirst)[0];
   return chosen ? { exercise: chosen.build(), due: Boolean(due) } : null;
 }
 
+/** Noch ungelöste Dialoge und kurze Texte eines Moduls, sie schließen es nach Wörtern und Grammatik ab. */
+export function buildModulePractice(moduleId: string, srs: Srs, limit: number): SessionExercise[] {
+  const level = [...DIALOGUE_BANK, ...READING_BANK].find((x) => x.moduleId === moduleId)?.level;
+  if (!level) return [];
+  return (['dialogue', 'reading'] as const)
+    .flatMap((skill) => getCandidates(skill, level, srs, 0))
+    .filter(({ key }) => (srs[key]?.box ?? 0) === 0)
+    .map((c) => c.build())
+    .filter((ex) => ex.moduleId === moduleId)
+    .slice(0, limit);
+}
+
 /**
- * Aufgaben aus Praxis-Studio und Bestell-Simulator für den Tages-Mix. Jede Aufgabenart kommt
+ * Aufgaben aus dem Praxis-Studio für den Tages-Mix. Jede Aufgabenart kommt
  * erst ab dem passenden Wortschatz dazu; dann ist die dran, die am längsten nicht vorkam.
  */
 export function pickPracticeExercises(
   srs: Srs,
   focus: LevelFocus,
-  menu: CafeMenuItem[],
   count: number,
   today: string,
 ): PracticePick[] {
@@ -247,11 +244,18 @@ export function pickPracticeExercises(
       '',
     );
   const unlocked = (skills: PracticeSkill[]) => skills.filter((s) => learnedWords >= PRACTICE_UNLOCK[s]);
+  const known = new Knowledge(srs, level);
   const pickFrom = (skill: PracticeSkill) =>
-    pickCandidate(getCandidates(skill, level, srs, learnedWords, menu), srs, today);
+    pickCandidate(getCandidates(skill, level, srs, learnedWords), srs, today, (exercise) => {
+      const requirement = getRequirement(exercise);
+      if (!requirement) return true;
+      const wordCount = requirement.texts.join(' ').split(/\s+/).length;
+      const limit = Math.max(MAX_NEW_WORDS[skill] ?? 0, Math.floor(wordCount * MAX_NEW_SHARE));
+      return findMissing(requirement, known).needs.length <= limit;
+    });
 
   const picks: PracticePick[] = [];
-  const rotation = unlocked(['dialogue', 'order', 'listening', 'reading'])
+  const rotation = unlocked(['dialogue', 'listening', 'reading'])
     .map((skill) => ({ skill, last: lastSeen(skill) }))
     .sort((a, b) => a.last.localeCompare(b.last));
 

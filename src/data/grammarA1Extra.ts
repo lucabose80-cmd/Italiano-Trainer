@@ -126,7 +126,7 @@ export const GRAMMAR_A1_EXTRA: GrammarCard[] = [
     drills: [
       { id: 'gd-teilungsartikel-1', grammarId: 'g-teilungsartikel', type: 'cloze', promptDe: '„Ich kaufe Brot“ (etwas Brot):', sentenceIt: 'Compro ___ pane.', answer: 'del', choices: ['del', 'dello', 'della', 'dei'], explanationDe: 'di + il = del.' },
       { id: 'gd-teilungsartikel-2', grammarId: 'g-teilungsartikel', type: 'cloze', promptDe: '„Möchtest du etwas Wasser?“:', sentenceIt: 'Vuoi ___ acqua?', answer: 'dell’', choices: ['dell’', 'della', 'del', 'delle'], explanationDe: 'di + l’ = dell’.' },
-      { id: 'gd-teilungsartikel-3', grammarId: 'g-teilungsartikel', type: 'cloze', promptDe: '„Wir brauchen Eier und Äpfel“ (einige Äpfel):', sentenceIt: 'Ci servono uova e ___ mele.', answer: 'delle', choices: ['delle', 'dei', 'degli', 'della'], explanationDe: 'le mele → delle mele.' },
+      { id: 'gd-teilungsartikel-3', grammarId: 'g-teilungsartikel', type: 'cloze', promptDe: '„Ich kaufe Eier und Äpfel“ (einige Äpfel):', sentenceIt: 'Compro due uova e ___ mele.', answer: 'delle', choices: ['delle', 'dei', 'degli', 'della'], explanationDe: 'le mele → delle mele.' },
       { id: 'gd-teilungsartikel-4', grammarId: 'g-teilungsartikel', type: 'cloze', promptDe: '„Ein Kilo Orangen“:', sentenceIt: 'un chilo ___ arance', answer: 'di', choices: ['di', 'delle', 'da', 'del'], explanationDe: 'Nach Mengen steht nur di.' },
       { id: 'gd-teilungsartikel-5', grammarId: 'g-teilungsartikel', type: 'cloze', promptDe: '„Ich gebe Zucker in den Kaffee“:', sentenceIt: 'Metto ___ zucchero nel caffè.', answer: 'dello', choices: ['dello', 'del', 'della', 'degli'], explanationDe: 'lo zucchero → dello zucchero.' },
       { id: 'gd-teilungsartikel-6', grammarId: 'g-teilungsartikel', type: 'builder', promptDe: 'Baue: „Ich möchte zwei Flaschen Wein.“', answer: 'Vorrei due bottiglie di vino', chunks: ['Vorrei', 'due', 'bottiglie', 'di', 'vino'], explanationDe: 'Menge + di + Nomen.' },
@@ -148,7 +148,7 @@ export const GRAMMAR_A1_EXTRA: GrammarCard[] = [
       { id: 'gd-ci-ort-1', grammarId: 'g-ci-ort', type: 'cloze', promptDe: '„Gehst du zur Bank? Ja, ich gehe morgen hin“:', sentenceIt: 'Vai in banca? Sì, ___ vado domani.', answer: 'ci', choices: ['ci', 'lo', 'ne', 'mi'], explanationDe: 'ci ersetzt in banca.' },
       { id: 'gd-ci-ort-2', grammarId: 'g-ci-ort', type: 'cloze', promptDe: '„Bleibst du in Rom? Ja, ich bleibe eine Woche dort“:', sentenceIt: 'Resti a Roma? Sì, ___ resto una settimana.', answer: 'ci', choices: ['ci', 'la', 'ne', 'gli'], explanationDe: 'ci ersetzt a Roma.' },
       { id: 'gd-ci-ort-3', grammarId: 'g-ci-ort', type: 'cloze', promptDe: '„Ich will nicht hingehen“:', sentenceIt: 'Non voglio ___.', answer: 'andarci', choices: ['andarci', 'andarlo', 'andarne', 'andarmi'], explanationDe: 'Beim Infinitiv wird ci angehängt.' },
-      { id: 'gd-ci-ort-4', grammarId: 'g-ci-ort', type: 'cloze', promptDe: '„Im Kühlschrank sind drei Eier“:', sentenceIt: 'In frigo ___ tre uova.', answer: 'ci sono', choices: ['ci sono', 'c’è', 'sono ci', 'ci siamo'], explanationDe: 'Bei mehreren Dingen: ci sono.' },
+      { id: 'gd-ci-ort-4', grammarId: 'g-ci-ort', type: 'cloze', promptDe: '„Im Kühlschrank sind drei Eier“:', sentenceIt: 'Nel frigorifero ___ tre uova.', answer: 'ci sono', choices: ['ci sono', 'c’è', 'sono ci', 'ci siamo'], explanationDe: 'Bei mehreren Dingen: ci sono.' },
       { id: 'gd-ci-ort-5', grammarId: 'g-ci-ort', type: 'builder', promptDe: 'Baue: „Ich fahre im Sommer hin.“', answer: 'Ci vado in estate', acceptedAnswers: ['Ci vado in estate', 'In estate ci vado'], chunks: ['Ci', 'vado', 'in', 'estate'], explanationDe: 'ci steht vor dem Verb.' },
       { id: 'gd-ci-ort-6', grammarId: 'g-ci-ort', type: 'builder', promptDe: 'Baue: „Wir gehen nie dorthin.“', answer: 'Non ci andiamo mai', chunks: ['Non', 'ci', 'andiamo', 'mai'], explanationDe: 'non steht vor ci.' },
     ],
@@ -171,7 +171,7 @@ export const GRAMMAR_A1_EXTRA: GrammarCard[] = [
       { id: 'gd-bello-buono-3', grammarId: 'g-bello-buono', type: 'cloze', promptDe: '„Du hast schöne Augen“:', sentenceIt: 'Hai dei ___ occhi.', answer: 'begli', choices: ['begli', 'bei', 'belli', 'belle'], explanationDe: 'gli occhi → begli occhi.' },
       { id: 'gd-bello-buono-4', grammarId: 'g-bello-buono', type: 'cloze', promptDe: '„Ein guter Kaffee“:', sentenceIt: 'un ___ caffè', answer: 'buon', choices: ['buon', 'buono', 'buona', 'buoni'], explanationDe: 'un caffè → un buon caffè.' },
       { id: 'gd-bello-buono-5', grammarId: 'g-bello-buono', type: 'cloze', promptDe: '„Der Kuchen ist gut“:', sentenceIt: 'La torta è ___.', answer: 'buona', choices: ['buona', 'buon', 'buono', 'buone'], explanationDe: 'Nach essere gelten die normalen Endungen.' },
-      { id: 'gd-bello-buono-6', grammarId: 'g-bello-buono', type: 'cloze', promptDe: '„Das ist eine gute Idee“:', sentenceIt: 'È una ___ idea.', answer: 'buona', choices: ['buona', 'buon', 'buono', 'buone'], explanationDe: 'una idea → una buona idea.' },
+      { id: 'gd-bello-buono-6', grammarId: 'g-bello-buono', type: 'cloze', promptDe: '„Das ist eine gute Frage“:', sentenceIt: 'È una ___ domanda.', answer: 'buona', choices: ['buona', 'buon', 'buono', 'buone'], explanationDe: 'una domanda → una buona domanda.' },
     ],
   },
   {
@@ -204,7 +204,7 @@ export const GRAMMAR_A1_EXTRA: GrammarCard[] = [
   },
   {
     id: 'g-zahlen-gross',
-    moduleId: 'a1-zahlen-kasse',
+    moduleId: 'a1-zahlen-zeit',
     level: 'A1',
     title: 'Zahlen ab 21, Datum & Reihenfolge',
     summary: 'ventuno, ventotto, cento, duemila, primo.',

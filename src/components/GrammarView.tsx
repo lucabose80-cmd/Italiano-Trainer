@@ -2,15 +2,18 @@ import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, RefreshCw, Search } from 'lucide-react';
 import { GRAMMAR_BANK } from '../data/grammarBank';
 import { getVerbAcceptedForms, getVerbForm, getVerbPersons, VERB_BANK } from '../data/verbBank';
-import { CefrLevel, LevelFocus, TtsSpeed, VerbPronoun, VerbTense } from '../types/italian';
+import { CefrLevel, LevelFocus, SrsEntry, TtsSpeed, VerbPronoun, VerbTense } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
+import { getDrillRequirement } from '../utils/wordKnowledge';
+import { NewWordsHint } from './NewWordsHint';
 import { TypoPrompt } from './TypoPrompt';
 import { scrambleChunks, seededShuffle } from '../utils/shuffle';
 import { speakItalian } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 
 interface GrammarViewProps {
+  srs: Record<string, SrsEntry>;
   defaultLevelFocus?: LevelFocus;
   isBeginner?: boolean;
   autoSpeak?: boolean;
@@ -52,6 +55,7 @@ function getPersonLabel(person: VerbPronoun, tense: VerbTense): string {
 }
 
 export function GrammarView({
+  srs,
   defaultLevelFocus = 'ALL',
   isBeginner = false,
   autoSpeak = true,
@@ -283,6 +287,11 @@ export function GrammarView({
                                 {drill.sentenceIt}
                               </div>
                             )}
+                            <NewWordsHint
+                              requirement={getDrillRequirement(card, { ...drill, answer: '', choices: undefined })}
+                              srs={srs}
+                              focus={defaultLevelFocus}
+                            />
                             {drill.choices && (
                               <div className="row-wrap">
                                 {seededShuffle(drill.choices, drill.id).map((c) => (

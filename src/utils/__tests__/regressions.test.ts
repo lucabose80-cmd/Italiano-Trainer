@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CAFE_MENU } from '../../data/defaultCafeMenu';
 import { buildLevelCheckSession } from '../levelCheck';
 import { DIALOGUE_BANK } from '../../data/dialogueBank';
 import { GRAMMAR_BANK } from '../../data/grammarBank';
@@ -11,7 +10,6 @@ import { SrsEntry, UserState } from '../../types/italian';
 import { mergeUserStateWithRemote } from '../cloudSync';
 import { getRecommendedItalianLevel } from '../comprehensibleInput';
 import { evaluateItalianAnswer } from '../italianEvaluator';
-import { generateOrderExercise, isModifierSensible } from '../orderGenerator';
 import {
   generateDifferent,
   generateItalianListening,
@@ -120,18 +118,6 @@ describe('Abwechslung', () => {
     expect(new Set(seeds.map((s) => generateItalianWriting('A2', s).titleDe)).size).toBeGreaterThan(6);
   });
 
-  it('creates only sensible orders', () => {
-    const cold = DEFAULT_CAFE_MENU.find((m) => m.id === 'menu-macchiato-freddo')!;
-    const decaf = DEFAULT_CAFE_MENU.find((m) => m.id === 'menu-deca')!;
-    expect(isModifierSensible(cold, 'molto-caldo')).toBe(false);
-    expect(isModifierSensible(decaf, 'decaffeinato')).toBe(false);
-    for (let i = 0; i < 200; i += 1) {
-      const order = generateOrderExercise(DEFAULT_CAFE_MENU, 'B2');
-      expect(order.spokenScriptIt).not.toContain('Ciao!');
-      expect(order.spokenScriptIt.includes('il conto')).toBe(order.place === 'al_tavolo');
-      expect(order.spokenScriptDe).not.toMatch(/am tisch|an der theke|zum mitnehmen/);
-    }
-  });
 });
 
 describe('Einbindung der Generatoren', () => {
@@ -243,7 +229,8 @@ describe('Fällige Wiederholungen zuerst', () => {
     const lesson = buildGuidedLessonSession(moduleId, srs, 5, today, 'A1');
     expect(lesson.slice(0, 6).every((ex) => srs[ex.srsKey])).toBe(true);
     expect(lesson[6].kind).toBe('learn_vocab');
-    expect(lesson.slice(6).every((ex) => ex.moduleId === moduleId)).toBe(true);
+    // Lernkarten dürfen fehlende Wörter aus anderen Modulen vorziehen, abgefragt wird nur dieses.
+    expect(lesson.slice(6).filter((ex) => !ex.kind.startsWith('learn_')).every((ex) => ex.moduleId === moduleId)).toBe(true);
   });
 
   it('wiederholt in einer selbst gewählten Lektion nur das eigene Modul', () => {
@@ -253,6 +240,6 @@ describe('Fällige Wiederholungen zuerst', () => {
     const srs = Object.assign({}, ...own.map((v) => due(`vocab:${v.id}`)), due(`vocab:${other.id}`));
     const lesson = buildGuidedLessonSession(moduleId, srs, 5, today);
     expect(lesson.slice(0, 5).every((ex) => srs[ex.srsKey])).toBe(true);
-    expect(lesson.every((ex) => ex.moduleId === moduleId)).toBe(true);
+    expect(lesson.filter((ex) => !ex.kind.startsWith('learn_')).every((ex) => ex.moduleId === moduleId)).toBe(true);
   });
 });

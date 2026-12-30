@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Award, BookOpen, Coffee, Flame, GraduationCap, MessageCircle, Play, Sparkles, Target, Zap } from 'lucide-react';
+import { Award, BookOpen, Flame, GraduationCap, MessageCircle, Play, Library, Target, Zap } from 'lucide-react';
 import { GRAMMAR_BANK } from '../data/grammarBank';
 import { MODULES } from '../data/modules';
 import { VERB_BANK } from '../data/verbBank';
+import { VOCAB_BANK } from '../data/vocabBank';
 import { CefrLevel, DailyStats, HistoryDayStats, LevelFocus, SrsEntry } from '../types/italian';
 import {
   getDueSrsCount,
@@ -22,7 +23,6 @@ interface HomeViewProps {
   targetLevel: LevelFocus;
   passedChecks: CefrLevel[];
   srs: Record<string, SrsEntry>;
-  activeMenuCount: number;
   onChangeTargetLevel: (level: LevelFocus) => void;
   onStartGuidedLesson: (moduleId: string, reviewFocus?: LevelFocus) => void;
   onStartDailyMix: (moduleId?: string) => void;
@@ -30,10 +30,9 @@ interface HomeViewProps {
   onStartWeakDrill: () => void;
   onStartLevelCheck: (level: CefrLevel) => void;
   onOpenExam: () => void;
-  onOpenOrderSim: () => void;
   onOpenSmalltalk: () => void;
   onOpenGrammar: () => void;
-  onOpenMenu: () => void;
+  onOpenVocab: () => void;
 }
 
 const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2'];
@@ -46,7 +45,6 @@ export function HomeView({
   targetLevel,
   passedChecks,
   srs,
-  activeMenuCount,
   onChangeTargetLevel,
   onStartGuidedLesson,
   onStartDailyMix,
@@ -54,10 +52,9 @@ export function HomeView({
   onStartWeakDrill,
   onStartLevelCheck,
   onOpenExam,
-  onOpenOrderSim,
   onOpenSmalltalk,
   onOpenGrammar,
-  onOpenMenu,
+  onOpenVocab,
 }: HomeViewProps) {
   const [moduleLevelTab, setModuleLevelTab] = useState<CefrLevel>(
     targetLevel === 'ALL' ? 'A1' : targetLevel,
@@ -81,7 +78,7 @@ export function HomeView({
       <section className="hero-card">
         <div className="space-between" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <div className="stack" style={{ gap: 6 }}>
-            <span className="eyebrow">A1 → B2 · Kaffeebar &amp; Alltag</span>
+            <span className="eyebrow">Italienisch von Anfang an · A1 → B2</span>
             <h1 className="display-title">
               {goalDone
                 ? 'Bravissimo! Tagesziel erreicht.'
@@ -246,11 +243,6 @@ export function HomeView({
       <section className="stack" style={{ gap: 10 }}>
         <div className="eyebrow">Trainingsmodi</div>
         <div className="quick-grid">
-          <button type="button" className="quick-tile" onClick={onOpenOrderSim}>
-            <Coffee size={20} color="var(--accent)" />
-            <strong>Bestell-Simulator</strong>
-            <span>{activeMenuCount} Produkte · A1–B2</span>
-          </button>
           <button type="button" className="quick-tile" onClick={onOpenSmalltalk}>
             <MessageCircle size={20} color="var(--sage)" />
             <strong>Praxis-Studio</strong>
@@ -261,10 +253,10 @@ export function HomeView({
             <strong>Grammatik &amp; Verben</strong>
             <span>{GRAMMAR_BANK.length} Regeln &amp; {VERB_BANK.length} Verben</span>
           </button>
-          <button type="button" className="quick-tile" onClick={onOpenMenu}>
-            <Sparkles size={20} color="var(--accent)" />
-            <strong>Unsere Speisekarte</strong>
-            <span>Produkte &amp; Preise pflegen</span>
+          <button type="button" className="quick-tile" onClick={onOpenVocab}>
+            <Library size={20} color="var(--accent)" />
+            <strong>Alle Wörter</strong>
+            <span>{VOCAB_BANK.length} Wörter nachschlagen</span>
           </button>
         </div>
       </section>
@@ -295,9 +287,7 @@ export function HomeView({
                     <div className="row-wrap" style={{ gap: 6, marginBottom: 4 }}>
                       <span className="badge accent">{mod.level}</span>
                       <span className="badge">
-                        {mod.track === 'kaffeebar'
-                          ? 'Kaffeebar'
-                          : mod.track === 'smalltalk'
+                        {mod.track === 'smalltalk'
                             ? 'Smalltalk'
                             : mod.track === 'grammatik'
                               ? 'Grammatik'

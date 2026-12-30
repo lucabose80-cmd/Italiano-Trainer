@@ -305,7 +305,7 @@ export function buildMatching(
   const id = freshId('rx', `zuordnung-${level}`, random);
   return {
     id,
-    moduleId: level === 'A1' ? 'a1-begrussung' : level === 'A2' ? 'a2-vergangenheit' : 'b1-arbeit-gastronomie',
+    moduleId: level === 'A1' ? 'a1-begrussung' : level === 'A2' ? 'a2-vergangenheit' : 'b1-arbeit-beruf',
     level,
     title: 'Annunci e avvisi',
     genreDe: 'Zuordnung',

@@ -39,12 +39,12 @@ export const EXTRA_DRILLS: Record<string, GrammarDrill[]> = {
     { id: 'gd-essere-avere-x3', grammarId: 'g-essere-avere', type: 'cloze', promptDe: '„Sie haben zwei Kinder“:', sentenceIt: '___ due figli.', answer: 'Hanno', choices: ['Hanno', 'Ha', 'Sono', 'Avete'], explanationDe: 'avere: loro hanno.' },
   ],
   'g-adjektive': [
-    { id: 'gd-adjektive-x1', grammarId: 'g-adjektive', type: 'cloze', promptDe: '„Die Straßen sind eng“ (stretto):', sentenceIt: 'Le strade sono ___.', answer: 'strette', choices: ['strette', 'stretti', 'stretta', 'stretto'], explanationDe: 'le strade: weiblich Plural.' },
+    { id: 'gd-adjektive-x1', grammarId: 'g-adjektive', type: 'cloze', promptDe: '„Die Straßen sind lang“ (lungo):', sentenceIt: 'Le strade sono ___.', answer: 'lunghe', choices: ['lunghe', 'lunghi', 'lunga', 'lungo'], explanationDe: 'le strade: weiblich Plural.' },
     { id: 'gd-adjektive-x2', grammarId: 'g-adjektive', type: 'cloze', promptDe: '„Das Zimmer ist groß“:', sentenceIt: 'La camera è ___.', answer: 'grande', choices: ['grande', 'granda', 'grando', 'grandi'], explanationDe: 'Adjektive auf -e haben im Singular nur eine Form.' },
     { id: 'gd-adjektive-x3', grammarId: 'g-adjektive', type: 'cloze', promptDe: '„Die Jungen sind nett“ (gentile):', sentenceIt: 'I ragazzi sono ___.', answer: 'gentili', choices: ['gentili', 'gentile', 'gentile e', 'gentila'], explanationDe: '-e wird im Plural zu -i.' },
   ],
   'g-presente': [
-    { id: 'gd-presente-x1', grammarId: 'g-presente', type: 'cloze', promptDe: 'scrivere für „voi“ (ihr):', sentenceIt: 'Voi ___ una mail.', answer: 'scrivete', choices: ['scrivete', 'scrivate', 'scrivono', 'scriviamo'], explanationDe: '-ere: voi -ete.' },
+    { id: 'gd-presente-x1', grammarId: 'g-presente', type: 'cloze', promptDe: 'scrivere für „voi“ (ihr):', sentenceIt: 'Voi ___ una lettera.', answer: 'scrivete', choices: ['scrivete', 'scrivate', 'scrivono', 'scriviamo'], explanationDe: '-ere: voi -ete.' },
     { id: 'gd-presente-x2', grammarId: 'g-presente', type: 'cloze', promptDe: 'dormire für „loro“:', sentenceIt: 'I bambini ___.', answer: 'dormono', choices: ['dormono', 'dormano', 'dorme', 'dormite'], explanationDe: '-ire: loro -ono.' },
     { id: 'gd-presente-x3', grammarId: 'g-presente', type: 'cloze', promptDe: 'finire (-isc-) für „tu“:', sentenceIt: 'A che ora ___?', answer: 'finisci', choices: ['finisci', 'fini', 'finisce', 'finite'], explanationDe: 'finire: tu finisci.' },
     { id: 'gd-presente-x4', grammarId: 'g-presente', type: 'cloze', promptDe: 'abitare für „lui“:', sentenceIt: 'Marco ___ a Torino.', answer: 'abita', choices: ['abita', 'abito', 'abiti', 'abitano'], explanationDe: '-are: lui -a.' },
@@ -72,7 +72,7 @@ export const EXTRA_DRILLS: Record<string, GrammarDrill[]> = {
     { id: 'gd-praepositionen-x4', grammarId: 'g-praepositionen', type: 'cloze', promptDe: '„Uns gefällt die Stadt“:', sentenceIt: 'Ci ___ la città.', answer: 'piace', choices: ['piace', 'piacciono', 'piaciamo', 'piaci'], explanationDe: 'Eine Sache: piace.' },
   ],
   'g-preposizioni-articolate': [
-    { id: 'gd-preposizioni-articolate-x1', grammarId: 'g-preposizioni-articolate', type: 'cloze', promptDe: 'in + il frigo =', sentenceIt: 'Il latte è ___ frigo.', answer: 'nel', choices: ['nel', 'in', 'al', 'sul'], explanationDe: 'in + il = nel.' },
+    { id: 'gd-preposizioni-articolate-x1', grammarId: 'g-preposizioni-articolate', type: 'cloze', promptDe: 'in + il frigorifero =', sentenceIt: 'Il latte è ___ frigorifero.', answer: 'nel', choices: ['nel', 'in', 'al', 'sul'], explanationDe: 'in + il = nel.' },
     { id: 'gd-preposizioni-articolate-x2', grammarId: 'g-preposizioni-articolate', type: 'cloze', promptDe: 'da + la stazione =', sentenceIt: 'Torno ___ stazione.', answer: 'dalla', choices: ['dalla', 'della', 'alla', 'nella'], explanationDe: 'da + la = dalla.' },
     { id: 'gd-preposizioni-articolate-x3', grammarId: 'g-preposizioni-articolate', type: 'cloze', promptDe: 'a + gli amici =', sentenceIt: 'Scrivo ___ amici.', answer: 'agli', choices: ['agli', 'ai', 'alle', 'negli'], explanationDe: 'a + gli = agli.' },
     { id: 'gd-preposizioni-articolate-x4', grammarId: 'g-preposizioni-articolate', type: 'cloze', promptDe: 'di + i bambini =', sentenceIt: 'la stanza ___ bambini', answer: 'dei', choices: ['dei', 'degli', 'delle', 'ai'], explanationDe: 'di + i = dei.' },
@@ -100,7 +100,7 @@ export const EXTRA_DRILLS: Record<string, GrammarDrill[]> = {
   ],
   'g-pp-vs-imp': [
     { id: 'gd-pp-vs-imp-x1', grammarId: 'g-pp-vs-imp', type: 'cloze', promptDe: '„Jeden Sommer fuhren wir ans Meer“ (Gewohnheit):', sentenceIt: 'Ogni estate ___ al mare.', answer: 'andavamo', choices: ['andavamo', 'siamo andati', 'andiamo', 'andremo'], explanationDe: 'Gewohnheit: Imperfetto.' },
-    { id: 'gd-pp-vs-imp-x2', grammarId: 'g-pp-vs-imp', type: 'cloze', promptDe: '„Plötzlich ging das Licht aus“:', sentenceIt: 'All’improvviso ___ la luce.', answer: 'è andata via', choices: ['è andata via', 'andava via', 'va via', 'andrà via'], explanationDe: 'Plötzliches Ereignis: Passato prossimo.' },
+    { id: 'gd-pp-vs-imp-x2', grammarId: 'g-pp-vs-imp', type: 'cloze', promptDe: '„Während wir aßen, ging plötzlich das Licht aus“:', sentenceIt: 'Mentre mangiavamo, ___ la luce.', answer: 'è andata via', choices: ['è andata via', 'andava via', 'va via', 'andrà via'], explanationDe: 'Plötzliches Ereignis: Passato prossimo.' },
     { id: 'gd-pp-vs-imp-x3', grammarId: 'g-pp-vs-imp', type: 'cloze', promptDe: '„Während sie kochte, hörte sie Radio“ (zwei parallele Handlungen):', sentenceIt: 'Mentre cucinava, ___ la radio.', answer: 'ascoltava', choices: ['ascoltava', 'ha ascoltato', 'ascolta', 'ascolterà'], explanationDe: 'Zwei parallele Handlungen: Imperfetto.' },
   ],
   'g-futuro': [

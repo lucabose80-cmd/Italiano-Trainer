@@ -1,24 +1,27 @@
 import { useEffect, useState } from 'react';
 import { DIALOGUE_BANK } from '../data/dialogueBank';
-import { CoreCefrLevel, LevelFocus, TtsSpeed } from '../types/italian';
+import { CoreCefrLevel, LevelFocus, SrsEntry, TtsSpeed } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
+import { NewWordsHint } from './NewWordsHint';
 import { TypoPrompt } from './TypoPrompt';
 import { scrambleChunks, seededShuffle } from '../utils/shuffle';
 import { speakItalian, stopSpeaking } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 
 interface SmalltalkTrainerViewProps {
+  srs: Record<string, SrsEntry>;
   defaultLevelFocus?: LevelFocus;
   autoSpeak?: boolean;
   ttsSpeed?: TtsSpeed;
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
 }
 
-type FilterTrack = 'all' | 'kaffeebar' | 'smalltalk' | 'alltag';
+type FilterTrack = 'all' | 'smalltalk' | 'alltag';
 type ReplyMode = 'choice' | 'builder' | 'type';
 
 export function SmalltalkTrainerView({
+  srs,
   defaultLevelFocus = 'ALL',
   autoSpeak = true,
   ttsSpeed = 'normal',
@@ -107,7 +110,6 @@ export function SmalltalkTrainerView({
           ))}
           {([
             ['all', 'Alle Themen'],
-            ['kaffeebar', 'Kaffeebar'],
             ['smalltalk', 'Smalltalk'],
             ['alltag', 'Alltag'],
           ] as const).map(([id, label]) => (
@@ -173,6 +175,12 @@ export function SmalltalkTrainerView({
             <SpeakButton text={scenario.speakerLineIt} speed="slow" label="Langsam" />
           </div>
         </div>
+
+        <NewWordsHint
+          requirement={{ texts: [scenario.speakerLineIt, ...choices], level: scenario.level }}
+          srs={srs}
+          focus={defaultLevelFocus}
+        />
 
         {mode === 'choice' && (
           <div className="choice-list">

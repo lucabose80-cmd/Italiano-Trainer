@@ -253,7 +253,7 @@ export const VOCAB_B1_ALLTAG: VocabItem[] = [
     ['v-b1-w235', 'l’avventura', 'das Abenteuer', 'Il viaggio è stato un’avventura.', 'Die Reise war ein Abenteuer.'],
     ['v-b1-w236', 'il miracolo', 'das Wunder', 'È un miracolo che funzioni.', 'Es ist ein Wunder, dass es funktioniert.'],
   ]),
-  ...mkVocab('B1', 'b1-arbeit-gastronomie', 'fundament', 'Beruf & Bildung', [
+  ...mkVocab('B1', 'b1-arbeit-beruf', 'fundament', 'Beruf & Bildung', [
     ['v-b1-w237', 'il mestiere', 'der Beruf / das Handwerk', 'Il cuoco è un mestiere duro.', 'Koch ist ein harter Beruf.'],
     ['v-b1-w238', 'la professione', 'der Beruf', 'Che professione fa?', 'Welchen Beruf üben Sie aus?'],
     ['v-b1-w239', 'la carriera', 'die Karriere', 'Ha fatto carriera in banca.', 'Sie hat bei der Bank Karriere gemacht.'],
@@ -452,7 +452,7 @@ export const VOCAB_B1_ALLTAG: VocabItem[] = [
     ['v-b1-w424', 'tipico / tipica', 'typisch', 'È un piatto tipico della Sicilia.', 'Das ist ein typisches Gericht aus Sizilien.'],
     ['v-b1-w425', 'la pubblicazione', 'die Veröffentlichung', 'La pubblicazione è prevista a maggio.', 'Die Veröffentlichung ist für Mai geplant.'],
   ]),
-  ...mkVocab('B1', 'b1-arbeit-gastronomie', 'fundament', 'Organisation & Verwaltung', [
+  ...mkVocab('B1', 'b1-arbeit-beruf', 'fundament', 'Organisation & Verwaltung', [
     ['v-b1-w426', 'l’agenzia', 'die Agentur', 'L’agenzia immobiliare è chiusa.', 'Das Maklerbüro ist geschlossen.'],
     ['v-b1-w427', 'l’organizzazione', 'die Organisation', 'L’organizzazione era perfetta.', 'Die Organisation war perfekt.'],
     ['v-b1-w428', 'l’attività', 'die Tätigkeit / das Geschäft', 'Ha aperto un’attività in centro.', 'Er hat im Zentrum ein Geschäft eröffnet.'],
