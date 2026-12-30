@@ -7,6 +7,7 @@ import { getItemStage } from '../utils/srsEngine';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
 import { getTtsBackend, speakItalian, speakItalianDialogue, stopSpeaking, unlockWebTts } from '../utils/tts';
 import { CatchUpSummary } from './CatchUpSummary';
+import { OwnSentencePanel } from './OwnSentencePanel';
 import { SpeakButton } from './SpeakButton';
 import { StageNote } from './StageNote';
 import { SpeakingTaskPanel, type SpeakingChecks } from './SpeakingTaskPanel';
@@ -42,6 +43,7 @@ const KIND_LABELS: Partial<Record<SessionExerciseKind, string>> = {
   vocab_it_de: 'Italienisch → Deutsch',
   vocab_de_it: 'Deutsch → Italienisch',
   grammar_drill: 'Grammatik',
+  own_sentence: 'Eigener Satz',
   listening: 'Hörverstehen',
   writing: 'Text schreiben',
   speaking: 'Sprechen',
@@ -120,6 +122,8 @@ export function DailyMixSessionView({
   const [showSpokenText, setShowSpokenText] = useState(false);
   const [playingLines, setPlayingLines] = useState(false);
   const [speakingChecks, setSpeakingChecks] = useState<SpeakingChecks>([false, false, false]);
+  /** Ein beanstandeter eigener Satz zählt erst bei „Weiter“ oder beim Verlassen der Session. */
+  const pendingWrongRef = useRef(false);
   const playRunRef = useRef(0);
   const lastAutoSpokenIdRef = useRef<string | null>(null);
 
@@ -226,6 +230,8 @@ export function DailyMixSessionView({
   };
 
   const handleExit = () => {
+    if (pendingWrongRef.current) countAnswer(false);
+    pendingWrongRef.current = false;
     stopSpeaking();
     onExit();
   };
@@ -755,7 +761,24 @@ export function DailyMixSessionView({
           </div>
         )}
 
-        {!useChoices && !useBuilder && (
+        {ex.ownSentence && (
+          <OwnSentencePanel
+            key={ex.id}
+            exercise={ex}
+            accents={ACCENTS}
+            nextLabel={index + 1 >= activeExercises.length ? 'Ergebnis ansehen' : 'Weiter'}
+            onSettle={(correct) => {
+              pendingWrongRef.current = false;
+              countAnswer(correct);
+            }}
+            onPending={() => {
+              pendingWrongRef.current = true;
+            }}
+            onNext={() => next()}
+          />
+        )}
+
+        {!useChoices && !useBuilder && !ex.ownSentence && (
           <div className="stack">
             <input
               type="text"

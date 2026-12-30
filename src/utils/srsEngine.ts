@@ -14,6 +14,7 @@ import {
   VocabItem,
 } from '../types/italian';
 import { getMasteredInterval } from './masteredInterval';
+import { getNewOwnSentenceCards, getOwnSentenceKey, makeOwnSentenceExercise } from './ownSentence/task';
 import { isGeneratedKey } from './practiceGenerators';
 import { normalizeItalian } from './italianEvaluator';
 import { buildModulePractice, compareReviewAge, pickPracticeExercises } from './practiceMix';
@@ -61,9 +62,9 @@ const BOX_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 /** Auf Stufe 5 wächst der Abstand mit jeder richtigen Wiederholung; ein Fehler beginnt wieder vorn. */
 const MASTERED_INTERVAL_DAYS = [30, 60, 120];
 
-/** Lernstufe 0 bis 5 für alles, was gezielt wiederholt wird: Vokabeln, Grammatik und Konjugationen. */
+/** Lernstufe 0 bis 5 für alles, was gezielt wiederholt wird: Vokabeln, Grammatik, eigene Sätze und Konjugationen. */
 export function getItemStage(srs: Record<string, SrsEntry>, srsKey: string): number | null {
-  if (!/^(vocab|grammar|verb):/.test(srsKey) || isGeneratedKey(srsKey)) return null;
+  if (!/^(vocab|grammar|verb|own):/.test(srsKey) || isGeneratedKey(srsKey)) return null;
   return srs[srsKey]?.box ?? 0;
 }
 
@@ -595,6 +596,7 @@ function buildDueReviews(
         return { key, slots: 1, build: () => [makeGrammarDrillExercise(g, d, srs[key].box, 'ex-g')] };
       }),
     ),
+    ...grammarPool.map((g) => ({ key: getOwnSentenceKey(g), slots: 1, build: () => [makeOwnSentenceExercise(g, srs)] })),
     ...verbPool.map((t) => ({
       key: t.key,
       slots: REVIEW_VERB_SLOTS,
@@ -707,6 +709,9 @@ export function buildGuidedLessonSession(
   }
 
   const applied = reviewFocus ? pickPracticeExercises(srs, reviewFocus, 1, today) : [];
+  // Zu einer gut beherrschten Regel kommt am Ende der erste eigene Satz.
+  const ownPool = reviewFocus ? GRAMMAR_BANK.filter((g) => matchesLevelFocus(g.level, reviewFocus)) : modGrammar;
+  const ownSentence = getNewOwnSentenceCards(srs, ownPool).slice(0, 1).map((g) => makeOwnSentenceExercise(g, srs));
   const inModule = new Set(practiceCards.map((ex) => ex.srsKey));
   return withPrerequisites(
     [
@@ -714,6 +719,7 @@ export function buildGuidedLessonSession(
       ...applied.filter((p) => p.due).map((p) => p.exercise),
       ...teachingCards,
       ...practiceCards,
+      ...ownSentence,
       ...applied.filter((p) => !p.due && !inModule.has(p.exercise.srsKey)).map((p) => p.exercise),
     ],
     srs,
@@ -763,8 +769,8 @@ export function getDueSrsCount(
   const grammarDue = GRAMMAR_BANK.filter((g) => matchesLevelFocus(g.level, levelFocus)).reduce(
     (sum, g) =>
       sum +
-      g.drills.filter((d) => {
-        const e = srs[`grammar:${d.id}`];
+      [...g.drills.map((d) => `grammar:${d.id}`), getOwnSentenceKey(g)].filter((key) => {
+        const e = srs[key];
         return Boolean(e && e.seen > 0 && e.dueAt <= today);
       }).length,
     0,
@@ -817,7 +823,11 @@ export function buildDailyMixSession(
       ? pickPracticeExercises(srs, levelFocus, openSlots >= 4 ? 2 : 1, today)
       : [];
   result.push(...applied.filter((p) => p.due).map((p) => p.exercise));
-  const freeSlots = openSlots - applied.length;
+  // Höchstens ein neuer eigener Satz je Runde; in einer vollen Runde auch bei lauter Fälligem.
+  const ownSentence = getNewOwnSentenceCards(srs, grammarPool)
+    .slice(0, openSlots > applied.length || count >= 10 ? 1 : 0)
+    .map((g) => makeOwnSentenceExercise(g, srs));
+  const freeSlots = openSlots - applied.length - ownSentence.length;
 
   // Konjugationen gelernter Grundformen kommen vor neuen Wörtern. In einer vollen Runde hängt
   // auch bei lauter Fälligem noch ein Verb hinten an, sonst käme bei großem Rückstand nie eins.
@@ -866,6 +876,7 @@ export function buildDailyMixSession(
     }
   }
 
+  result.push(...ownSentence);
   result.push(...applied.filter((p) => !p.due).map((p) => p.exercise));
   return withPrerequisites(result, srs, knownFocus);
 }
