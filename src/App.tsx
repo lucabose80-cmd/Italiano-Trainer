@@ -28,6 +28,7 @@ import {
   scheduleCloudStatePush,
   subscribeCloudState,
 } from './utils/cloudSync';
+import { addReadTime } from './utils/readSpeed';
 import {
   ensureDailySyncCode,
   loadCachedSyncCode,
@@ -287,7 +288,7 @@ export function App() {
     };
   }, []);
 
-  const handleRecordAnswer = useCallback((srsKey: string, isCorrect: boolean) => {
+  const handleRecordAnswer = useCallback((srsKey: string | null, isCorrect: boolean) => {
     setState((prev) => recordAnswerResult(prev, srsKey, isCorrect));
   }, []);
 
@@ -369,8 +370,20 @@ export function App() {
         ...prev,
         readingProgress: {
           ...(prev.readingProgress ?? {}),
-          [passageId]: { bestScore, total, passed, completedAt: new Date().toISOString() },
+          [passageId]: { ...existing, bestScore, total, passed, completedAt: new Date().toISOString() },
         },
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  }, []);
+
+  const handleReadTime = useCallback((id: string, sec: number) => {
+    setState((prev) => {
+      const existing = prev.readingProgress?.[id];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        readingProgress: { ...prev.readingProgress, [id]: { ...existing, readTimes: addReadTime(existing.readTimes, sec) } },
         updatedAt: new Date().toISOString(),
       };
     });
@@ -511,13 +524,13 @@ export function App() {
                 ? { pendingCount: catchUpPending.length, onContinue: startCatchUp }
                 : undefined
             }
-            onRecordAnswer={(srsKey, isCorrect) => {
+            onRecordAnswer={(srsKey, isCorrect, isRepeat) => {
               triggerHaptic(isCorrect ? 'success' : 'error', state.settings.hapticsEnabled);
               if (activeSession.catchUpRound) {
                 catchUp.update(countCatchUpAnswer(isCorrect));
                 setState((prev) => recordCatchUpAnswer(prev, srsKey, isCorrect));
               } else {
-                handleRecordAnswer(srsKey, isCorrect);
+                handleRecordAnswer(isRepeat ? null : srsKey, isCorrect);
               }
             }}
             onMarkKnown={handleMarkKnown}
@@ -583,6 +596,7 @@ export function App() {
             readingProgress={state.readingProgress ?? {}}
             hapticsEnabled={state.settings.hapticsEnabled}
             onRecordAnswer={handleRecordAnswer}
+            onReadTime={handleReadTime}
             onCompletePassage={handleCompletePassage}
             onOpenExam={() => setExamOpen(true)}
           />

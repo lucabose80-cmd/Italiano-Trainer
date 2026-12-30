@@ -404,6 +404,7 @@ export function getRequirement(ex: SessionExercise): Requirement | null {
     case 'dialogue_reply':
       return { texts: [ex.promptIt ?? '', ex.answer], choices: ex.choices, level: ex.level };
     case 'reading_comprehension':
+    case 'shadowing':
       return { texts: [ex.promptIt ?? ''], level: ex.level };
     case 'listening':
       return { texts: [ex.speakText ?? '', ...(ex.spokenLines ?? []).map((l) => l.it)], level: ex.level };

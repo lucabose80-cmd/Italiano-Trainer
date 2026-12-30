@@ -92,8 +92,8 @@ export function recordCatchUpAnswer(state: UserState, srsKey: string, isCorrect:
   const next = recordAnswerResult(state, srsKey, isCorrect);
   const entry = next.srs[srsKey];
   if (isCorrect || !entry) return next;
-  return {
-    ...next,
-    srs: { ...next.srs, [srsKey]: { ...entry, box: Math.min(entry.box, KNOWN_BOX - 1) } },
-  };
+  const box = Math.min(entry.box, KNOWN_BOX - 1);
+  // Ohne neuen Tagesbeginn brächte Üben am selben Tag die alte Stufe zurück.
+  const dayStart = { day: getTodayIso(), stage: box, isNew: false };
+  return { ...next, srs: { ...next.srs, [srsKey]: { ...entry, box, dayStart } } };
 }

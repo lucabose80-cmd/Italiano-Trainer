@@ -1,3 +1,5 @@
+import type { DayStart } from '../utils/dailyStage';
+import type { ReadTime } from '../utils/readSpeed';
 import type { SpokenLine } from '../data/longListeningBank';
 import type { SpeakingTask } from '../data/speakingBank';
 import type { WritingTask } from '../data/writingBank';
@@ -156,6 +158,8 @@ export interface SrsEntry {
   seen: number;
   correct: number;
   lastSeenAt: string; // ISO timestamp
+  /** Stufe zu Beginn des letzten Übungstags: Pro Tag ändert sie sich höchstens um eins. */
+  dayStart?: DayStart;
 }
 
 export interface DailyStats {
@@ -174,6 +178,8 @@ export interface ReadingPassageProgress {
   total: number;
   passed: boolean;
   completedAt: string;
+  /** Zeiten beim erneuten Lesen, nachdem der Text verstanden war. */
+  readTimes?: ReadTime[];
 }
 
 export interface AppSettings {
@@ -213,6 +219,7 @@ export type SessionExerciseKind =
   | 'dialogue_reply'
   | 'reading_comprehension'
   | 'listening'
+  | 'shadowing'
   | 'writing'
   | 'speaking';
 

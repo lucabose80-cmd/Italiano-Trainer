@@ -13,6 +13,7 @@ import {
   UserState,
   VocabItem,
 } from '../types/italian';
+import { getDayStart, getNextStage } from './dailyStage';
 import { getMasteredInterval } from './masteredInterval';
 import { getNewOwnSentenceCards, getOwnSentenceKey, makeOwnSentenceExercise } from './ownSentence/task';
 import { isGeneratedKey } from './practiceGenerators';
@@ -96,6 +97,7 @@ function countsAsLearned(srs: Record<string, SrsEntry>, key: string): boolean {
   return isRepeated ? isItemKnown(srs[key]) : isItemSolved(srs[key]);
 }
 
+/** Steigt höchstens eine Stufe pro Tag; weiteres Üben am selben Tag verschiebt auch den Termin nicht. */
 export function updateSrsEntry(
   prev: SrsEntry | undefined,
   itemId: string,
@@ -103,14 +105,17 @@ export function updateSrsEntry(
   today = getTodayIso(),
 ): SrsEntry {
   const prevBox = prev?.box ?? 0;
-  const nextBox = isCorrect ? Math.min(5, prevBox + 1) : Math.max(0, prevBox === 0 ? 0 : prevBox - 1);
+  const dayStart = getDayStart(prev?.dayStart, today, prevBox, !prev || prev.seen === 0);
+  const nextBox = getNextStage(prevBox, dayStart, isCorrect);
+  const keepsDue = prev && nextBox === prevBox && nextBox < 5 && prev.dueAt > today;
   return {
     itemId,
     box: nextBox,
-    dueAt: isCorrect ? addDaysIso(today, getCorrectIntervalDays(prev, nextBox, today)) : today,
+    dueAt: !isCorrect ? today : keepsDue ? prev.dueAt : addDaysIso(today, getCorrectIntervalDays(prev, nextBox, today)),
     seen: (prev?.seen ?? 0) + 1,
     correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
     lastSeenAt: new Date().toISOString(),
+    dayStart,
   };
 }
 
@@ -159,25 +164,10 @@ export function markItemKnown(
   };
 }
 
-/**
- * Eine Konjugation wird mit mehreren Fragen hintereinander geübt. Sie steigt dabei höchstens
- * eine Stufe pro Tag, sonst käme sie nach einer Runde erst in einer Woche wieder.
- */
-function updateVerbEntry(
-  prev: SrsEntry | undefined,
-  srsKey: string,
-  isCorrect: boolean,
-  today: string,
-): SrsEntry {
-  const next = updateSrsEntry(prev, srsKey, isCorrect, today);
-  const promotedToday =
-    prev && prev.box > 0 && prev.dueAt === addDaysIso(today, BOX_INTERVAL_DAYS[prev.box]);
-  return isCorrect && promotedToday ? { ...next, box: prev.box, dueAt: prev.dueAt } : next;
-}
-
+/** `srsKey` null: zählt nur für Tagesziel, Verlauf und Serie, etwa bei einer Wiederholung nach einem Fehler. */
 export function recordAnswerResult(
   state: UserState,
-  srsKey: string,
+  srsKey: string | null,
   isCorrect: boolean,
   today = getTodayIso(),
 ): UserState {
@@ -210,16 +200,11 @@ export function recordAnswerResult(
     history: nextHistory,
     streakDays: nextStreak,
     lastActiveDate: today,
-    srs: isGeneratedKey(srsKey)
+    srs: srsKey === null || isGeneratedKey(srsKey)
       ? state.srs
       : {
           ...state.srs,
-          [srsKey]: (srsKey.startsWith('verb:') ? updateVerbEntry : updateSrsEntry)(
-            state.srs[srsKey],
-            srsKey,
-            isCorrect,
-            today,
-          ),
+          [srsKey]: updateSrsEntry(state.srs[srsKey], srsKey, isCorrect, today),
         },
     updatedAt: new Date().toISOString(),
   };

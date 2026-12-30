@@ -9,9 +9,11 @@ import {
 } from '../utils/comprehensibleInput';
 import { triggerHaptic } from '../utils/haptics';
 import { generateDifferent, generateItalianListening } from '../utils/practiceGenerators';
+import { pickShadowingSentences } from '../utils/shadowing';
 import { seededShuffle } from '../utils/shuffle';
 import { speakItalian, stopSpeaking } from '../utils/tts';
 import { LongListeningTrainer } from './LongListeningTrainer';
+import { ShadowingCard } from './ShadowingCard';
 
 interface ListeningTrainerViewProps {
   defaultLevelFocus: LevelFocus;
@@ -21,6 +23,8 @@ interface ListeningTrainerViewProps {
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onCompleteListening: (key: string, score: number, total: number) => void;
 }
+
+const SHADOWING_ROUND = 6;
 
 const FIT_ORDER: Record<TextFitTier, number> = { fit: 0, stretch: 1, hard: 2 };
 
@@ -41,7 +45,9 @@ export function ListeningTrainerView({
   const [level, setLevel] = useState<'ALL' | CefrLevel>(
     defaultLevelFocus,
   );
-  const [mode, setMode] = useState<'short' | 'long'>('short');
+  const [mode, setMode] = useState<'short' | 'long' | 'shadowing'>('short');
+  const [round, setRound] = useState(0);
+  const [roundDone, setRoundDone] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [generatedItem, setGeneratedItem] = useState<ItalianListeningExercise | null>(null);
   const [genSeed, setGenSeed] = useState(1);
@@ -67,6 +73,12 @@ export function ListeningTrainerView({
       .sort((a, b) => a.rank - b.rank || a.idx - b.idx)
       .map((entry) => entry.i);
   }, [level, srs, defaultLevelFocus]);
+
+  // Antworten ändern den Lernstand; die Sätze bleiben bis zur nächsten Runde dieselben.
+  const sentences = useMemo(
+    () => (mode === 'shadowing' ? pickShadowingSentences(srs, level, SHADOWING_ROUND) : []),
+    [mode, level, round],
+  );
 
   const currentIdx = Math.max(0, pool.findIndex((i) => i.id === selectedId));
   const item = generatedItem ?? pool[currentIdx] ?? pool[0];
@@ -116,8 +128,8 @@ export function ListeningTrainerView({
   };
 
   const modeSwitch = (
-    <div className="row-wrap" role="group" aria-label="Länge der Hörtexte">
-      {(['short', 'long'] as const).map((m) => (
+    <div className="row-wrap" role="group" aria-label="Art der Hörübung">
+      {(['short', 'long', 'shadowing'] as const).map((m) => (
         <button
           key={m}
           type="button"
@@ -126,9 +138,10 @@ export function ListeningTrainerView({
           onClick={() => {
             stopSpeaking();
             setMode(m);
+            setRoundDone(false);
           }}
         >
-          {m === 'short' ? 'Kurze Texte' : 'Prüfungslänge'}
+          {m === 'short' ? 'Kurze Texte' : m === 'long' ? 'Prüfungslänge' : 'Nachsprechen'}
         </button>
       ))}
     </div>
@@ -149,28 +162,72 @@ export function ListeningTrainerView({
     );
   }
 
+  const levelSwitch = (
+    <div className="row-wrap">
+      {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
+        <button
+          key={lv}
+          type="button"
+          className={`chip ${level === lv ? 'active' : ''}`}
+          onClick={() => {
+            setLevel(lv);
+            setGeneratedItem(null);
+            setSelectedId(null);
+            setPicked(null);
+            setShowTranscript(false);
+            setRoundDone(false);
+          }}
+        >
+          {lv === 'ALL' ? 'Alle' : lv}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (mode === 'shadowing') {
+    return (
+      <div className="stack">
+        {modeSwitch}
+        {levelSwitch}
+        <article className="card stack">
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Sätze nachsprechen</h2>
+          {sentences.length === 0 ? (
+            <p className="muted" style={{ margin: 0 }}>
+              Hier kommen Sätze mit Wörtern, die du schon gelernt hast. Mach zuerst eine Lektion oder wähle eine andere Stufe.
+            </p>
+          ) : roundDone ? (
+            <>
+              <p style={{ margin: 0 }}>Runde geschafft! Laut mitsprechen trainiert Aussprache und Hören zugleich.</p>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ alignSelf: 'flex-start' }}
+                onClick={() => {
+                  setRound((r) => r + 1);
+                  setRoundDone(false);
+                }}
+              >
+                Neue Sätze <ChevronRight size={16} />
+              </button>
+            </>
+          ) : (
+            <ShadowingCard
+              key={`${level}-${round}`}
+              sentences={sentences}
+              onSentenceDone={(ok) => onRecordAnswer('shadow:gen-round', ok)}
+              onComplete={() => setRoundDone(true)}
+            />
+          )}
+        </article>
+      </div>
+    );
+  }
+
   return (
     <div className="stack">
       {modeSwitch}
       <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <div className="row-wrap">
-          {(['ALL', 'A1', 'A2', 'B1', 'B2'] as const).map((lv) => (
-            <button
-              key={lv}
-              type="button"
-              className={`chip ${level === lv ? 'active' : ''}`}
-              onClick={() => {
-                setLevel(lv);
-                setGeneratedItem(null);
-                setSelectedId(null);
-                setPicked(null);
-                setShowTranscript(false);
-              }}
-            >
-              {lv === 'ALL' ? 'Alle' : lv}
-            </button>
-          ))}
-        </div>
+        {levelSwitch}
         <button type="button" className="btn-secondary" style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={generateFresh}>
           <Sparkles size={13} /> Neu generieren
         </button>
