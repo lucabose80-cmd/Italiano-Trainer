@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, Eye, EyeOff, RotateCcw, Square, Volume2 } from 'lucide-react';
-import { CefrLevel, SessionExercise, SessionExerciseKind, TtsSpeed } from '../types/italian';
+import { CefrLevel, SessionExercise, SessionExerciseKind, SrsEntry, TtsSpeed } from '../types/italian';
 import { getCatchUpLabel } from '../utils/catchUp';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
+import { getItemStage } from '../utils/srsEngine';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
 import { getTtsBackend, speakItalian, speakItalianDialogue, stopSpeaking, unlockWebTts } from '../utils/tts';
 import { CatchUpSummary } from './CatchUpSummary';
 import { SpeakButton } from './SpeakButton';
+import { StageNote } from './StageNote';
 import { SpeakingTaskPanel, type SpeakingChecks } from './SpeakingTaskPanel';
 import { TypoPrompt } from './TypoPrompt';
 import { WritingTaskPanel } from './WritingTaskPanel';
@@ -14,6 +16,7 @@ import { WritingTaskPanel } from './WritingTaskPanel';
 interface DailyMixSessionViewProps {
   title: string;
   exercises: SessionExercise[];
+  srs: Record<string, SrsEntry>;
   ttsSpeed: TtsSpeed;
   autoSpeak: boolean;
   isLevelCheck?: CefrLevel;
@@ -89,6 +92,7 @@ function getAnswerFeedbackSpeakText(ex: SessionExercise | undefined): string | n
 export function DailyMixSessionView({
   title,
   exercises,
+  srs,
   ttsSpeed,
   autoSpeak,
   isLevelCheck,
@@ -132,6 +136,7 @@ export function DailyMixSessionView({
 
   const done = index >= activeExercises.length;
   const ex = activeExercises[index];
+  const stage = ex ? getItemStage(srs, ex.srsKey) : null;
   const isTeachCard = ex?.kind === 'learn_vocab' || ex?.kind === 'learn_grammar';
 
   useEffect(() => {
@@ -582,9 +587,12 @@ export function DailyMixSessionView({
           <ArrowLeft size={16} />
           <span>{title}</span>
         </button>
-        <span className="muted" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-          {index + 1} / {activeExercises.length}
-        </span>
+        <div style={{ textAlign: 'right' }}>
+          <span className="muted" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+            {index + 1} / {activeExercises.length}
+          </span>
+          {stage !== null && <StageNote stage={stage} subject={getCatchUpLabel(ex.srsKey)} />}
+        </div>
       </div>
       <div className="progress-track">
         <div className="progress-fill" style={{ width: `${pct}%` }} />

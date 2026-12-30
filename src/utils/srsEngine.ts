@@ -13,6 +13,7 @@ import {
   UserState,
   VocabItem,
 } from '../types/italian';
+import { getMasteredInterval } from './masteredInterval';
 import { isGeneratedKey } from './practiceGenerators';
 import { normalizeItalian } from './italianEvaluator';
 import { buildModulePractice, compareReviewAge, pickPracticeExercises } from './practiceMix';
@@ -57,6 +58,21 @@ export function matchesLevelFocus(level: CefrLevel, focus: LevelFocus): boolean 
 }
 
 const BOX_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
+/** Auf Stufe 5 wächst der Abstand mit jeder richtigen Wiederholung; ein Fehler beginnt wieder vorn. */
+const MASTERED_INTERVAL_DAYS = [30, 60, 120];
+
+/** Lernstufe 0 bis 5 für alles, was gezielt wiederholt wird: Vokabeln, Grammatik und Konjugationen. */
+export function getItemStage(srs: Record<string, SrsEntry>, srsKey: string): number | null {
+  if (!/^(vocab|grammar|verb):/.test(srsKey) || isGeneratedKey(srsKey)) return null;
+  return srs[srsKey]?.box ?? 0;
+}
+
+function getCorrectIntervalDays(prev: SrsEntry | undefined, nextBox: number, today: string): number {
+  if (nextBox < 5 || !prev || prev.box < 5) return BOX_INTERVAL_DAYS[nextBox] ?? 1;
+  const practicedOn = getTodayIso(new Date(prev.lastSeenAt));
+  const previousDays = (Date.parse(prev.dueAt) - Date.parse(practicedOn)) / 86_400_000;
+  return getMasteredInterval(MASTERED_INTERVAL_DAYS, previousDays, prev.dueAt <= today);
+}
 
 /** Ab dieser Stufe (dreimal richtig, ohne Rückfall) gilt etwas als gekonnt. */
 export const KNOWN_BOX = 3;
@@ -87,11 +103,10 @@ export function updateSrsEntry(
 ): SrsEntry {
   const prevBox = prev?.box ?? 0;
   const nextBox = isCorrect ? Math.min(5, prevBox + 1) : Math.max(0, prevBox === 0 ? 0 : prevBox - 1);
-  const days = BOX_INTERVAL_DAYS[nextBox] ?? 1;
   return {
     itemId,
     box: nextBox,
-    dueAt: isCorrect ? addDaysIso(today, days) : today,
+    dueAt: isCorrect ? addDaysIso(today, getCorrectIntervalDays(prev, nextBox, today)) : today,
     seen: (prev?.seen ?? 0) + 1,
     correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
     lastSeenAt: new Date().toISOString(),
