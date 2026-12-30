@@ -209,6 +209,7 @@ export type SessionExerciseKind =
   | 'vocab_type'
   | 'phrase_builder'
   | 'grammar_drill'
+  | 'own_sentence'
   | 'dialogue_reply'
   | 'reading_comprehension'
   | 'listening'
@@ -240,6 +241,8 @@ export interface SessionExercise {
   grammarTable?: ConjugationRow[];
   /** Ersetzt die Bezeichnung der Aufgabenart, z. B. „Konjugation · Presente“. */
   badge?: string;
+  /** Eigener Satz zu einer Regel, mit Wörtern als Starthilfe. */
+  ownSentence?: { cardId: string; helpers: VocabItem[] };
   /** Aufgaben mit eigener Oberfläche aus dem Praxis-Studio. */
   writingTask?: WritingTask;
   speakingTask?: SpeakingTask;

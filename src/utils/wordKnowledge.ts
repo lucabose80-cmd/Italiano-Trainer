@@ -166,6 +166,21 @@ function lookup(word: string): WordSource[] {
   return [];
 }
 
+/** Einzelne Vokabeln eines Satzes, für jedes Wort die passendste; ganze Ausdrücke bleiben außen vor. */
+export function findVocabItems(text: string): VocabItem[] {
+  const items = tokenize(text).flatMap(({ text: word }) => {
+    if (FREE.has(word)) return [];
+    const source = lookup(word).find((s) => !s.inPhrase);
+    return source ? [source.item] : [];
+  });
+  return [...new Set(items)];
+}
+
+/** Kommt die Vokabel im Text vor, auch gebeugt? */
+export function includesVocab(text: string, item: VocabItem): boolean {
+  return tokenize(text).some(({ text: word }) => !FREE.has(word) && lookup(word).some((s) => s.item.id === item.id));
+}
+
 export class Knowledge {
   private vocab: Set<string>;
   private verbs: Set<string>;

@@ -2,6 +2,7 @@ import { GRAMMAR_BANK } from '../data/grammarBank';
 import { VOCAB_BANK } from '../data/vocabBank';
 import { SessionExercise, SrsEntry, UserState } from '../types/italian';
 import type { LearningPause } from './learningPause';
+import { getOwnSentenceTitle } from './ownSentence/task';
 import {
   getTodayIso,
   isItemKnown,
@@ -49,7 +50,7 @@ const ITEMS: CatchUpItem[] = [
 const LABELS = new Map(ITEMS.map((item) => [item.key, item.label]));
 
 export function getCatchUpLabel(srsKey: string): string {
-  return LABELS.get(srsKey) ?? srsKey;
+  return LABELS.get(srsKey) ?? getOwnSentenceTitle(srsKey) ?? srsKey;
 }
 
 /** Gekonntes, das seit der Rückkehr noch nicht dran war; das am längsten nicht Geübte zuerst. */
