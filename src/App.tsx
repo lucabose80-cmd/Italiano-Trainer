@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import {
   createUserWithEmailAndPassword,
@@ -11,6 +11,7 @@ import { BookOpen, Cloud, Coffee, Home, Library, MessageCircle, Settings } from 
 import { DailyMixSessionView } from './components/DailyMixSessionView';
 import { ExamView } from './components/ExamView';
 import { GrammarView } from './components/GrammarView';
+import { CatchUpCard } from './components/CatchUpCard';
 import { HomeView } from './components/HomeView';
 import { OrderSimulatorView } from './components/OrderSimulatorView';
 import { PracticeHubView } from './components/PracticeHubView';
@@ -73,6 +74,13 @@ import {
   saveUserState,
 } from './utils/storage';
 import { clearExamData, loadExamHistory, saveExamHistory } from './utils/examStorage';
+import {
+  buildCatchUpRound,
+  describeCatchUpPending,
+  getCatchUpPending,
+  recordCatchUpAnswer,
+} from './utils/catchUp';
+import { countCatchUpAnswer, useCatchUp } from './utils/useCatchUp';
 import { buildLevelCheckSession } from './utils/levelCheck';
 import { applyColorScheme, COLOR_SCHEME_STORAGE_KEY } from './utils/theme';
 
@@ -86,6 +94,8 @@ export function App() {
     title: string;
     exercises: SessionExercise[];
     isLevelCheck?: CefrLevel;
+    /** Zählt die Aufhol-Runden; jede beginnt mit einer frischen Ansicht. */
+    catchUpRound?: number;
   } | null>(null);
   const [examOpen, setExamOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -307,6 +317,15 @@ export function App() {
     }));
   }, []);
 
+  const catchUp = useCatchUp(state.history, state.lastActiveDate, getTodayIso());
+  const catchUpPending = useMemo(() => getCatchUpPending(state.srs, catchUp.pause), [state.srs, catchUp.pause]);
+  const startCatchUp = () =>
+    setActiveSession((prev) => ({
+      title: 'Aufholen',
+      exercises: buildCatchUpRound(state.srs, catchUp.pause),
+      catchUpRound: (prev?.catchUpRound ?? 0) + 1,
+    }));
+
   const startDailyMix = (moduleId?: string) => {
     const mod = moduleId ? getModuleById(moduleId) : undefined;
     const exercises = buildDailyMixSession(state.srs, 10, {
@@ -493,14 +512,25 @@ export function App() {
       <main className="app-main">
         {activeSession ? (
           <DailyMixSessionView
+            key={activeSession.catchUpRound ?? 0}
             title={activeSession.title}
             exercises={activeSession.exercises}
             ttsSpeed={state.settings.ttsSpeed}
             autoSpeak={state.settings.autoSpeak}
             isLevelCheck={activeSession.isLevelCheck}
+            catchUp={
+              activeSession.catchUpRound
+                ? { pendingCount: catchUpPending.length, onContinue: startCatchUp }
+                : undefined
+            }
             onRecordAnswer={(srsKey, isCorrect) => {
               triggerHaptic(isCorrect ? 'success' : 'error', state.settings.hapticsEnabled);
-              handleRecordAnswer(srsKey, isCorrect);
+              if (activeSession.catchUpRound) {
+                catchUp.update(countCatchUpAnswer(isCorrect));
+                setState((prev) => recordCatchUpAnswer(prev, srsKey, isCorrect));
+              } else {
+                handleRecordAnswer(srsKey, isCorrect);
+              }
             }}
             onMarkKnown={handleMarkKnown}
             onIntroduced={handleIntroduced}
@@ -521,6 +551,14 @@ export function App() {
           />
         ) : tab === 'home' ? (
           <HomeView
+            catchUpCard={
+              <CatchUpCard
+                catchUp={catchUp}
+                pendingText={describeCatchUpPending(catchUpPending)}
+                pendingCount={catchUpPending.length}
+                onStart={startCatchUp}
+              />
+            }
             todayStats={state.todayStats}
             history={state.history ?? {}}
             dailyGoal={state.settings.dailyGoal}

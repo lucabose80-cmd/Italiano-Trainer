@@ -58,7 +58,7 @@ export function matchesLevelFocus(level: CefrLevel, focus: LevelFocus): boolean 
 const BOX_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 
 /** Ab dieser Stufe (dreimal richtig, ohne Rückfall) gilt etwas als gekonnt. */
-const KNOWN_BOX = 3;
+export const KNOWN_BOX = 3;
 
 /** Gekonnt heißt mehrfach richtig beantwortet oder selbst abgehakt, nicht bloß einmal gesehen. */
 export function isItemKnown(entry: SrsEntry | undefined): boolean {
@@ -610,7 +610,7 @@ export function buildGuidedLessonSession(
   ];
 }
 
-function makeGrammarDrillExercise(
+export function makeGrammarDrillExercise(
   g: GrammarCard,
   d: GrammarCard['drills'][number],
   box: number,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Award, BookOpen, Coffee, Flame, GraduationCap, MessageCircle, Play, Sparkles, Target, Zap } from 'lucide-react';
 import { GRAMMAR_BANK } from '../data/grammarBank';
 import { MODULES } from '../data/modules';
@@ -15,6 +15,7 @@ import {
 import { WeeklySummaryStrip } from './WeeklySummaryStrip';
 
 interface HomeViewProps {
+  catchUpCard: ReactNode;
   todayStats: DailyStats;
   history: Record<string, HistoryDayStats>;
   dailyGoal: number;
@@ -39,6 +40,7 @@ interface HomeViewProps {
 const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2'];
 
 export function HomeView({
+  catchUpCard,
   todayStats,
   history,
   dailyGoal,
@@ -78,6 +80,7 @@ export function HomeView({
 
   return (
     <div className="stack" style={{ gap: 22 }}>
+      {catchUpCard}
       <section className="hero-card">
         <div className="space-between" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <div className="stack" style={{ gap: 6 }}>
