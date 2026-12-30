@@ -502,6 +502,7 @@ export function App() {
             key={activeSession.catchUpRound ?? 0}
             title={activeSession.title}
             exercises={activeSession.exercises}
+            srs={state.srs}
             ttsSpeed={state.settings.ttsSpeed}
             autoSpeak={state.settings.autoSpeak}
             isLevelCheck={activeSession.isLevelCheck}
