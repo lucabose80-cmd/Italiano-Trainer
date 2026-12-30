@@ -4,6 +4,7 @@ import { mkVocab } from './vocabHelper';
 /** Alltagswortschatz nach dem Abgleich mit CELI/CILS und dem Nuovo vocabolario di base. */
 export const VOCAB_A1_ALLTAG: VocabItem[] = [
   ...mkVocab('A1', 'a1-menschen-schule', 'fundament', 'Menschen', [
+    ['v-a1-n47', 'Sono nato / nata a…', 'Ich bin in … geboren', 'Sono nata a Berlino.', 'Ich bin in Berlin geboren.'],
     ['v-a1-w001', 'il ragazzo', 'der Junge / der Freund', 'Il ragazzo legge un libro.', 'Der Junge liest ein Buch.'],
     ['v-a1-w002', 'la ragazza', 'das Mädchen / die Freundin', 'La ragazza parla tre lingue.', 'Das Mädchen spricht drei Sprachen.'],
     ['v-a1-w003', 'l’uomo', 'der Mann', 'L’uomo beve un tè.', 'Der Mann trinkt einen Tee.'],
@@ -76,7 +77,7 @@ export const VOCAB_A1_ALLTAG: VocabItem[] = [
   ...mkVocab('A1', 'a1-menschen-schule', 'fundament', 'Alltagsverben', [
     ['v-a1-w065', 'guardare', 'schauen / ansehen', 'Guardo un film stasera.', 'Ich sehe mir heute Abend einen Film an.'],
     ['v-a1-w066', 'giocare', 'spielen', 'I bambini giocano a calcio.', 'Die Kinder spielen Fußball.'],
-    ['v-a1-w067', 'incontrare', 'treffen', 'Incontro un amico al bar.', 'Ich treffe einen Freund in der Bar.'],
+    ['v-a1-w067', 'incontrare', 'treffen', 'Incontro un amico in centro.', 'Ich treffe einen Freund im Zentrum.'],
     ['v-a1-w068', 'aspettare', 'warten', 'Aspetto l’autobus.', 'Ich warte auf den Bus.', 'neutral', '„aspettare“ steht ohne Präposition: aspetto te.'],
     ['v-a1-w069', 'arrivare', 'ankommen', 'Il treno arriva alle nove.', 'Der Zug kommt um neun an.'],
     ['v-a1-w070', 'cominciare', 'anfangen', 'Il film comincia alle otto.', 'Der Film fängt um acht an.'],
@@ -88,7 +89,6 @@ export const VOCAB_A1_ALLTAG: VocabItem[] = [
     ['v-a1-w076', 'sentire', 'hören / fühlen', 'Senti la musica?', 'Hörst du die Musik?'],
     ['v-a1-w077', 'dire', 'sagen', 'Che cosa dici?', 'Was sagst du?'],
     ['v-a1-w078', 'dare', 'geben', 'Do il libro a Paolo.', 'Ich gebe Paolo das Buch.'],
-    ['v-a1-w079', 'stare', 'sein (Befinden) / bleiben', 'Oggi sto a casa.', 'Heute bleibe ich zu Hause.'],
     ['v-a1-w080', 'chiedere', 'fragen / bitten um', 'Chiedo il conto al cameriere.', 'Ich bitte den Kellner um die Rechnung.'],
     ['v-a1-w081', 'rispondere', 'antworten', 'Rispondo subito alla mail.', 'Ich antworte sofort auf die Mail.'],
     ['v-a1-w082', 'telefonare', 'anrufen (telefonieren)', 'Telefono a mia madre ogni sera.', 'Ich rufe meine Mutter jeden Abend an.', 'neutral', 'telefonare a + Person: telefono a Maria.'],
@@ -164,8 +164,8 @@ export const VOCAB_A1_ALLTAG: VocabItem[] = [
     ['v-a1-w146', 'il fiore', 'die Blume', 'Compro dei fiori per mia madre.', 'Ich kaufe Blumen für meine Mutter.'],
     ['v-a1-w147', 'l’albero', 'der Baum', 'L’albero è molto alto.', 'Der Baum ist sehr hoch.'],
   ]),
-  ...mkVocab('A1', 'a1-einkaufen-unterwegs', 'fundament', 'Essen & Mahlzeiten', [
-    ['v-a1-w148', 'la colazione', 'das Frühstück', 'Faccio colazione al bar.', 'Ich frühstücke in der Bar.'],
+  ...mkVocab('A1', 'a1-essen-trinken', 'fundament', 'Essen & Mahlzeiten', [
+    ['v-a1-w148', 'la colazione', 'das Frühstück', 'Faccio colazione alle otto.', 'Ich frühstücke um acht.'],
     ['v-a1-w149', 'il pranzo', 'das Mittagessen', 'Il pranzo è pronto.', 'Das Mittagessen ist fertig.'],
     ['v-a1-w150', 'la cena', 'das Abendessen', 'La cena è alle otto.', 'Das Abendessen ist um acht.'],
     ['v-a1-w151', 'l’insalata', 'der Salat', 'Prendo un’insalata mista.', 'Ich nehme einen gemischten Salat.'],
@@ -196,7 +196,7 @@ export const VOCAB_A1_ALLTAG: VocabItem[] = [
     ['v-a1-w174', 'girare', 'abbiegen', 'Giri a sinistra dopo il ponte.', 'Biegen Sie nach der Brücke links ab.'],
     ['v-a1-w175', 'sopra / sotto', 'über / unter', 'Il gatto è sotto il tavolo.', 'Die Katze ist unter dem Tisch.'],
   ]),
-  ...mkVocab('A1', 'a1-zahlen-kasse', 'fundament', 'Zeit & Mengen', [
+  ...mkVocab('A1', 'a1-zahlen-zeit', 'fundament', 'Zeit & Mengen', [
     ['v-a1-w176', 'adesso / ora', 'jetzt', 'Adesso devo andare.', 'Jetzt muss ich gehen.'],
     ['v-a1-w177', 'dopo', 'danach / nach', 'Dopo il lavoro vado a casa.', 'Nach der Arbeit gehe ich nach Hause.'],
     ['v-a1-w178', 'il giorno', 'der Tag', 'Resto qui tre giorni.', 'Ich bleibe drei Tage hier.'],

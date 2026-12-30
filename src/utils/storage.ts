@@ -1,5 +1,4 @@
-import { DEFAULT_CAFE_MENU } from '../data/defaultCafeMenu';
-import { AppSettings, CafeMenuItem, CefrLevel, LevelFocus, UserState } from '../types/italian';
+import { AppSettings, CefrLevel, LevelFocus, UserState } from '../types/italian';
 import { isGeneratedKey } from './practiceGenerators';
 import { getTodayIso } from './srsEngine';
 
@@ -42,7 +41,6 @@ export function createDefaultState(today = getTodayIso()): UserState {
     streakDays: 0,
     lastActiveDate: null,
     srs: {},
-    cafeMenu: DEFAULT_CAFE_MENU.map((item) => ({ ...item })),
     settings: { ...DEFAULT_SETTINGS },
     passedChecks: [],
     readingProgress: {},
@@ -64,11 +62,6 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
         }
       : { date: today, answered: 0, correct: 0 };
 
-  const cafeMenu: CafeMenuItem[] =
-    Array.isArray(raw.cafeMenu) && raw.cafeMenu.length > 0
-      ? raw.cafeMenu
-      : defaults.cafeMenu;
-
   const passedChecks: CefrLevel[] = Array.isArray(raw.passedChecks)
     ? raw.passedChecks.filter((l): l is CefrLevel => VALID_LEVELS.includes(l as CefrLevel))
     : [];
@@ -87,7 +80,6 @@ export function normalizeLoadedState(raw: Partial<UserState> | null | undefined)
     streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 0,
     lastActiveDate: typeof raw.lastActiveDate === 'string' ? raw.lastActiveDate : null,
     srs: raw.srs && typeof raw.srs === 'object' ? withoutGenerated(raw.srs) : {},
-    cafeMenu,
     settings: {
       ...DEFAULT_SETTINGS,
       ...(raw.settings ?? {}),
@@ -144,7 +136,6 @@ export function resetUserState(prev: UserState): UserState {
   const fresh: UserState = {
     ...createDefaultState(),
     settings: prev.settings,
-    cafeMenu: prev.cafeMenu,
     resetAt: now,
     updatedAt: now,
   };

@@ -10,7 +10,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     formation: 'sia / abbia + Partizip Perfekt (penso che sia partito / abbia lavorato)',
     ruleDe: 'Wenn der Hauptsatz im Präsens steht, die Nebensatz-Handlung aber schon vorbei ist, nutzt man den Congiuntivo passato: „Penso che abbia già chiuso“.',
     examples: [
-      { it: 'Credo che sia già arrivato il fornitore.', de: 'Ich glaube, der Lieferant ist schon angekommen.' },
+      { it: 'Credo che il treno sia già partito.', de: 'Ich glaube, der Zug ist schon abgefahren.' },
       { it: 'Mi dispiace che Lei abbia aspettato.', de: 'Es tut mir leid, dass Sie gewartet haben.' },
     ],
     drills: [
@@ -28,7 +28,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     formation: '-assi/-asse/-assimo · -essi/-esse · -issi/-isse · essere → fossi/fosse · fare → facessi',
     ruleDe: 'Er wird für zwei Dinge gebraucht: 1. im „se“-Satz von Typ 2 („Se avessi tempo…“) und 2. nach Verben der Meinung/Furcht in der Vergangenheit („Credevo che fosse aperto“).',
     examples: [
-      { it: 'Pensavo che il bar fosse già aperto.', de: 'Ich dachte, die Bar wäre schon offen.' },
+      { it: 'Pensavo che il museo fosse già aperto.', de: 'Ich dachte, das Museum wäre schon offen.' },
       { it: 'Parla come se fosse italiano.', de: 'Er spricht, als wäre er Italiener.' },
     ],
     drills: [
@@ -83,7 +83,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     formation: 'essere (Zustand) · venire (Vorgang) · andare (Pflicht) · si passivante (si vendono)',
     ruleDe: 'Für echte Vorgänge klingt „venire“ eleganter als „essere“: „Il tiramisù viene preparato ogni mattina“. „Andare“ drückt eine Pflicht aus: „La macchina va pulita“ (muss gereinigt werden).',
     examples: [
-      { it: 'I cornetti vengono sfornati alle sei.', de: 'Die Croissants werden um sechs gebacken.' },
+      { it: 'I giornali vengono stampati di notte.', de: 'Die Zeitungen werden nachts gedruckt.' },
       { it: 'Il filtro va cambiato ogni mese.', de: 'Der Filter muss jeden Monat gewechselt werden.' },
     ],
     drills: [
@@ -102,7 +102,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     ruleDe: 'Beim Übertragen in die Vergangenheit verschieben sich sowohl die Verben als auch die Zeitwörter: domani → il giorno seguente, ieri → il giorno precedente, qui → lì.',
     examples: [
       { it: 'Ha detto che sarebbe tornato il giorno seguente.', de: 'Er sagte, er würde am nächsten Tag wiederkommen.' },
-      { it: 'Mi ha chiesto se avessimo latte d’avena.', de: 'Sie fragte mich, ob wir Hafermilch hätten.' },
+      { it: 'Mi ha chiesto se avessimo tempo.', de: 'Sie fragte mich, ob wir Zeit hätten.' },
     ],
     drills: [
       { id: 'gd-idr-1', grammarId: 'g-indirekte-rede', type: 'cloze', promptDe: '„Er fragte mich, ob…“:', sentenceIt: 'Mi ha chiesto ___ era aperto.', answer: 'se', choices: ['se', 'che', 'quando', 'chi'], explanationDe: 'Entscheidungsfragen werden mit „se“ (ob) eingeleitet.' },
@@ -119,7 +119,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     formation: 'avrò / sarò + Partizip Perfekt (appena avrò finito, sarà già partito)',
     ruleDe: 'Im Italienischen steht es oft für Vermutungen über die Vergangenheit: „Non c’è più — sarà già uscito“ (Er ist wohl schon gegangen). Oder nach „appena“/„quando“ für die Zukunft.',
     examples: [
-      { it: 'Appena avrò finito il turno, ti chiamo.', de: 'Sobald ich die Schicht beendet habe, rufe ich dich.' },
+      { it: 'Appena avrò finito il lavoro, ti chiamo.', de: 'Sobald ich mit der Arbeit fertig bin, rufe ich dich an.' },
       { it: 'Sarà stato un malinteso.', de: 'Es wird wohl ein Missverständnis gewesen sein.' },
     ],
     drills: [
@@ -137,7 +137,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     formation: 'essere→fu · avere→ebbe · fare→fece · dire→disse · venire→venne · andare→andò',
     ruleDe: 'In Norditalien im Alltag selten, aber in Büchern, Artikeln und in Süditalien sehr lebendig. Für B2 reicht es, die wichtigsten Formen sicher zu erkennen.',
     examples: [
-      { it: 'La nostra caffetteria nacque nel 1950.', de: 'Unser Café wurde 1950 gegründet.' },
+      { it: 'Mio nonno nacque nel 1950.', de: 'Mein Großvater wurde 1950 geboren.' },
       { it: 'Mi disse di non preoccuparmi.', de: 'Er sagte mir, ich solle mir keine Sorgen machen.' },
     ],
     drills: [
@@ -156,7 +156,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     ruleDe: 'Statt „poiché era tardi“ sagt man auf B2 elegant „essendo tardi“. „Pur + Gerundio“ bedeutet „obwohl“: „Pur sapendo che piove, esco“.',
     examples: [
       { it: 'Essendo tardi, prendo solo un deca.', de: 'Da es spät ist, nehme ich nur einen Deca.' },
-      { it: 'Una volta finito il turno, ci rilassiamo.', de: 'Sobald die Schicht beendet ist, entspannen wir.' },
+      { it: 'Una volta finito l’esame, ci rilassiamo.', de: 'Sobald die Prüfung vorbei ist, entspannen wir.' },
     ],
     drills: [
       { id: 'gd-pg-1', grammarId: 'g-partizipial-gerundial', type: 'cloze', promptDe: '„Da es spät ist…“:', sentenceIt: '___ tardi, chiudiamo tra poco.', answer: 'Essendo', acceptedAnswers: ['essendo', 'Essendo'], choices: ['Essendo', 'Avendo', 'Facendo', 'Stando'], explanationDe: 'essendo = da … ist (Gerundio von essere).' },
@@ -174,7 +174,7 @@ export const GRAMMAR_B2: GrammarCard[] = [
     ruleDe: 'Diese Verben tragen feste Pronomen (ci / la / ne) mit neuer Bedeutung: „Ce la facciamo!“ (Wir schaffen das!), „Ci vogliono cinque minuti“ (Es dauert fünf Minuten).',
     examples: [
       { it: 'Non preoccuparti, ce la facciamo!', de: 'Keine Sorge, wir schaffen das!' },
-      { it: 'Ci vuole pazienza e un buon caffè.', de: 'Es braucht Geduld und guten Kaffee.' },
+      { it: 'Ci vuole pazienza per imparare una lingua.', de: 'Es braucht Geduld, um eine Sprache zu lernen.' },
     ],
     drills: [
       { id: 'gd-prv-1', grammarId: 'g-pronominalverben', type: 'cloze', promptDe: '„Wir schaffen das!“ (farcela):', sentenceIt: 'Dai, ___ facciamo!', answer: 'ce la', choices: ['ce la', 'ci la', 'me la', 'te la'], explanationDe: 'farcela → noi ce la facciamo.' },
@@ -187,9 +187,9 @@ export const GRAMMAR_B2: GrammarCard[] = [
     moduleId: 'b2-nuancen-rhetorik',
     level: 'B2',
     title: 'Formelles vs. informelles Register & Diskursmarker',
-    summary: 'Zwischen Geschäftsbrief und Café-Plausch umschalten.',
+    summary: 'Zwischen Geschäftsbrief und lockerem Plausch umschalten.',
     formation: 'formell: pertanto, in merito a, le sarei grato · locker: quindi, guarda, senti, insomma',
-    ruleDe: 'Ein echtes B2-Merkmal ist Register-Kompetenz: „In merito alla sua richiesta“ in der E-Mail an Lieferanten vs. „Senti, volevo chiederti una cosa“ im Gespräch mit Kollegen.',
+    ruleDe: 'Ein echtes B2-Merkmal ist Register-Kompetenz: „In merito alla sua richiesta“ in der E-Mail an eine Firma vs. „Senti, volevo chiederti una cosa“ im Gespräch mit Kollegen.',
     examples: [
       { it: 'La contatto in merito all’ordine di domani.', de: 'Ich kontaktiere Sie bezüglich der Bestellung morgen.' },
       { it: 'Insomma, tutto è andato bene!', de: 'Kurz gesagt, alles lief gut!' },
@@ -207,14 +207,14 @@ export const GRAMMAR_B2: GrammarCard[] = [
     title: 'Stilistik, Idiome & Nuancen',
     summary: 'Sprichwörter & Bilder wie Muttersprachler einsetzen.',
     formation: 'a regola d’arte · tagliare la testa al toro · acqua in bocca · in un batter d’occhio',
-    ruleDe: 'Idiomatische Ausdrücke machen Sprache lebendig. Wichtig ist, sie im richtigen Kontext einzusetzen — etwa „a regola d’arte“ für perfekten Espresso oder „acqua in bocca“ bei Überraschungen.',
+    ruleDe: 'Idiomatische Ausdrücke machen Sprache lebendig. Wichtig ist, sie im richtigen Kontext einzusetzen — etwa „a regola d’arte“ für eine perfekte Arbeit oder „acqua in bocca“ bei Überraschungen.',
     examples: [
-      { it: 'Un espresso preparato a regola d’arte.', de: 'Ein nach allen Regeln der Kunst zubereiteter Espresso.' },
+      { it: 'Un lavoro fatto a regola d’arte.', de: 'Eine nach allen Regeln der Kunst ausgeführte Arbeit.' },
       { it: 'È una sorpresa — acqua in bocca!', de: 'Es ist eine Überraschung — kein Wort verraten!' },
     ],
     drills: [
       { id: 'gd-sti-1', grammarId: 'g-stilistik-idiome', type: 'cloze', promptDe: '„Kein Wort verraten!“:', sentenceIt: 'Mi raccomando, acqua in ___!', answer: 'bocca', choices: ['bocca', 'tazza', 'testa', 'mano'], explanationDe: 'acqua in bocca = dichthalten / nichts verraten.' },
-      { id: 'gd-sti-2', grammarId: 'g-stilistik-idiome', type: 'cloze', promptDe: '„Nach allen Regeln der Kunst“:', sentenceIt: 'Un caffè fatto a regola d’___!', answer: 'arte', choices: ['arte', 'oro', 'casa', 'vita'], explanationDe: 'a regola d’arte = meisterhaft.' },
+      { id: 'gd-sti-2', grammarId: 'g-stilistik-idiome', type: 'cloze', promptDe: '„Nach allen Regeln der Kunst“:', sentenceIt: 'Una cena preparata a regola d’___!', answer: 'arte', choices: ['arte', 'oro', 'casa', 'vita'], explanationDe: 'a regola d’arte = meisterhaft.' },
       { id: 'gd-sti-3', grammarId: 'g-stilistik-idiome', type: 'cloze', promptDe: '„Im Handumdrehen“:', sentenceIt: 'È pronto in un batter d’___!', answer: 'occhio', choices: ['occhio', 'mano', 'cuore', 'minuto'], explanationDe: 'in un batter d’occhio = im Nu / Wimpernschlag.' },
     ],
   },

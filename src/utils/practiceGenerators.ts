@@ -235,9 +235,9 @@ export function generateItalianListening(
 
     if (template === 'price') {
       const orders = [
-        { it: 'un cappuccino e un cornetto', de: 'einen Cappuccino und ein Cornetto' },
-        { it: 'due caffè e un tramezzino', de: 'zwei Kaffee und ein Tramezzino' },
-        { it: 'un tè e un panino', de: 'einen Tee und ein Panino' },
+        { it: 'il pane e il formaggio', de: 'Brot und Käse' },
+        { it: 'due panini e un’acqua', de: 'zwei Panini und ein Wasser' },
+        { it: 'un tè e una fetta di torta', de: 'ein Tee und ein Stück Kuchen' },
       ];
       const prices = [
         { it: 'cinque euro e cinquanta', de: '5,50 €' },
@@ -250,9 +250,9 @@ export function generateItalianListening(
         id: `gen-il-A1-${s}`,
         level: 'A1',
         titleDe: 'An der Kasse',
-        situationDe: 'Der Barista nennt den Preis.',
+        situationDe: 'Die Person an der Kasse nennt den Preis.',
         spokenIt: `Allora, ${order.it}: sono ${price.it}, grazie.`,
-        questionDe: `Wie viel kostet die Bestellung (${order.de})?`,
+        questionDe: `Wie viel kostet der Einkauf (${order.de})?`,
         choices: seededShuffle(prices.map((x) => x.de), `preis-${s}`),
         answer: price.de,
         explanationDe: `„${price.it}“ = ${price.de}.`,
@@ -455,7 +455,7 @@ function generateB1Reading(s: number): ReadingPassage {
   const plan = pick(plans, s, 'plan');
   return {
     id: `gen-ir-B1-${s}`,
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     level: 'B1',
     title: 'Il mio nuovo lavoro',
     genreDe: 'Neu generiert · Arbeit',
@@ -598,8 +598,8 @@ export function generateItalianReading(level: CefrLevel, seed: number): ReadingP
       { it: 'Amburgo', de: 'Hamburg' },
     ];
     const drinks = [
-      { it: 'un espresso', de: 'Einen Espresso' },
-      { it: 'un cappuccino', de: 'Einen Cappuccino' },
+      { it: 'un caffè', de: 'Einen Kaffee' },
+      { it: 'un bicchiere di latte', de: 'Ein Glas Milch' },
       { it: 'un tè caldo', de: 'Einen heißen Tee' },
     ];
     const times = [
@@ -617,7 +617,7 @@ export function generateItalianReading(level: CefrLevel, seed: number): ReadingP
       level: 'A1',
       title: `La mattina di ${name}`,
       genreDe: 'Neu generiert · Alltag',
-      textIt: `Ciao! Mi chiamo ${name} e abito a ${city.it}. La mattina mi sveglio alle ${tm.it}. Prima di uscire bevo sempre ${dr.it} e mangio un cornetto.`,
+      textIt: `Ciao! Mi chiamo ${name} e abito a ${city.it}. La mattina mi sveglio alle ${tm.it}. Prima di uscire bevo sempre ${dr.it} e mangio il pane.`,
       summaryDe: `Ein kurzer Morgeneinblick von ${name}.`,
       glossary: [
         { it: 'mi sveglio', de: 'ich wache auf' },
@@ -750,8 +750,8 @@ export function generateItalianWriting(level: CefrLevel, seed: number): WritingT
         { it: 'Un saluto!', de: 'Liebe Grüße!' },
       ],
       expectedKeywords: ['ciao', city.it.toLowerCase(), 'saluto'],
-      sampleIt: `Ciao a tutti! Sono a ${city.it}. Il tempo è bello e c’è il sole. Mangio bene e bevo un espresso ogni mattina. Un saluto!`,
-      sampleDe: `Hallo zusammen! Ich bin in ${city.de}. Das Wetter ist schön und sonnig. Ich esse gut und trinke jeden Morgen einen Espresso. Liebe Grüße!`,
+      sampleIt: `Ciao a tutti! Sono a ${city.it}. Il tempo è bello e c’è il sole. Mangio bene e faccio molte passeggiate. Un saluto!`,
+      sampleDe: `Hallo zusammen! Ich bin in ${city.de}. Das Wetter ist schön und sonnig. Ich esse gut und gehe viel spazieren. Liebe Grüße!`,
     };
   }
 

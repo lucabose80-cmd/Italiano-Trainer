@@ -103,6 +103,11 @@ export function getVerbTasks(focus: LevelFocus, moduleId?: string): VerbTask[] {
   return focus === 'ALL' ? ALL_TASKS : ALL_TASKS.filter((t) => rank(t.level) <= rank(focus));
 }
 
+/** Die Präsenstabelle eines Verbs als Lernkarte, bevor eine Form davon gebraucht wird. */
+export function makePresenteCard(verb: VerbEntry): SessionExercise {
+  return makeTableCard(ALL_TASKS.find((t) => t.key === `verb:${verb.id}:presente`)!);
+}
+
 /**
  * Konjugationen, die als Nächstes drankommen: nur von Verben, deren Grundform schon gelernt ist,
  * und eine neue Zeitform erst, wenn die vorige sitzt. Zeitformen über der bisher erreichten
@@ -184,7 +189,7 @@ function baseExercise({ key, verb, tense, level, moduleId }: VerbTask) {
   };
 }
 
-function makeTableCard(task: VerbTask): SessionExercise {
+export function makeTableCard(task: VerbTask): SessionExercise {
   const { verb, tense, key } = task;
   const { title, ...base } = baseExercise(task);
   return {

@@ -5,11 +5,10 @@ import type { WritingTask } from '../data/writingBank';
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2';
 export type CoreCefrLevel = CefrLevel;
 export type LevelFocus = CefrLevel | 'ALL';
-export type TrackId = 'fundament' | 'kaffeebar' | 'smalltalk' | 'grammatik';
+export type TrackId = 'fundament' | 'smalltalk' | 'grammatik';
 export type RegisterType = 'lei' | 'tu' | 'neutral';
 export type ColorSchemePreference = 'system' | 'light' | 'dark';
 export type TtsSpeed = 'slow' | 'normal';
-export type CafeCategory = 'kaffee' | 'getraenk' | 'gebaeck' | 'snack';
 
 export interface ModuleMeta {
   id: string;
@@ -112,7 +111,7 @@ export interface DialogueScenario {
   id: string;
   moduleId: string;
   level: CefrLevel;
-  track: 'kaffeebar' | 'smalltalk' | 'alltag';
+  track: 'smalltalk' | 'alltag';
   title: string;
   contextDe: string;
   speakerLineIt: string;
@@ -148,46 +147,6 @@ export interface ReadingPassage {
   examLength?: boolean;
   /** Lückentext oder Zuordnung statt Verständnisfragen. */
   task?: 'cloze' | 'matching';
-}
-
-export interface CafeMenuItem {
-  id: string;
-  nameDe: string;
-  nameIt: string;
-  priceEur: number;
-  category: CafeCategory;
-  active: boolean;
-  allergens?: string;
-  notes?: string;
-}
-
-export type OrderPlace = 'al_banco' | 'al_tavolo' | 'da_portare_via';
-
-export interface OrderModifier {
-  id: string;
-  labelDe: string;
-  labelIt: string;
-  shortIt: string;
-}
-
-export interface OrderLine {
-  item: CafeMenuItem;
-  modifiers: OrderModifier[];
-}
-
-export interface OrderExercise {
-  id: string;
-  difficulty: CefrLevel;
-  guestGreetingIt: string;
-  spokenScriptIt: string;
-  spokenScriptDe: string;
-  place: OrderPlace;
-  lines: OrderLine[];
-  totalEur: number;
-  register: RegisterType;
-  comprehensionQuestionDe: string;
-  comprehensionChoices: string[];
-  comprehensionAnswer: string;
 }
 
 export interface SrsEntry {
@@ -234,7 +193,6 @@ export interface UserState {
   streakDays: number;
   lastActiveDate: string | null;
   srs: Record<string, SrsEntry>;
-  cafeMenu: CafeMenuItem[];
   settings: AppSettings;
   passedChecks: CefrLevel[];
   readingProgress: Record<string, ReadingPassageProgress>;
@@ -254,7 +212,6 @@ export type SessionExerciseKind =
   | 'dialogue_reply'
   | 'reading_comprehension'
   | 'listening'
-  | 'order'
   | 'writing'
   | 'speaking';
 
@@ -283,8 +240,7 @@ export interface SessionExercise {
   grammarTable?: ConjugationRow[];
   /** Ersetzt die Bezeichnung der Aufgabenart, z. B. „Konjugation · Presente“. */
   badge?: string;
-  /** Aufgaben mit eigener Oberfläche aus dem Praxis-Studio und dem Bestell-Simulator. */
-  order?: OrderExercise;
+  /** Aufgaben mit eigener Oberfläche aus dem Praxis-Studio. */
   writingTask?: WritingTask;
   speakingTask?: SpeakingTask;
   /** Langer Hörtext mit mehreren Stimmen; kurze Hörtexte stehen in `speakText`. */

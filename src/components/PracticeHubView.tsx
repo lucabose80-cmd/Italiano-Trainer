@@ -65,6 +65,7 @@ export function PracticeHubView({
 
       {tab === 'dialogue' ? (
         <SmalltalkTrainerView
+          srs={srs}
           defaultLevelFocus={defaultLevelFocus}
           autoSpeak={autoSpeak}
           ttsSpeed={ttsSpeed}

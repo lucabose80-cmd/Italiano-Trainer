@@ -78,7 +78,7 @@ export const GRAMMAR_B1_EXTRA: GrammarCard[] = [
   },
   {
     id: 'g-fare-lasciare',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     level: 'B1',
     title: 'fare & lasciare + Infinitiv',
     summary: 'Machen lassen oder zulassen.',

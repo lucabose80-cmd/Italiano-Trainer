@@ -211,7 +211,7 @@ export const READING_EXAM_BANK: ReadingPassage[] = [
   },
   {
     id: 'rx-a2-5',
-    moduleId: 'a2-smalltalk-gaeste',
+    moduleId: 'a2-gespraeche',
     level: 'A2',
     title: 'Ricetta: la frittata della nonna',
     genreDe: 'Rezept als Lückentext',
@@ -395,7 +395,7 @@ export const READING_EXAM_BANK: ReadingPassage[] = [
   },
   {
     id: 'rx-b1-5',
-    moduleId: 'b1-arbeit-gastronomie',
+    moduleId: 'b1-arbeit-beruf',
     level: 'B1',
     title: 'Lavorare da casa: pro e contro',
     genreDe: 'Zeitschriftenartikel',

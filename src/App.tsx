@@ -7,20 +7,19 @@ import {
   signInWithEmailAndPassword,
   User,
 } from 'firebase/auth';
-import { BookOpen, Cloud, Coffee, Home, Library, MessageCircle, Settings } from 'lucide-react';
+import { BookOpen, Cloud, Home, Library, MessageCircle, Settings } from 'lucide-react';
 import { DailyMixSessionView } from './components/DailyMixSessionView';
 import { ExamView } from './components/ExamView';
 import { GrammarView } from './components/GrammarView';
 import { CatchUpCard } from './components/CatchUpCard';
 import { HomeView } from './components/HomeView';
-import { OrderSimulatorView } from './components/OrderSimulatorView';
 import { PracticeHubView } from './components/PracticeHubView';
-import { ReferenceAndMenuView } from './components/ReferenceAndMenuView';
 import { SettingsDialog } from './components/SettingsDialog';
 import { UpdateBanner } from './components/UpdateBanner';
+import { VocabReferenceView } from './components/VocabReferenceView';
 import { getModuleById } from './data/modules';
 import { auth } from './firebase';
-import { AppSettings, CafeMenuItem, CefrLevel, LevelFocus, SessionExercise, UserState } from './types/italian';
+import { AppSettings, CefrLevel, LevelFocus, SessionExercise, UserState } from './types/italian';
 import { ApkUpdateInfo, checkForApkUpdate, dismissApkUpdate } from './utils/apkUpdateCheck';
 import {
   CloudSyncStatus,
@@ -84,12 +83,11 @@ import { countCatchUpAnswer, useCatchUp } from './utils/useCatchUp';
 import { buildLevelCheckSession } from './utils/levelCheck';
 import { applyColorScheme, COLOR_SCHEME_STORAGE_KEY } from './utils/theme';
 
-type Tab = 'home' | 'order' | 'smalltalk' | 'grammar' | 'ref';
+type Tab = 'home' | 'smalltalk' | 'grammar' | 'ref';
 
 export function App() {
   const [state, setState] = useState<UserState>(() => loadUserState());
   const [tab, setTab] = useState<Tab>('home');
-  const [refInitialTab, setRefInitialTab] = useState<'vocab' | 'menu'>('vocab');
   const [activeSession, setActiveSession] = useState<{
     title: string;
     exercises: SessionExercise[];
@@ -309,14 +307,6 @@ export function App() {
     }));
   }, []);
 
-  const handleUpdateCafeMenu = useCallback((cafeMenu: CafeMenuItem[]) => {
-    setState((prev) => ({
-      ...prev,
-      cafeMenu,
-      updatedAt: new Date().toISOString(),
-    }));
-  }, []);
-
   const catchUp = useCatchUp(state.history, state.lastActiveDate, getTodayIso());
   const catchUpPending = useMemo(() => getCatchUpPending(state.srs, catchUp.pause), [state.srs, catchUp.pause]);
   const startCatchUp = () =>
@@ -331,7 +321,6 @@ export function App() {
     const exercises = buildDailyMixSession(state.srs, 10, {
       moduleId,
       levelFocus: state.settings.targetLevel,
-      cafeMenu: state.cafeMenu,
     });
     setActiveSession({
       title: mod ? mod.title : `Tages-Mix (${state.settings.targetLevel === 'ALL' ? 'A1 → B2' : state.settings.targetLevel})`,
@@ -341,7 +330,7 @@ export function App() {
 
   const startGuidedLesson = (moduleId: string, reviewFocus?: LevelFocus) => {
     const mod = getModuleById(moduleId);
-    const exercises = buildGuidedLessonSession(moduleId, state.srs, 5, undefined, reviewFocus, state.cafeMenu);
+    const exercises = buildGuidedLessonSession(moduleId, state.srs, 5, undefined, reviewFocus);
     setActiveSession({
       title: mod ? `Lernen: ${mod.title}` : 'Geführte Lektion',
       exercises,
@@ -432,16 +421,14 @@ export function App() {
 
   const navItems: { id: Tab; label: string; icon: typeof Home }[] = [
     { id: 'home', label: 'Start', icon: Home },
-    { id: 'order', label: 'Bar', icon: Coffee },
     { id: 'smalltalk', label: 'Dialog', icon: MessageCircle },
     { id: 'grammar', label: 'Grammatik', icon: BookOpen },
-    { id: 'ref', label: 'Karte', icon: Library },
+    { id: 'ref', label: 'Wörter', icon: Library },
   ];
 
   const openTab = (next: Tab) => {
     setActiveSession(null);
     setExamOpen(false);
-    setRefInitialTab('vocab');
     setTab(next);
   };
 
@@ -459,7 +446,7 @@ export function App() {
           <img src="/icons/icon-192.png" alt="" className="brand-icon" />
           <div>
             <div className="brand-title">Italiano-Trainer</div>
-            <div className="brand-sub">A1 → B2 · Kaffeebar</div>
+            <div className="brand-sub">Italienisch · A1 → B2</div>
           </div>
         </button>
 
@@ -534,7 +521,6 @@ export function App() {
             }}
             onMarkKnown={handleMarkKnown}
             onIntroduced={handleIntroduced}
-            cafeMenu={state.cafeMenu}
             showTranscript={state.settings.showTranscriptInAudio}
             hapticsEnabled={state.settings.hapticsEnabled}
             onCompletePractice={handleCompletePassage}
@@ -566,7 +552,6 @@ export function App() {
             targetLevel={state.settings.targetLevel}
             passedChecks={state.passedChecks}
             srs={state.srs}
-            activeMenuCount={state.cafeMenu.filter((m) => m.active).length}
             onChangeTargetLevel={handleChangeTargetLevel}
             onStartDailyMix={startDailyMix}
             onStartQuick5={() => {
@@ -584,22 +569,9 @@ export function App() {
             onStartGuidedLesson={startGuidedLesson}
             onStartLevelCheck={startLevelCheck}
             onOpenExam={() => setExamOpen(true)}
-            onOpenOrderSim={() => setTab('order')}
             onOpenSmalltalk={() => setTab('smalltalk')}
             onOpenGrammar={() => setTab('grammar')}
-            onOpenMenu={() => {
-              setRefInitialTab('menu');
-              setTab('ref');
-            }}
-          />
-        ) : tab === 'order' ? (
-          <OrderSimulatorView
-            menu={state.cafeMenu}
-            defaultTtsSpeed={state.settings.ttsSpeed}
-            showTranscriptDefault={state.settings.showTranscriptInAudio}
-            initialDifficulty={state.settings.targetLevel === 'ALL' ? 'A1' : state.settings.targetLevel}
-            autoSpeak={state.settings.autoSpeak}
-            onRecordAnswer={handleRecordAnswer}
+            onOpenVocab={() => setTab('ref')}
           />
         ) : tab === 'smalltalk' ? (
           <PracticeHubView
@@ -615,6 +587,7 @@ export function App() {
           />
         ) : tab === 'grammar' ? (
           <GrammarView
+            srs={state.srs}
             defaultLevelFocus={state.settings.targetLevel}
             isBeginner={Object.keys(state.srs).length < 20}
             autoSpeak={state.settings.autoSpeak}
@@ -622,12 +595,8 @@ export function App() {
             onRecordAnswer={handleRecordAnswer}
           />
         ) : (
-          <ReferenceAndMenuView
-            cafeMenu={state.cafeMenu}
+          <VocabReferenceView
             srs={state.srs}
-            key={refInitialTab}
-            initialTab={refInitialTab}
-            onUpdateCafeMenu={handleUpdateCafeMenu}
             onToggleVocabKnown={(vocabId, known) =>
               setState((prev) => toggleVocabKnown(prev, vocabId, known))
             }

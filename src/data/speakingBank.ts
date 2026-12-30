@@ -58,7 +58,7 @@ export const SPEAKING_BANK: SpeakingTask[] = [
     id: 'sp-a1-2',
     level: 'A1',
     kind: 'picture',
-    titleDe: 'In der Bar',
+    titleDe: 'Im Café',
     promptDe: 'Beschreibe das Bild: Wer ist da, was machen die Leute, was siehst du?',
     seconds: 45,
     scene: 'bar',
@@ -71,7 +71,7 @@ export const SPEAKING_BANK: SpeakingTask[] = [
     sampleIt:
       'Siamo in un bar. Vedo tre persone. A sinistra c’è un barista con il grembiule verde: lavora dietro il banco. A destra ci sono un uomo e una donna. Sono seduti a un tavolo e parlano. Sul tavolo ci sono due tazze di caffè. La donna ha i capelli rossi e una maglietta gialla. Sul muro c’è un orologio: sono le dieci.',
     sampleDe:
-      'Wir sind in einer Bar. Ich sehe drei Personen. Links ist ein Barista mit grüner Schürze: Er arbeitet hinter der Theke. Rechts sind ein Mann und eine Frau. Sie sitzen an einem Tisch und reden. Auf dem Tisch stehen zwei Tassen Kaffee. Die Frau hat rote Haare und ein gelbes T-Shirt. An der Wand hängt eine Uhr: Es ist zehn.',
+      'Wir sind in einem Café. Ich sehe drei Personen. Links ist ein Barista mit grüner Schürze: Er arbeitet hinter der Theke. Rechts sind ein Mann und eine Frau. Sie sitzen an einem Tisch und reden. Auf dem Tisch stehen zwei Tassen Kaffee. Die Frau hat rote Haare und ein gelbes T-Shirt. An der Wand hängt eine Uhr: Es ist zehn.',
     checklistDe: ['Ort genannt', 'Personen und Tätigkeiten beschrieben', 'c’è und ci sono benutzt'],
   },
   {

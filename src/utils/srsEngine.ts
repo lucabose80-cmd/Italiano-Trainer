@@ -4,7 +4,6 @@ import { MODULES } from '../data/modules';
 import { READING_BANK } from '../data/readingBank';
 import { VOCAB_BANK } from '../data/vocabBank';
 import {
-  CafeMenuItem,
   CefrLevel,
   GrammarCard,
   LevelFocus,
@@ -16,18 +15,20 @@ import {
 } from '../types/italian';
 import { isGeneratedKey } from './practiceGenerators';
 import { normalizeItalian } from './italianEvaluator';
-import { compareReviewAge, pickPracticeExercises } from './practiceMix';
+import { buildModulePractice, compareReviewAge, pickPracticeExercises } from './practiceMix';
 import { getShiftedDate, loadDailyResetHour } from './resetHour';
 import { scrambleChunks, shuffle } from './shuffle';
 import {
   getNewVerbTasks,
   getVerbTasks,
   makeNewVerbExercises,
+  makePresenteCard,
   makeVerbReviewExercises,
   NEW_VERB_SLOTS,
   REVIEW_VERB_SLOTS,
   VerbTask,
 } from './verbPractice';
+import { findMissing, getDrillRequirement, getRequirement, Knowledge, Need } from './wordKnowledge';
 
 function formatLocalIso(date: Date): string {
   const y = date.getFullYear();
@@ -278,7 +279,7 @@ export function buildWeakDrillSession(
 
   return weak.slice(0, count).map((v, idx) => {
     const box = srs[`vocab:${v.id}`]?.box ?? 0;
-    return makeVocabQuizExercise(v, box, idx);
+    return makeVocabQuizExercise(v, box, idx, getIntroducedVocab(srs));
   });
 }
 
@@ -296,6 +297,50 @@ function isGrammarCardPending(srs: Record<string, SrsEntry>, g: GrammarCard): bo
 function getUnseenVocab(srs: Record<string, SrsEntry>, pool: VocabItem[]): VocabItem[] {
   const waiting = (v: VocabItem) => (srs[`vocab:${v.id}`] ? 0 : 1);
   return pool.filter((v) => isUnseen(srs, `vocab:${v.id}`)).sort((a, b) => waiting(a) - waiting(b));
+}
+
+/** Schon vorgestellte Wörter samt denen, die in dieser Runde neu dazukommen. */
+function getIntroducedVocab(srs: Record<string, SrsEntry>, added: VocabItem[] = []): VocabItem[] {
+  return [...VOCAB_BANK.filter((v) => srs[`vocab:${v.id}`]), ...added];
+}
+
+/** Mehr unbekannte Wörter als diese soll eine neue Grammatikaufgabe nicht mitbringen. */
+const MAX_DRILL_PREREQUISITES = 3;
+
+function getDrillNeeds(g: GrammarCard, d: GrammarCard['drills'][number], known: Knowledge): Need[] {
+  const requirement = getDrillRequirement(g, d);
+  return requirement ? findMissing(requirement, known).needs : [];
+}
+
+/**
+ * Stellt vor jede Aufgabe die Lernkarten für Wörter und Verbformen, die sie voraussetzt und die
+ * noch nicht vorkamen. So wird nichts abgefragt, was nicht vorher eingeführt wurde.
+ */
+function withPrerequisites(
+  exercises: SessionExercise[],
+  srs: Record<string, SrsEntry>,
+  focus: LevelFocus,
+): SessionExercise[] {
+  const known = new Knowledge(srs, focus);
+  // Was später in der Runde ohnehin als Karte käme, wird vorgezogen statt doppelt gezeigt.
+  const shown = new Set<string>();
+  return exercises.flatMap((ex) => {
+    if (shown.has(ex.srsKey) && (ex.kind === 'learn_vocab' || ex.kind === 'learn_grammar')) return [];
+    if (ex.srsKey.startsWith('vocab:')) known.learnWord(ex.srsKey.slice(6));
+    const table = ex.srsKey.match(/^verb_intro:(.+):presente$/);
+    if (table) known.learnForms(table[1]);
+
+    // Was zuletzt richtig gelöst wurde, braucht keine Einführung mehr.
+    const requirement = (srs[ex.srsKey]?.box ?? 0) >= 1 ? null : getRequirement(ex);
+    if (!requirement) return [ex];
+    const cards = findMissing(requirement, known).needs.map((need) => {
+      known.learn(need);
+      const card = need.kind === 'vocab' ? makeLearnVocabCard(need.item) : makePresenteCard(need.verb);
+      shown.add(card.srsKey);
+      return card;
+    });
+    return [...cards, ex];
+  });
 }
 
 function vocabComplexityTier(item: VocabItem): number {
@@ -377,12 +422,19 @@ function sharesMeaning(a: VocabItem, b: VocabItem): boolean {
   });
 }
 
-function pickDistractors(item: VocabItem, field: 'it' | 'de'): string[] {
+/** Falsche Antworten sind möglichst schon vorgestellte Wörter, sonst welche aus demselben Modul. */
+function pickDistractors(item: VocabItem, field: 'it' | 'de', introduced: VocabItem[]): string[] {
   const taken = new Set([normalizeItalian(item[field])]);
   const result: string[] = [];
-  for (const v of shuffle(VOCAB_BANK)) {
+  const sameKind = (v: VocabItem) => Boolean(v.isPhrase) === Boolean(item.isPhrase);
+  const candidates = [
+    ...shuffle(introduced.filter(sameKind)),
+    ...shuffle(introduced.filter((v) => !sameKind(v))),
+    ...shuffle(VOCAB_BANK.filter((v) => v.moduleId === item.moduleId)),
+  ];
+  for (const v of candidates) {
     if (result.length === 3) break;
-    if (v.track !== item.track || sharesMeaning(v, item)) continue;
+    if (sharesMeaning(v, item)) continue;
     const key = normalizeItalian(v[field]);
     if (taken.has(key)) continue;
     taken.add(key);
@@ -391,7 +443,12 @@ function pickDistractors(item: VocabItem, field: 'it' | 'de'): string[] {
   return result;
 }
 
-export function makeVocabQuizExercise(item: VocabItem, box: number, idx: number): SessionExercise {
+export function makeVocabQuizExercise(
+  item: VocabItem,
+  box: number,
+  idx: number,
+  introduced: VocabItem[] = [],
+): SessionExercise {
   const accepted = getVocabAcceptedAnswers(item);
   const words = item.it.split(/\s+/);
 
@@ -460,7 +517,7 @@ export function makeVocabQuizExercise(item: VocabItem, box: number, idx: number)
       speakText: item.it,
       answer: item.it,
       acceptedAnswers: accepted,
-      choices: shuffle([item.it, ...pickDistractors(item, 'it')]),
+      choices: shuffle([item.it, ...pickDistractors(item, 'it', introduced)]),
       explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
       tip: item.tip,
     };
@@ -478,7 +535,7 @@ export function makeVocabQuizExercise(item: VocabItem, box: number, idx: number)
     speakText: item.it,
     answer: item.de,
     acceptedAnswers: [item.de],
-    choices: shuffle([item.de, ...pickDistractors(item, 'de')]),
+    choices: shuffle([item.de, ...pickDistractors(item, 'de', introduced)]),
     explanationDe: `Beispiel: ${item.exampleIt} — ${item.exampleDe}`,
     tip: item.tip,
   };
@@ -498,10 +555,11 @@ function buildDueReviews(
   limit: number,
   today: string,
 ): SessionExercise[] {
+  const introduced = getIntroducedVocab(srs);
   const reviews: { key: string; slots: number; build: (idx: number) => SessionExercise[] }[] = [
     ...vocabPool.map((v) => {
       const key = `vocab:${v.id}`;
-      return { key, slots: 1, build: (idx: number) => [makeVocabQuizExercise(v, srs[key].box, idx)] };
+      return { key, slots: 1, build: (idx: number) => [makeVocabQuizExercise(v, srs[key].box, idx, introduced)] };
     }),
     ...grammarPool.flatMap((g) =>
       g.drills.map((d) => {
@@ -543,19 +601,30 @@ export function buildGuidedLessonSession(
   newLimit = 5,
   today = getTodayIso(),
   reviewFocus?: LevelFocus,
-  cafeMenu: CafeMenuItem[] = [],
 ): SessionExercise[] {
   const modVocab = VOCAB_BANK.filter((v) => v.moduleId === moduleId);
   const modGrammar = GRAMMAR_BANK.filter((g) => g.moduleId === moduleId);
+  // Wer ein Modul öffnet, bringt die Stufen darunter mit.
+  const level: LevelFocus = MODULES.find((m) => m.id === moduleId)?.level ?? 'ALL';
+  const known = new Knowledge(srs, level);
 
-  const unseenVocab = getUnseenVocab(
-    srs,
-    [...modVocab].sort((a, b) => vocabComplexityTier(a) - vocabComplexityTier(b)),
-  ).slice(0, newLimit);
-
-  const unseenGrammar = modGrammar.find((g) =>
-    g.drills.some((d) => isUnseen(srs, `grammar:${d.id}`)),
+  const nextGrammar = modGrammar.find((g) => g.drills.some((d) => isUnseen(srs, `grammar:${d.id}`)));
+  // Wörter für die nächste Regel kommen zuerst, dann einfache vor langen Ausdrücken.
+  const neededNext = new Set(
+    (nextGrammar?.drills ?? []).flatMap((d) => getDrillNeeds(nextGrammar!, d, known)).map((n) => n.item.id),
   );
+  const vocabRank = (v: VocabItem) => (neededNext.has(v.id) ? -1 : vocabComplexityTier(v));
+  const allUnseenVocab = getUnseenVocab(srs, [...modVocab].sort((a, b) => vocabRank(a) - vocabRank(b)));
+  const unseenVocab = allUnseenVocab.slice(0, newLimit);
+  unseenVocab.forEach((v) => known.learnWord(v.id));
+
+  // Eine Regel, für die noch zu viele Wörter fehlen, wartet, solange das Modul neue Wörter hat.
+  const openDrills = (g: GrammarCard) => g.drills.filter((d) => isUnseen(srs, `grammar:${d.id}`));
+  const readyDrills = (g: GrammarCard) =>
+    openDrills(g).filter((d) => getDrillNeeds(g, d, known).length <= MAX_DRILL_PREREQUISITES);
+  const unseenGrammar =
+    modGrammar.find((g) => readyDrills(g).length > 0) ??
+    (allUnseenVocab.length <= newLimit ? nextGrammar : undefined);
 
   const teachingCards: SessionExercise[] = [];
   const practiceCards: SessionExercise[] = [];
@@ -575,24 +644,31 @@ export function buildGuidedLessonSession(
     teachingCards.push(makeLearnGrammarCard(unseenGrammar));
   }
 
+  const introduced = getIntroducedVocab(srs, unseenVocab);
   // Practice newly taught vocab: gentle recognition first (box 0), never cold typing!
   unseenVocab.forEach((v, i) => {
-    practiceCards.push(makeVocabQuizExercise(v, i % 2 === 0 ? 0 : 1, i));
+    practiceCards.push(makeVocabQuizExercise(v, i % 2 === 0 ? 0 : 1, i, introduced));
   });
 
   if (unseenGrammar) {
-    const candidateDrills = unseenGrammar.drills.filter((d) =>
-      isUnseen(srs, `grammar:${d.id}`),
-    );
+    const ready = readyDrills(unseenGrammar);
+    const candidateDrills = ready.length > 0 ? ready : openDrills(unseenGrammar);
     const orderedDrills = [
       ...candidateDrills.filter((d) => d.type === 'builder'),
       ...candidateDrills.filter((d) => d.type !== 'builder'),
     ].slice(0, 2);
-    const drillsToUse =
-      orderedDrills.length > 0 ? orderedDrills : unseenGrammar.drills.slice(0, 1);
-    for (const drill of drillsToUse) {
+    for (const drill of orderedDrills) {
       practiceCards.push(makeGrammarDrillExercise(unseenGrammar, drill, 0, 'gl-g'));
     }
+  }
+
+  // Verben aus früheren Lektionen dieses Moduls bekommen ihre Konjugation.
+  const newVerb = getNewVerbTasks(srs, getVerbTasks('ALL', moduleId), level)[0];
+  if (newVerb) practiceCards.push(...makeNewVerbExercises(newVerb, srs));
+
+  // Sind Wörter und Regeln durch, schließen Dialoge und Texte das Modul ab.
+  if (unseenVocab.length === 0 && !nextGrammar) {
+    practiceCards.push(...buildModulePractice(moduleId, srs, 3));
   }
 
   // Fallback if everything in the module is already learned & not due
@@ -600,14 +676,19 @@ export function buildGuidedLessonSession(
     return buildDailyMixSession(srs, 8, { moduleId }, today);
   }
 
-  const applied = reviewFocus ? pickPracticeExercises(srs, reviewFocus, cafeMenu, 1, today) : [];
-  return [
-    ...dueReviewCards,
-    ...applied.filter((p) => p.due).map((p) => p.exercise),
-    ...teachingCards,
-    ...practiceCards,
-    ...applied.filter((p) => !p.due).map((p) => p.exercise),
-  ];
+  const applied = reviewFocus ? pickPracticeExercises(srs, reviewFocus, 1, today) : [];
+  const inModule = new Set(practiceCards.map((ex) => ex.srsKey));
+  return withPrerequisites(
+    [
+      ...dueReviewCards,
+      ...applied.filter((p) => p.due).map((p) => p.exercise),
+      ...teachingCards,
+      ...practiceCards,
+      ...applied.filter((p) => !p.due && !inModule.has(p.exercise.srsKey)).map((p) => p.exercise),
+    ],
+    srs,
+    level,
+  );
 }
 
 export function makeGrammarDrillExercise(
@@ -668,8 +749,6 @@ export function getDueSrsCount(
 export interface SessionBuildOptions {
   moduleId?: string;
   levelFocus?: LevelFocus;
-  /** Karte für Bestellaufgaben; ohne sie kommen im Mix keine Bestellungen vor. */
-  cafeMenu?: CafeMenuItem[];
 }
 
 /**
@@ -688,6 +767,7 @@ export function buildDailyMixSession(
   const opts: SessionBuildOptions =
     typeof options === 'string' ? { moduleId: options } : options ?? {};
   const levelFocus: LevelFocus = opts.levelFocus ?? 'ALL';
+  const knownFocus = MODULES.find((m) => m.id === opts.moduleId)?.level ?? levelFocus;
 
   const vocabPool = opts.moduleId
     ? VOCAB_BANK.filter((v) => v.moduleId === opts.moduleId)
@@ -704,7 +784,7 @@ export function buildDailyMixSession(
   // Wie das neue Verb kommt auch bei lauter Fälligem noch eine Praxis-Aufgabe dazu.
   const applied =
     count >= 10 && !opts.moduleId
-      ? pickPracticeExercises(srs, levelFocus, opts.cafeMenu ?? [], openSlots >= 4 ? 2 : 1, today)
+      ? pickPracticeExercises(srs, levelFocus, openSlots >= 4 ? 2 : 1, today)
       : [];
   result.push(...applied.filter((p) => p.due).map((p) => p.exercise));
   const freeSlots = openSlots - applied.length;
@@ -723,20 +803,27 @@ export function buildDailyMixSession(
   const remainingSlots = Math.max(0, freeSlots - newVerbs.length * NEW_VERB_SLOTS);
   if (remainingSlots > 0) {
     const unseenVocab = getUnseenVocab(srs, vocabPool);
-    const unseenDrills = grammarPool
+    const known = new Knowledge(srs, knownFocus);
+    unseenVocab.slice(0, Math.min(5, remainingSlots)).forEach((v) => known.learnWord(v.id));
+    const openDrills = grammarPool
       .flatMap((g) => g.drills.map((d) => ({ g, d })))
       .filter(({ d }) => isUnseen(srs, `grammar:${d.id}`));
+    const readyDrills = openDrills.filter(
+      ({ g, d }) => getDrillNeeds(g, d, known).length <= MAX_DRILL_PREREQUISITES,
+    );
+    const unseenDrills = readyDrills.length > 0 || unseenVocab.length > 0 ? readyDrills : openDrills;
 
-    const newGrammarTarget = unseenDrills.length > 0 ? Math.min(unseenDrills.length, Math.max(1, Math.round(remainingSlots * 0.2))) : 0;
+    const newGrammarTarget = unseenDrills.length > 0 ? Math.min(unseenDrills.length, Math.max(1, Math.round(remainingSlots * 0.2), remainingSlots - 5)) : 0;
     const newVocabTarget = Math.max(0, remainingSlots - newGrammarTarget);
     const chosenNewVocab = unseenVocab.slice(0, Math.min(5, newVocabTarget));
     const chosenNewDrills = unseenDrills.slice(0, newGrammarTarget);
+    const introduced = getIntroducedVocab(srs, chosenNewVocab);
 
     for (const v of chosenNewVocab) {
       if (!srs[`vocab:${v.id}`]) result.push(makeLearnVocabCard(v));
     }
     chosenNewVocab.forEach((v, idx) => {
-      result.push(makeVocabQuizExercise(v, 0, idx));
+      result.push(makeVocabQuizExercise(v, 0, idx, introduced));
     });
 
     const introducedGrammarIds = new Set<string>();
@@ -750,7 +837,7 @@ export function buildDailyMixSession(
   }
 
   result.push(...applied.filter((p) => !p.due).map((p) => p.exercise));
-  return result;
+  return withPrerequisites(result, srs, knownFocus);
 }
 
 export function getNextRecommendedModule(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CAFE_MENU } from '../../data/defaultCafeMenu';
 import { DIALOGUE_BANK } from '../../data/dialogueBank';
+import { VERB_BANK } from '../../data/verbBank';
 import { VOCAB_BANK } from '../../data/vocabBank';
 import { CefrLevel, SessionExercise, SrsEntry } from '../../types/italian';
 import { evaluateItalianAnswer } from '../italianEvaluator';
@@ -18,16 +18,24 @@ const words = (count: number, level: CefrLevel = 'A1', dueAt = '2027-02-01') =>
       .slice(0, count)
       .map((v) => entry(`vocab:${v.id}`, 3, dueAt)),
   ) as Record<string, SrsEntry>;
-const PRACTICE = ['dialogue_reply', 'order', 'listening', 'reading_comprehension', 'writing', 'speaking'];
+/** Alle Wörter und Präsensformen der Stufe sind vorgestellt, die ersten davon sitzen. */
+const introduced = (count: number, level: CefrLevel = 'A1') => ({
+  ...Object.fromEntries(
+    Object.entries(words(5000, level)).map(([key, e]) => [key, { ...e, box: 0, seen: 0, correct: 0 }]),
+  ),
+  ...Object.assign({}, ...VERB_BANK.map((v) => entry(`verb:${v.id}:presente`, 3, '2027-02-01'))),
+  ...words(count, level),
+});
+const PRACTICE = ['dialogue_reply', 'listening', 'reading_comprehension', 'writing', 'speaking'];
 const practiceOf = (session: SessionExercise[]) => session.filter((ex) => PRACTICE.includes(ex.kind));
 
 /** Spielt mehrere Tage durch und merkt sich, welche Aufgabenarten vorkamen. */
 function playDays(known: number, days: number, level: CefrLevel = 'A1', skipProduction = false) {
-  let srs = words(known, level);
+  let srs: Record<string, SrsEntry> = introduced(known, level);
   const kinds: string[] = [];
   for (let i = 0; i < days; i += 1) {
     const day = addDaysIso(today, i);
-    for (const { exercise } of pickPracticeExercises(srs, level, DEFAULT_CAFE_MENU, 2, day)) {
+    for (const { exercise } of pickPracticeExercises(srs, level, 2, day)) {
       kinds.push(exercise.kind);
       expect(exercise.level === level || (level === 'B2' && exercise.level === 'B1')).toBe(true);
       if (skipProduction && (exercise.kind === 'writing' || exercise.kind === 'speaking')) continue;
@@ -40,9 +48,9 @@ function playDays(known: number, days: number, level: CefrLevel = 'A1', skipProd
 
 describe('Praxis-Aufgaben im Tages-Mix', () => {
   it('kommen erst mit passendem Wortschatz dazu', () => {
-    expect(practiceOf(buildDailyMixSession({}, 10, { levelFocus: 'A1', cafeMenu: DEFAULT_CAFE_MENU }, today))).toEqual([]);
-    expect(new Set(playDays(PRACTICE_UNLOCK.dialogue, 12))).toEqual(new Set(['dialogue_reply', 'order']));
-    expect(new Set(playDays(PRACTICE_UNLOCK.listening, 12))).toEqual(new Set(['dialogue_reply', 'order', 'listening']));
+    expect(practiceOf(buildDailyMixSession({}, 10, { levelFocus: 'A1' }, today))).toEqual([]);
+    expect(new Set(playDays(PRACTICE_UNLOCK.dialogue, 12))).toEqual(new Set(['dialogue_reply']));
+    expect(new Set(playDays(PRACTICE_UNLOCK.listening, 12))).toEqual(new Set(['dialogue_reply', 'listening']));
   });
 
   it('bringen in jeder Stufe alle Aufgabenarten, auch wenn Schreiben und Sprechen übersprungen werden', () => {
@@ -57,36 +65,35 @@ describe('Praxis-Aufgaben im Tages-Mix', () => {
 
   it('stellen Fälliges vor Neues und lassen die Runde nicht ausufern', () => {
     const dlg = `dlg:${DIALOGUE_BANK.find((d) => d.level === 'A1')!.id}`;
-    const srs = { ...words(15), ...entry(dlg, 1, today) };
-    const mix = buildDailyMixSession(srs, 10, { levelFocus: 'A1', cafeMenu: DEFAULT_CAFE_MENU }, today);
+    const srs = { ...introduced(15), ...entry(dlg, 1, today) };
+    const mix = buildDailyMixSession(srs, 10, { levelFocus: 'A1' }, today);
     expect(mix[0].srsKey).toBe(dlg);
-    expect(mix[mix.length - 1].kind).toBe('order');
     expect(mix.filter((ex) => !ex.kind.startsWith('learn_'))).toHaveLength(10);
   });
 
   it('hängen bei vielen fälligen Karten nur eine Aufgabe hinten an', () => {
-    const mix = buildDailyMixSession(words(30, 'A1', today), 10, { levelFocus: 'A1', cafeMenu: DEFAULT_CAFE_MENU }, today);
+    const mix = buildDailyMixSession({ ...introduced(30), ...words(30, 'A1', today) }, 10, { levelFocus: 'A1' }, today);
     expect(mix.slice(0, 10).every((ex) => ex.srsKey.startsWith('vocab:'))).toBe(true);
     expect(practiceOf(mix)).toHaveLength(1);
   });
 
   it('gehören zur Lektion des Tages, aber nicht zu Modul, Sprint und selbst gewählter Lektion', () => {
-    const srs = words(40);
+    const srs = introduced(40);
     const moduleId = 'a1-begrussung';
-    expect(practiceOf(buildGuidedLessonSession(moduleId, srs, 5, today, 'A1', DEFAULT_CAFE_MENU))).toHaveLength(1);
+    expect(practiceOf(buildGuidedLessonSession(moduleId, srs, 5, today, 'A1'))).toHaveLength(1);
     expect(practiceOf(buildGuidedLessonSession(moduleId, srs, 5, today))).toEqual([]);
     expect(practiceOf(buildDailyMixSession(srs, 10, { moduleId }, today))).toEqual([]);
     expect(practiceOf(buildDailyMixSession(srs, 5, { levelFocus: 'A1' }, today))).toEqual([]);
   });
 
   it('führen Dialoge von der Auswahl über das Puzzle zum eigenen Satz und bleiben lösbar', () => {
-    const base = words(PRACTICE_UNLOCK.dialogue);
+    const base = introduced(PRACTICE_UNLOCK.dialogue);
     for (const d of DIALOGUE_BANK) {
       expect(evaluateItalianAnswer(d.chunks.join(' '), d.acceptedReplies).correct, d.id).toBe(true);
     }
     const d = DIALOGUE_BANK.find((x) => x.level === 'A1')!;
     const at = (box: number) =>
-      pickPracticeExercises({ ...base, ...entry(`dlg:${d.id}`, box, today) }, 'A1', [], 2, today)[0].exercise;
+      pickPracticeExercises({ ...base, ...entry(`dlg:${d.id}`, box, today) }, 'A1', 2, today)[0].exercise;
     expect(at(1).choices).toContain(d.bestReplyIt);
     expect(at(2).choices).toBeUndefined();
     expect([...at(2).chunks!].sort()).toEqual([...d.chunks].sort());
@@ -95,7 +102,7 @@ describe('Praxis-Aufgaben im Tages-Mix', () => {
 
   it('nehmen lange Texte erst mit großem Wortschatz dazu', () => {
     const listeningIds = (known: number) => {
-      const all = pickAllListening(words(known));
+      const all = pickAllListening(introduced(known));
       return all.some((ex) => ex.spokenLines);
     };
     expect(listeningIds(LONG_TEXT_UNLOCK - 1)).toBe(false);
@@ -107,7 +114,7 @@ function pickAllListening(start: Record<string, SrsEntry>): SessionExercise[] {
   let srs = start;
   const found: SessionExercise[] = [];
   for (let i = 0; i < 80; i += 1) {
-    for (const { exercise } of pickPracticeExercises(srs, 'A1', [], 3, addDaysIso(today, 1))) {
+    for (const { exercise } of pickPracticeExercises(srs, 'A1', 3, addDaysIso(today, 1))) {
       if (exercise.kind === 'listening') {
         expect(exercise.choices).toContain(exercise.answer);
         found.push(exercise);
