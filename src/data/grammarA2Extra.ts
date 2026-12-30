@@ -149,7 +149,7 @@ export const GRAMMAR_A2_EXTRA: GrammarCard[] = [
     title: 'stare per + Infinitiv',
     summary: 'Gleich etwas tun.',
     formation: 'stare + per + Infinitiv',
-    ruleDe: 'Mit stare per sagst du, dass etwas unmittelbar bevorsteht: Il treno sta per partire (Der Zug fährt gleich ab). In der Vergangenheit steht das Imperfetto: Stavo per uscire quando hai chiamato (Ich wollte gerade gehen, als du angerufen hast). Verwechsle es nicht mit stare + gerundio, das eine laufende Handlung beschreibt.',
+    ruleDe: 'Mit stare per sagst du, dass etwas unmittelbar bevorsteht: Il treno sta per partire (Der Zug fährt gleich ab). In der Vergangenheit steht das Imperfetto: Stavo per uscire quando hai chiamato (Ich wollte gerade gehen, als du angerufen hast). Verwechsle es nicht mit stare + gerundio, das eine laufende Handlung beschreibt: Sto mangiando (Ich esse gerade). Das Gerundio endet bei -are auf -ando, bei -ere und -ire auf -endo.',
     examples: [
       { it: 'Sta per piovere.', de: 'Es fängt gleich an zu regnen.' },
       { it: 'Stavamo per mangiare.', de: 'Wir wollten gerade essen.' },
