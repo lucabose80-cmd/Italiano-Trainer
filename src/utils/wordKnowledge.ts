@@ -45,7 +45,7 @@ const BASE_FORMS: Record<string, string> = {
   ),
   quel: 'quello', quei: 'quello', quegli: 'quello', quelle: 'quello', quella: 'quello',
   bel: 'bello', bei: 'bello', begli: 'bello', buon: 'buono', gran: 'grande', san: 'santo',
-  miei: 'mio', tuoi: 'tuo', suoi: 'suo', uomini: 'uomo', uova: 'uovo', miglior: 'migliore', peggior: 'peggiore', dottor: 'dottore',
+  miei: 'mio', tuoi: 'tuo', suoi: 'suo', uomini: 'uomo', uova: 'uovo', dita: 'dito', braccia: 'braccio', paia: 'paio', centinaia: 'centinaio', miglior: 'migliore', peggior: 'peggiore', dottor: 'dottore',
 };
 /** Artikel und kurze Objektpronomen stehen bei jedem Wort dabei und erklären sich dort. */
 const FREE = new Set(
@@ -76,7 +76,7 @@ function pluralForms(word: string): string[] {
   if (/[cg]o$/.test(word)) return [`${stem}hi`, `${stem}i`];
   if (/[cg]ia$/.test(word)) return [`${stem.slice(0, -1)}e`, `${stem}e`];
   if (/io$/.test(word)) return [stem];
-  if (word.endsWith('o')) return [`${stem}i`, `${stem}a`];
+  if (word.endsWith('o')) return [`${stem}i`];
   if (word.endsWith('a')) return [`${stem}e`, `${stem}i`];
   if (word.endsWith('e')) return [`${stem}i`];
   if (word.endsWith('i')) return [`${stem}o`, `${stem}e`, `${stem}a`];
@@ -91,6 +91,8 @@ function adjectiveForms(word: string): string[] {
   const feminine = `${word.slice(0, -1)}a`;
   return [...pluralForms(word), feminine, ...pluralForms(feminine), `${word.slice(0, -1)}issimo`, `${word.slice(0, -1)}issima`];
 }
+
+const ARTICLES = new Set(['il', 'lo', 'la', 'l', 'i', 'gli', 'le', 'un', 'una', 'uno']);
 
 const moduleOrder = new Map(MODULES.map((m, i) => [m.id, i]));
 const sources = new Map<string, WordSource[]>();
@@ -112,11 +114,12 @@ VOCAB_BANK.forEach((item, order) => {
   for (const part of parts) {
     const words = tokenize(part);
     // Ganze Sätze führen ihre Wörter zwar mit ein, ein eigener Eintrag geht aber vor.
-    const inPhrase = words.length > 2 || Boolean(item.isPhrase);
+    const hasArticle = ARTICLES.has(words[0]?.text);
+    const inPhrase = words.length > (hasArticle ? 2 : 1) || Boolean(item.isPhrase);
     const cost = base + (inPhrase ? 5 : 0);
     words.forEach(({ text }) => addSource(text, { item, cost, inPhrase }));
     if (item.isPhrase || words.length === 0 || words.length > 3) continue;
-    const isNoun = words.length > 1 && ['il', 'lo', 'la', 'l', 'i', 'gli', 'le', 'un', 'una', 'uno'].includes(words[0].text);
+    const isNoun = words.length > 1 && hasArticle;
     const forms = isNoun || words.length === 1 ? words.slice(isNoun ? 1 : 0) : [];
     const verb = verbByInfinitive.get(part.trim().toLowerCase().replace(/ (a|di)$/, ''));
     if (verb) {

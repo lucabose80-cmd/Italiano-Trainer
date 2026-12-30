@@ -252,7 +252,7 @@ button, input, textarea, select {
   right: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding: 6px 4px max(8px, env(safe-area-inset-bottom));

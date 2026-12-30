@@ -136,7 +136,6 @@ export function resetUserState(prev: UserState): UserState {
   const fresh: UserState = {
     ...createDefaultState(),
     settings: prev.settings,
-    cafeMenu: prev.cafeMenu,
     resetAt: now,
     updatedAt: now,
   };
