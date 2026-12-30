@@ -30,7 +30,7 @@ import {
   REVIEW_VERB_SLOTS,
   VerbTask,
 } from './verbPractice';
-import { findMissing, getDrillRequirement, getRequirement, Knowledge, Need } from './wordKnowledge';
+import { findMissing, getDrillRequirement, getRequirement, getUnitCard, Knowledge, Need } from './wordKnowledge';
 
 function formatLocalIso(date: Date): string {
   const y = date.getFullYear();
@@ -304,9 +304,16 @@ function isUnseen(srs: Record<string, SrsEntry>, key: string): boolean {
   return !entry || entry.seen === 0;
 }
 
-/** Regelkarte schon angesehen, aber noch keine ihrer Aufgaben beantwortet. */
-function isGrammarCardPending(srs: Record<string, SrsEntry>, g: GrammarCard): boolean {
-  return Boolean(srs[`grammar_intro:${g.id}`]) && g.drills.every((d) => isUnseen(srs, `grammar:${d.id}`));
+/** So lange gilt eine Regelkarte als frisch genug, um sie vor ihren Aufgaben nicht zu wiederholen. */
+const CARD_FRESH_DAYS = 7;
+
+/**
+ * Regelkarte kürzlich angesehen, aber noch keine ihrer Aufgaben beantwortet. Liegt sie länger zurück
+ * (etwa weil sie nur vor einem Text gezeigt wurde), kommt sie zu ihren Aufgaben noch einmal.
+ */
+function isGrammarCardPending(srs: Record<string, SrsEntry>, g: GrammarCard, today: string): boolean {
+  const shownAt = srs[`grammar_intro:${g.id}`]?.lastSeenAt ?? '';
+  return shownAt >= addDaysIso(today, -CARD_FRESH_DAYS) && g.drills.every((d) => isUnseen(srs, `grammar:${d.id}`));
 }
 
 /** Neue Wörter; die schon vorgestellten zuerst, damit ihre Abfrage nachgeholt wird. */
@@ -329,7 +336,7 @@ function getDrillNeeds(g: GrammarCard, d: GrammarCard['drills'][number], known: 
 }
 
 /**
- * Stellt vor jede Aufgabe die Lernkarten für Wörter und Verbformen, die sie voraussetzt und die
+ * Stellt vor jede Aufgabe die Lernkarten für Wörter, Verb- und Zeitformen, die sie voraussetzt und die
  * noch nicht vorkamen. So wird nichts abgefragt, was nicht vorher eingeführt wurde.
  */
 function withPrerequisites(
@@ -343,6 +350,7 @@ function withPrerequisites(
   return exercises.flatMap((ex) => {
     if (shown.has(ex.srsKey) && (ex.kind === 'learn_vocab' || ex.kind === 'learn_grammar')) return [];
     if (ex.srsKey.startsWith('vocab:')) known.learnWord(ex.srsKey.slice(6));
+    if (ex.kind === 'learn_grammar') known.learnKey(ex.srsKey);
     const table = ex.srsKey.match(/^verb_intro:(.+):presente$/);
     if (table) known.learnForms(table[1]);
 
@@ -351,7 +359,12 @@ function withPrerequisites(
     if (!requirement) return [ex];
     const cards = findMissing(requirement, known).needs.map((need) => {
       known.learn(need);
-      const card = need.kind === 'vocab' ? makeLearnVocabCard(need.item) : makePresenteCard(need.verb);
+      const card =
+        need.kind === 'vocab'
+          ? makeLearnVocabCard(need.item)
+          : need.kind === 'verb'
+            ? makePresenteCard(need.verb)
+            : makeLearnGrammarCard(getUnitCard(need.unit));
       shown.add(card.srsKey);
       return card;
     });
@@ -628,7 +641,9 @@ export function buildGuidedLessonSession(
   const nextGrammar = modGrammar.find((g) => g.drills.some((d) => isUnseen(srs, `grammar:${d.id}`)));
   // Wörter für die nächste Regel kommen zuerst, dann einfache vor langen Ausdrücken.
   const neededNext = new Set(
-    (nextGrammar?.drills ?? []).flatMap((d) => getDrillNeeds(nextGrammar!, d, known)).map((n) => n.item.id),
+    (nextGrammar?.drills ?? [])
+      .flatMap((d) => getDrillNeeds(nextGrammar!, d, known))
+      .flatMap((n) => (n.kind === 'tense' ? [] : [n.item.id])),
   );
   const vocabRank = (v: VocabItem) => (neededNext.has(v.id) ? -1 : vocabComplexityTier(v));
   const allUnseenVocab = getUnseenVocab(srs, [...modVocab].sort((a, b) => vocabRank(a) - vocabRank(b)));
@@ -657,7 +672,7 @@ export function buildGuidedLessonSession(
   for (const v of unseenVocab) {
     if (!srs[`vocab:${v.id}`]) teachingCards.push(makeLearnVocabCard(v));
   }
-  if (unseenGrammar && !isGrammarCardPending(srs, unseenGrammar)) {
+  if (unseenGrammar && !isGrammarCardPending(srs, unseenGrammar, today)) {
     teachingCards.push(makeLearnGrammarCard(unseenGrammar));
   }
 
@@ -855,7 +870,7 @@ export function buildDailyMixSession(
     for (const { g, d } of chosenNewDrills) {
       if (!introducedGrammarIds.has(g.id)) {
         introducedGrammarIds.add(g.id);
-        if (!isGrammarCardPending(srs, g)) result.push(makeLearnGrammarCard(g));
+        if (!isGrammarCardPending(srs, g, today)) result.push(makeLearnGrammarCard(g));
       }
       result.push(makeGrammarDrillExercise(g, d, 0, 'ex-g'));
     }

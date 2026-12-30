@@ -10,11 +10,19 @@ interface NewWordsHintProps {
   focus: LevelFocus;
 }
 
-/** Beim freien Üben: übersetzt die Wörter einer Aufgabe, die noch in keiner Lektion vorkamen. */
+/** Beim freien Üben: nennt Wörter (mit Übersetzung) und Zeitformen einer Aufgabe, die noch in keiner Lektion vorkamen. */
 export function NewWordsHint({ requirement, srs, focus }: NewWordsHintProps) {
   if (!requirement) return null;
-  const words = findMissing(requirement, new Knowledge(srs, focus)).needs.filter((n) => n.kind === 'vocab');
-  if (words.length === 0) return null;
+  const { needs } = findMissing(requirement, new Knowledge(srs, focus));
+  const words = needs.filter((n) => n.kind === 'vocab');
+  const tenses = needs.filter((n) => n.kind === 'tense').map((n) => n.unit.name);
+  if (words.length === 0 && tenses.length === 0) return null;
+  const tenseHint = tenses.length > 0 && (
+    <p className="muted" style={{ margin: 0, fontSize: '0.82rem' }}>
+      <strong>Neue Zeitformen:</strong> {tenses.join(' · ')}
+    </p>
+  );
+  if (words.length === 0) return tenseHint;
   const list = words.map(({ item }, i) => (
     <span key={item.id}>
       {i > 0 && ' · '}
@@ -23,15 +31,21 @@ export function NewWordsHint({ requirement, srs, focus }: NewWordsHintProps) {
   ));
   if (words.length > MAX_VISIBLE) {
     return (
-      <details className="muted" style={{ fontSize: '0.82rem' }}>
-        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{words.length} neue Wörter anzeigen</summary>
-        {list}
-      </details>
+      <>
+        {tenseHint}
+        <details className="muted" style={{ fontSize: '0.82rem' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{words.length} neue Wörter anzeigen</summary>
+          {list}
+        </details>
+      </>
     );
   }
   return (
-    <p className="muted" style={{ margin: 0, fontSize: '0.82rem' }}>
-      <strong>Neue Wörter:</strong> {list}
-    </p>
+    <>
+      {tenseHint}
+      <p className="muted" style={{ margin: 0, fontSize: '0.82rem' }}>
+        <strong>Neue Wörter:</strong> {list}
+      </p>
+    </>
   );
 }

@@ -251,7 +251,9 @@ export function pickPracticeExercises(
       if (!requirement) return true;
       const wordCount = requirement.texts.join(' ').split(/\s+/).length;
       const limit = Math.max(MAX_NEW_WORDS[skill] ?? 0, Math.floor(wordCount * MAX_NEW_SHARE));
-      return findMissing(requirement, known).needs.length <= limit;
+      const { needs } = findMissing(requirement, known);
+      // Texte mit einer Zeitform, die noch keine Lektion erklärt hat, warten.
+      return needs.length <= limit && needs.every((n) => n.kind !== 'tense');
     });
 
   const picks: PracticePick[] = [];
