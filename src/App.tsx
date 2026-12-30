@@ -123,6 +123,14 @@ export function App() {
     saveUserState(state);
   }, [state]);
 
+  // Hier oder auf einem anderen Gerät zurückgesetzt: Der Prüfungsstand gehört zum alten Fortschritt.
+  const lastResetRef = useRef(state.resetAt);
+  useEffect(() => {
+    if (lastResetRef.current === state.resetAt) return;
+    lastResetRef.current = state.resetAt;
+    clearExamData();
+  }, [state.resetAt]);
+
   useEffect(() => {
     const flushAll = () => {
       const uid = userRef.current?.uid ?? null;
@@ -614,10 +622,11 @@ export function App() {
         onExportBackup={handleExportBackup}
         onImportBackup={handleImportBackup}
         onResetProgress={() => {
-          if (window.confirm('Gesamten Lernfortschritt wirklich zurücksetzen?')) {
-            clearExamData();
-            setState(resetUserState());
-          }
+          setState((prev) => resetUserState(prev));
+          setActiveSession(null);
+          setExamOpen(false);
+          setTab('home');
+          setSettingsOpen(false);
         }}
         onCheckUpdates={handleCheckUpdates}
         user={user}
