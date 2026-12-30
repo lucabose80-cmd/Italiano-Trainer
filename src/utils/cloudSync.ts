@@ -95,6 +95,8 @@ export function mergeUserStateWithRemote(
     for (const [key, rEntry] of Object.entries(remote.srs)) {
       if (isGeneratedKey(key)) continue;
       const lEntry = mergedSrs[key];
+      // Nur angesehen (seen 0) darf einen beantworteten Stand nie ersetzen.
+      if (lEntry && lEntry.seen > 0 && rEntry.seen === 0) continue;
       if (!lEntry || rEntry.lastSeenAt > lEntry.lastSeenAt || rEntry.seen > lEntry.seen) {
         mergedSrs[key] = rEntry;
       }

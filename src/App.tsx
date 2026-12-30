@@ -59,6 +59,7 @@ import {
   getEffectiveStreak,
   getTodayIso,
   getWeakSrsCount,
+  markItemIntroduced,
   markItemKnown,
   recordAnswerResult,
   toggleVocabKnown,
@@ -278,6 +279,10 @@ export function App() {
     setState((prev) => markItemKnown(prev, srsKey));
   }, []);
 
+  const handleIntroduced = useCallback((srsKey: string) => {
+    setState((prev) => markItemIntroduced(prev, srsKey));
+  }, []);
+
   const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
     setState((prev) => ({
       ...prev,
@@ -490,6 +495,7 @@ export function App() {
               handleRecordAnswer(srsKey, isCorrect);
             }}
             onMarkKnown={handleMarkKnown}
+            onIntroduced={handleIntroduced}
             cafeMenu={state.cafeMenu}
             showTranscript={state.settings.showTranscriptInAudio}
             hapticsEnabled={state.settings.hapticsEnabled}

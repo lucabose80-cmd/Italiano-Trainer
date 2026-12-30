@@ -261,8 +261,13 @@ function makeFormQuestions(task: VerbTask, seen: number, typed: boolean): Sessio
 export const NEW_VERB_SLOTS = 3;
 export const REVIEW_VERB_SLOTS = 2;
 
-export function makeNewVerbExercises(task: VerbTask): SessionExercise[] {
-  return [makeTableCard(task), makeTablePuzzle(task), ...makeFormQuestions(task, 0, false)];
+export function makeNewVerbExercises(task: VerbTask, srs: Srs = {}): SessionExercise[] {
+  const table = makeTableCard(task);
+  return [
+    ...(srs[table.srsKey] ? [] : [table]),
+    makeTablePuzzle(task),
+    ...makeFormQuestions(task, 0, false),
+  ];
 }
 
 export function makeVerbReviewExercises(task: VerbTask, entry: SrsEntry): SessionExercise[] {
