@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Award, BookOpenCheck, CheckCircle2, Eye, EyeOff, RotateCcw, Square, Volume2 } from 'lucide-react';
 import { CafeMenuItem, CefrLevel, SessionExercise, SessionExerciseKind, TtsSpeed } from '../types/italian';
+import { getCatchUpLabel } from '../utils/catchUp';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
 import { getTtsBackend, speakItalian, speakItalianDialogue, stopSpeaking, unlockWebTts } from '../utils/tts';
+import { CatchUpSummary } from './CatchUpSummary';
 import { OrderTaskPanel } from './OrderTaskPanel';
 import { SpeakButton } from './SpeakButton';
 import { SpeakingTaskPanel, type SpeakingChecks } from './SpeakingTaskPanel';
@@ -16,6 +18,8 @@ interface DailyMixSessionViewProps {
   ttsSpeed: TtsSpeed;
   autoSpeak: boolean;
   isLevelCheck?: CefrLevel;
+  /** Aufhol-Runde nach einer Pause: so viel ist danach noch zu prüfen. */
+  catchUp?: { pendingCount: number; onContinue: () => void };
   onRecordAnswer: (srsKey: string, isCorrect: boolean) => void;
   onMarkKnown?: (srsKey: string) => void;
   /** Lernkarte angesehen; zählt auch, wenn die Session vor der Abfrage endet. */
@@ -92,6 +96,7 @@ export function DailyMixSessionView({
   ttsSpeed,
   autoSpeak,
   isLevelCheck,
+  catchUp,
   onRecordAnswer,
   onMarkKnown,
   onIntroduced,
@@ -111,6 +116,7 @@ export function DailyMixSessionView({
   const [typoQuestion, setTypoQuestion] = useState<TypoQuestion | null>(null);
   const [sessionCorrect, setSessionCorrect] = useState(0);
   const [quizCount, setQuizCount] = useState(0);
+  const [forgotten, setForgotten] = useState<string[]>([]);
   const [checkReported, setCheckReported] = useState(false);
   const [showSpokenText, setShowSpokenText] = useState(false);
   const [playingLines, setPlayingLines] = useState(false);
@@ -163,6 +169,7 @@ export function DailyMixSessionView({
     if (!ex) return;
     setQuizCount((q) => q + 1);
     if (correct) setSessionCorrect((c) => c + 1);
+    else setForgotten((prev) => Array.from(new Set([...prev, getCatchUpLabel(ex.srsKey)])));
     onRecordAnswer(ex.srsKey, correct);
   };
 
@@ -256,6 +263,22 @@ export function DailyMixSessionView({
       }
     }
   };
+
+  if (done && catchUp) {
+    return (
+      <CatchUpSummary
+        answered={quizCount}
+        correct={sessionCorrect}
+        forgotten={forgotten}
+        pendingCount={catchUp.pendingCount}
+        onContinue={() => {
+          stopSpeaking();
+          catchUp.onContinue();
+        }}
+        onExit={handleExit}
+      />
+    );
+  }
 
   if (done) {
     const totalQ = Math.max(1, quizCount);
@@ -782,6 +805,12 @@ export function DailyMixSessionView({
               </button>
             )}
           </div>
+        )}
+
+        {catchUp && !checked && !typoQuestion && (
+          <button type="button" className="btn-secondary" onClick={() => settle(false)}>
+            Weiß ich nicht mehr
+          </button>
         )}
 
         {checked && (
