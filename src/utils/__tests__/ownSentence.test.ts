@@ -6,6 +6,7 @@ import { VERB_BANK } from '../../data/verbBank';
 import { VOCAB_BANK } from '../../data/vocabBank';
 import { SrsEntry } from '../../types/italian';
 import { getCatchUpLabel } from '../catchUp';
+import { buildAiQuestion } from '../ownSentence/aiQuestion';
 import { checkOwnSentence } from '../ownSentence/check';
 import { SENTENCE_RULES, usesRule } from '../ownSentence/rules';
 import { getOwnSentenceKey, isRuleMastered, makeOwnSentenceExercise } from '../ownSentence/task';
@@ -156,6 +157,17 @@ describe('Eigener Satz in der Session', () => {
       const ex = makeOwnSentenceExercise(g, {});
       expect(ex.ownSentence!.helpers.length, g.id).toBeGreaterThan(0);
       expect(ex.exampleIt && ex.exampleDe, g.id).toBeTruthy();
+    }
+  });
+});
+
+describe('Frage für eine KI-App', () => {
+  it('enthält Satz, Regel und Stufe', () => {
+    for (const g of cards) {
+      const question = buildAiQuestion(g.id, ' Mangio una mela. ');
+      expect(question).toContain('Mein Satz: Mangio una mela.\n');
+      expect(question).toContain(`Stufe ${g.level}`);
+      expect(question).toContain(g.title);
     }
   });
 });

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { SessionExercise } from '../types/italian';
+import { buildAiQuestion } from '../utils/ownSentence/aiQuestion';
 import { checkOwnSentence, SentenceCheck, SentenceIssue } from '../utils/ownSentence/check';
+import { AiCheckButton } from './AiCheckButton';
 import { SpeakButton } from './SpeakButton';
 
 interface OwnSentencePanelProps {
@@ -55,6 +57,10 @@ export function OwnSentencePanel({ exercise, accents, nextLabel, onSettle, onPen
     setText(next);
     setCheck(null);
   };
+
+  // Erst nach der eigenen Prüfung der App, als zweite Meinung. Ein Tippfehler wird vorher geklärt.
+  const question = check && check.verdict !== 'typo' && text.trim() ? buildAiQuestion(cardId, text) : null;
+  const aiButton = question && <AiCheckButton key={question} question={question} />;
 
   return (
     <div className="stack">
@@ -131,6 +137,8 @@ export function OwnSentencePanel({ exercise, accents, nextLabel, onSettle, onPen
         </div>
       )}
 
+      {!outcome && aiButton}
+
       {!outcome && (
         <div className="row-wrap">
           <button type="button" className="btn-primary" disabled={!text.trim()} onClick={() => submit(text)}>
@@ -168,6 +176,7 @@ export function OwnSentencePanel({ exercise, accents, nextLabel, onSettle, onPen
               Geprüft sind Regel, Formen und Endungen, nicht ob der Satz inhaltlich passt.
             </span>
           )}
+          {aiButton}
           <div className="row-wrap" style={{ marginTop: 8 }}>
             <SpeakButton
               text={(check?.verdict === 'correct' ? text : check?.corrected) ?? exercise.exampleIt ?? ''}
