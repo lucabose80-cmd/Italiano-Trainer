@@ -44,6 +44,12 @@ export interface ConjugationRow {
   note?: string;
 }
 
+/** Eine Ausnahme oder Besonderheit: italienische Form und kurze Erklärung. */
+export interface GrammarException {
+  it: string;
+  de: string;
+}
+
 export interface GrammarDrill {
   id: string;
   grammarId: string;
@@ -67,6 +73,7 @@ export interface GrammarCard {
   ruleDe: string;
   registerNote?: string;
   table?: ConjugationRow[];
+  exceptions?: GrammarException[];
   examples: { it: string; de: string }[];
   drills: GrammarDrill[];
 }
@@ -246,6 +253,7 @@ export interface SessionExercise {
   targetSrsKey?: string;
   breakdown?: string;
   grammarTable?: ConjugationRow[];
+  exceptions?: GrammarException[];
   /** Ersetzt die Bezeichnung der Aufgabenart, z. B. „Konjugation · Presente“. */
   badge?: string;
   /** Eigener Satz zu einer Regel, mit Wörtern als Starthilfe. */

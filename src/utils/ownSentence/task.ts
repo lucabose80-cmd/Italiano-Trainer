@@ -40,7 +40,7 @@ function pickHelpers(card: GrammarCard, srs: Record<string, SrsEntry>): { helper
     const words = findVocabItems(example.it).filter(isShort);
     return { example, words, learned: words.filter(isLearned) };
   });
-  const best = options.sort((a, b) => b.learned.length - a.learned.length)[0];
+  const best = options.sort((a, b) => b.learned.length - a.learned.length || b.words.length - a.words.length)[0];
   const spare = shuffle(VOCAB_BANK.filter((v) => v.moduleId === card.moduleId && isShort(v) && isLearned(v)));
   const learned = [...new Set([...shuffle(best.learned), ...options.flatMap((o) => o.learned), ...spare])];
   const helpers = learned.length > 0 ? learned : best.words;

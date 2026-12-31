@@ -5,8 +5,10 @@ import { getVerbAcceptedForms, getVerbForm, getVerbPersons, VERB_BANK } from '..
 import { CefrLevel, LevelFocus, SrsEntry, TtsSpeed, VerbPronoun, VerbTense } from '../types/italian';
 import { evaluateItalianAnswer } from '../utils/italianEvaluator';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
+import { explainVerb } from '../utils/verbExplain';
 import { getDrillRequirement } from '../utils/wordKnowledge';
 import { NewWordsHint } from './NewWordsHint';
+import { ExceptionList, FormTable } from './RuleDetails';
 import { TypoPrompt } from './TypoPrompt';
 import { scrambleChunks, seededShuffle } from '../utils/shuffle';
 import { speakItalian } from '../utils/tts';
@@ -89,7 +91,8 @@ export function GrammarView({
         (!q ||
           g.title.toLowerCase().includes(q) ||
           g.summary.toLowerCase().includes(q) ||
-          g.formation.toLowerCase().includes(q)),
+          g.formation.toLowerCase().includes(q) ||
+          g.exceptions?.some((e) => e.it.toLowerCase().includes(q))),
     );
   }, [level, query]);
 
@@ -107,6 +110,8 @@ export function GrammarView({
     label: getPersonLabel(currentPronoun, tense),
     form: getVerbForm(currentVerb, tense, currentPronoun),
   };
+
+  const explanation = explainVerb(currentVerb, tense);
 
   const settleVerb = (ok: boolean, hint?: string) => {
     setTypoQuestion(null);
@@ -243,24 +248,7 @@ export function GrammarView({
                     </div>
                     <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.55 }}>{card.ruleDe}</p>
 
-                    {card.table && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                        {card.table.map((row) => (
-                          <div
-                            key={row.pronoun}
-                            style={{
-                              padding: '8px 10px',
-                              borderRadius: 10,
-                              background: 'var(--surface-2)',
-                              fontSize: '0.84rem',
-                            }}
-                          >
-                            <div className="muted" style={{ fontSize: '0.74rem' }}>{row.pronoun}</div>
-                            <strong>{row.form}</strong>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    {card.table && <FormTable rows={card.table} />}
 
                     <div className="stack" style={{ gap: 6 }}>
                       <div className="eyebrow">Beispiele</div>
@@ -274,6 +262,8 @@ export function GrammarView({
                         </div>
                       ))}
                     </div>
+
+                    {card.exceptions && <ExceptionList items={card.exceptions} />}
 
                     <div className="stack" style={{ gap: 8, paddingTop: 6 }}>
                       <div className="eyebrow">Kurz-Übungen</div>
@@ -539,21 +529,19 @@ export function GrammarView({
           {(learnMode || verbChecked) && (
             <div className="stack" style={{ gap: 8 }}>
               <div className="eyebrow">{TENSE_LABELS[tense].replace(/^.*: /, '')}: alle Personen</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 6 }}>
-                {currentPersons.map((p) => (
-                  <div
-                    key={p}
-                    style={{
-                      padding: '8px 10px',
-                      borderRadius: 10,
-                      background: 'var(--surface-2)',
-                      fontSize: '0.82rem',
-                      border: p === currentPronoun ? '1px solid var(--accent)' : '1px solid transparent',
-                    }}
-                  >
-                    <div className="muted" style={{ fontSize: '0.72rem' }}>{getPersonLabel(p, tense).replace(/ \(.*\)$/, '')}</div>
-                    <strong>{getVerbForm(currentVerb, tense, p)}</strong>
-                  </div>
+              <FormTable
+                rows={currentPersons.map((p) => ({
+                  pronoun: getPersonLabel(p, tense),
+                  form: getVerbForm(currentVerb, tense, p),
+                  note: explanation.notes[p],
+                }))}
+                active={expected.label}
+              />
+              <div className="ticket-box">
+                <div className="eyebrow">So wird es gebildet</div>
+                <strong style={{ fontSize: '0.9rem' }}>{explanation.formation}</strong>
+                {explanation.reasons.map((reason) => (
+                  <p key={reason} style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.5 }}>{reason}</p>
                 ))}
               </div>
               <p className="ticket-box" style={{ display: 'block', margin: 0, fontSize: '0.82rem', lineHeight: 1.6 }}>

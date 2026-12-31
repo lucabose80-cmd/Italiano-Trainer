@@ -1,5 +1,4 @@
 import { getVerbAcceptedForms, getVerbForm, getVerbPersons, VERB_BANK } from '../data/verbBank';
-import { mkPatternVerb } from '../data/verbFactory';
 import { VOCAB_BANK } from '../data/vocabBank';
 import {
   CefrLevel,
@@ -11,6 +10,7 @@ import {
   VerbTense,
 } from '../types/italian';
 import { scrambleChunks, shuffle } from './shuffle';
+import { explainVerb } from './verbExplain';
 
 /** Ein Verb in einer Zeitform: die Einheit, die gelernt und wiederholt wird. */
 export interface VerbTask {
@@ -26,21 +26,19 @@ type Srs = Record<string, SrsEntry>;
 const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2'];
 
 /** Reihenfolge, in der die Zeitformen eines Verbs freigeschaltet werden. */
-const TENSES: { tense: VerbTense; level: CefrLevel; name: string; formation: string }[] = [
-  { tense: 'presente', level: 'A1', name: 'Presente', formation: '' },
-  { tense: 'passatoProssimo', level: 'A2', name: 'Passato prossimo', formation: 'Präsens von avere/essere + Partizip' },
-  { tense: 'imperfetto', level: 'A2', name: 'Imperfetto', formation: 'Stamm + -vo, -vi, -va, -vamo, -vate, -vano' },
-  { tense: 'futuro', level: 'A2', name: 'Futuro semplice', formation: 'Futurstamm + -ò, -ai, -à, -emo, -ete, -anno' },
-  { tense: 'condizionale', level: 'A2', name: 'Condizionale', formation: 'Futurstamm + -ei, -esti, -ebbe, -emmo, -este, -ebbero' },
-  { tense: 'imperativo', level: 'B1', name: 'Imperativo', formation: 'Befehlsform für tu, Lei, noi und voi' },
-  { tense: 'trapassatoProssimo', level: 'B1', name: 'Trapassato prossimo', formation: 'Imperfetto von avere/essere + Partizip' },
-  { tense: 'congiuntivoPresente', level: 'B1', name: 'Congiuntivo presente', formation: '-are: -i, -i, -i, -iamo, -iate, -ino · -ere/-ire: -a, -a, -a, -iamo, -iate, -ano' },
-  { tense: 'condizionalePassato', level: 'B1', name: 'Condizionale passato', formation: 'Condizionale von avere/essere + Partizip' },
-  { tense: 'congiuntivoImperfetto', level: 'B2', name: 'Congiuntivo imperfetto', formation: 'Stamm + -ssi, -ssi, -sse, -ssimo, -ste, -ssero' },
-  { tense: 'passatoRemoto', level: 'B2', name: 'Passato remoto', formation: 'Regelmäßig: Stamm + -i, -sti, -ò/-é/-ì, -mmo, -ste, -rono' },
+const TENSES: { tense: VerbTense; level: CefrLevel; name: string }[] = [
+  { tense: 'presente', level: 'A1', name: 'Presente' },
+  { tense: 'passatoProssimo', level: 'A2', name: 'Passato prossimo' },
+  { tense: 'imperfetto', level: 'A2', name: 'Imperfetto' },
+  { tense: 'futuro', level: 'A2', name: 'Futuro semplice' },
+  { tense: 'condizionale', level: 'A2', name: 'Condizionale' },
+  { tense: 'imperativo', level: 'B1', name: 'Imperativo' },
+  { tense: 'trapassatoProssimo', level: 'B1', name: 'Trapassato prossimo' },
+  { tense: 'congiuntivoPresente', level: 'B1', name: 'Congiuntivo presente' },
+  { tense: 'condizionalePassato', level: 'B1', name: 'Condizionale passato' },
+  { tense: 'congiuntivoImperfetto', level: 'B2', name: 'Congiuntivo imperfetto' },
+  { tense: 'passatoRemoto', level: 'B2', name: 'Passato remoto' },
 ];
-
-const COMPOUND: VerbTense[] = ['passatoProssimo', 'trapassatoProssimo', 'condizionalePassato'];
 
 const PERSON_LABELS: Record<VerbPronoun, string> = {
   io: 'io',
@@ -58,12 +56,6 @@ const PERSON_DE: Record<VerbPronoun, string> = {
   noi: 'wir',
   voi: 'ihr',
   loro: 'sie',
-};
-
-const PRESENTE_ENDINGS: Record<string, string> = {
-  are: '-are: -o, -i, -a, -iamo, -ate, -ano',
-  ere: '-ere: -o, -i, -e, -iamo, -ete, -ono',
-  ire: '-ire: -o, -i, -e, -iamo, -ite, -ono',
 };
 
 const byInfinitive = new Map(VERB_BANK.map((v) => [v.infinitive, v]));
@@ -141,43 +133,6 @@ function personLabel(person: VerbPronoun, tense: VerbTense): string {
   return `${prefix}${PERSON_LABELS[person]}`;
 }
 
-function describeForms(verb: VerbEntry, tense: VerbTense): { formation: string; ruleDe: string } {
-  const info = TENSES.find((t) => t.tense === tense)!;
-  const ending = verb.infinitive.replace(/si$/, 'e').slice(-3);
-  const formation = info.formation || PRESENTE_ENDINGS[ending] || 'Eigene Formen';
-  const reflexive = verb.reflexive ? ' Das Pronomen mi, ti, si, ci, vi, si steht vor dem Verb.' : '';
-
-  if (COMPOUND.includes(tense)) {
-    const { aux, participle } = verb.passatoProssimo;
-    const agreement =
-      aux === 'essere' ? ' Mit essere richtet sich die Endung nach der Person: -o, -a, -i, -e.' : '';
-    return {
-      formation,
-      ruleDe: `${verb.infinitive} bildet diese Zeit mit ${aux}, das Partizip ist ${participle}.${agreement}${reflexive}`,
-    };
-  }
-
-  const plain = /[aei]r(e|si)$/.test(verb.infinitive)
-    ? mkPatternVerb(verb.infinitive, '', verb.level, {}, '', '')
-    : null;
-  const regular = getVerbPersons(verb, tense).every(
-    (p) => plain && getVerbForm(plain, tense, p) === getVerbForm(verb, tense, p),
-  );
-  if (regular) {
-    return { formation, ruleDe: `${verb.infinitive} ist hier regelmäßig.${reflexive}` };
-  }
-  if (tense === 'presente' && verb.presente.io.endsWith('isco')) {
-    return {
-      formation: '-ire mit -isc-: -isco, -isci, -isce, -iamo, -ite, -iscono',
-      ruleDe: `${verb.infinitive} schiebt -isc- ein, außer bei noi und voi.${reflexive}`,
-    };
-  }
-  return {
-    formation,
-    ruleDe: `${verb.infinitive} weicht hier vom Muster ab. Merke dir die Formen am besten als Ganzes.${reflexive}`,
-  };
-}
-
 function baseExercise({ key, verb, tense, level, moduleId }: VerbTask) {
   return {
     srsKey: key,
@@ -192,6 +147,7 @@ function baseExercise({ key, verb, tense, level, moduleId }: VerbTask) {
 export function makeTableCard(task: VerbTask): SessionExercise {
   const { verb, tense, key } = task;
   const { title, ...base } = baseExercise(task);
+  const { formation, reasons, notes } = explainVerb(verb, tense);
   return {
     ...base,
     id: `learn-${key}`,
@@ -203,10 +159,12 @@ export function makeTableCard(task: VerbTask): SessionExercise {
     answer: '',
     acceptedAnswers: [],
     explanationDe: '',
-    ...describeForms(verb, tense),
+    formation,
+    ruleDe: reasons.join(' '),
     grammarTable: getVerbPersons(verb, tense).map((p) => ({
       pronoun: `${personLabel(p, tense)}${tense === 'imperativo' ? '' : ` (${PERSON_DE[p]})`}`,
       form: getVerbForm(verb, tense, p),
+      note: notes[p],
     })),
     // Die Beispielsätze der Verbliste stehen nicht immer in der gezeigten Zeitform.
     speakText: getVerbPersons(verb, tense).map((p) => getVerbForm(verb, tense, p)).join(', '),
@@ -252,7 +210,7 @@ function makeFormQuestion(task: VerbTask, person: VerbPronoun, typed: boolean): 
     answer,
     acceptedAnswers: accepted,
     choices: typed ? undefined : shuffle([answer, ...shuffle(wrong).slice(0, 3)]),
-    explanationDe: `${label}: ${answer}`,
+    explanationDe: `${label}: ${answer}. ${explainVerb(verb, tense).reasons[0]}`,
   };
 }
 
