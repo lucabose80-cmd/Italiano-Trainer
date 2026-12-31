@@ -406,6 +406,7 @@ function makeLearnGrammarCard(card: GrammarCard): SessionExercise {
     exampleIt: firstEx?.it,
     exampleDe: firstEx?.de,
     grammarTable: card.table,
+    exceptions: card.exceptions,
   };
 }
 

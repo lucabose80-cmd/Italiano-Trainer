@@ -741,6 +741,57 @@ h1, h2, h3 {
 }
 
 /* Ticket (Order simulator) */
+.form-table {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.form-table.wide {
+  grid-template-columns: 1fr;
+}
+
+.form-cell {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.form-cell.active {
+  border-color: var(--accent);
+}
+
+.form-person,
+.form-note {
+  color: var(--ink-muted);
+  font-size: 0.74rem;
+}
+
+.exceptions {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--crema-soft);
+}
+
+.exceptions ul {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exceptions li {
+  display: grid;
+  gap: 2px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
 .ticket-box {
   background: var(--surface-2);
   border: 1px dashed var(--border);

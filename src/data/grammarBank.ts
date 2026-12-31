@@ -6,6 +6,7 @@ import { GRAMMAR_A2_EXTRA } from './grammarA2Extra';
 import { GRAMMAR_B1 } from './grammarB1';
 import { GRAMMAR_B1_EXTRA } from './grammarB1Extra';
 import { GRAMMAR_B2 } from './grammarB2';
+import { GRAMMAR_DETAILS } from './grammarDetails';
 import { EXTRA_DRILLS } from './grammarDrillsExtra';
 
 export const GRAMMAR_BANK: GrammarCard[] = [
@@ -16,9 +17,10 @@ export const GRAMMAR_BANK: GrammarCard[] = [
   ...GRAMMAR_B1,
   ...GRAMMAR_B1_EXTRA,
   ...GRAMMAR_B2,
-].map((card) => {
-  const extra = EXTRA_DRILLS[card.id];
-  return extra ? { ...card, drills: [...card.drills, ...extra] } : card;
-});
+].map((card) => ({
+  ...card,
+  ...GRAMMAR_DETAILS[card.id],
+  drills: [...card.drills, ...(EXTRA_DRILLS[card.id] ?? [])],
+}));
 
 export { GRAMMAR_A1, GRAMMAR_A2, GRAMMAR_B1, GRAMMAR_B2 };

@@ -9,6 +9,7 @@ import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
 import { getTtsBackend, speakItalian, speakItalianDialogue, stopSpeaking, unlockWebTts } from '../utils/tts';
 import { CatchUpSummary } from './CatchUpSummary';
 import { OwnSentencePanel } from './OwnSentencePanel';
+import { ExceptionList, FormTable } from './RuleDetails';
 import { ShadowingCard } from './ShadowingCard';
 import { SpeakButton } from './SpeakButton';
 import { StageNote } from './StageNote';
@@ -472,27 +473,7 @@ export function DailyMixSessionView({
 
           <p style={{ margin: 0, lineHeight: 1.55 }}>{ex.ruleDe}</p>
 
-          {ex.grammarTable && ex.grammarTable.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-              {ex.grammarTable.map((row) => (
-                <div
-                  key={row.pronoun}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    background: 'var(--surface-2)',
-                    fontSize: '0.84rem',
-                  }}
-                >
-                  <div className="muted" style={{ fontSize: '0.74rem' }}>{row.pronoun}</div>
-                  <strong>{row.form}</strong>
-                  {row.note && (
-                    <div className="muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>{row.note}</div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          {ex.grammarTable && ex.grammarTable.length > 0 && <FormTable rows={ex.grammarTable} />}
 
           {!ex.exampleIt && ex.speakText && (
             <div className="row-wrap">
@@ -511,6 +492,8 @@ export function DailyMixSessionView({
               </div>
             </div>
           )}
+
+          {ex.exceptions && <ExceptionList items={ex.exceptions} />}
 
           <button type="button" className="btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => next()}>
             Verstanden — jetzt üben
