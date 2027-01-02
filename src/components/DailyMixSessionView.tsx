@@ -7,6 +7,7 @@ import { shuffle } from '../utils/shuffle';
 import { getItemStage } from '../utils/srsEngine';
 import { evaluateTypedAnswer, TypoQuestion } from '../utils/typoCheck';
 import { getTtsBackend, speakItalian, speakItalianDialogue, stopSpeaking, unlockWebTts } from '../utils/tts';
+import { ArticleNotes, SentenceWords } from './ArticleNotes';
 import { CatchUpSummary } from './CatchUpSummary';
 import { OwnSentencePanel } from './OwnSentencePanel';
 import { ExceptionList, FormTable } from './RuleDetails';
@@ -392,6 +393,8 @@ export function DailyMixSessionView({
             <SpeakButton text={ex.promptIt ?? ''} speed="slow" label="Langsam (0.7×)" />
           </div>
 
+          <ArticleNotes it={ex.promptIt ?? ''} />
+
           {ex.breakdown && (
             <div className="ticket-box" style={{ borderLeft: '3px solid var(--sage)' }}>
               <div className="eyebrow" style={{ color: 'var(--sage)' }}>Aufbau (Wort für Wort)</div>
@@ -404,6 +407,7 @@ export function DailyMixSessionView({
               <div className="eyebrow">Beispiel im Kontext</div>
               <div style={{ fontWeight: 700 }}>{ex.exampleIt}</div>
               <div className="muted" style={{ fontSize: '0.86rem' }}>{ex.exampleDe}</div>
+              <SentenceWords text={ex.exampleIt} />
               <div style={{ marginTop: 4 }}>
                 <SpeakButton text={ex.exampleIt} speed="normal" label="Beispiel anhören" />
               </div>
@@ -487,6 +491,7 @@ export function DailyMixSessionView({
               <div className="eyebrow">Beispiel</div>
               <div style={{ fontWeight: 700 }}>{ex.exampleIt}</div>
               <div className="muted" style={{ fontSize: '0.86rem' }}>{ex.exampleDe}</div>
+              <SentenceWords text={ex.exampleIt} />
               <div style={{ marginTop: 4 }}>
                 <SpeakButton text={ex.exampleIt} speed="normal" label="Anhören" />
               </div>
@@ -864,6 +869,11 @@ export function DailyMixSessionView({
             <strong>{checked.correct ? 'Richtig!' : `Richtige Antwort: ${ex.answer}`}</strong>
             {checked.hint && <span>{checked.hint}</span>}
             <span className="muted">{ex.explanationDe}</span>
+            {ex.srsKey.startsWith('vocab:') ? (
+              <ArticleNotes it={ex.kind === 'vocab_it_de' ? (ex.promptIt ?? '') : ex.answer} />
+            ) : (
+              feedbackSpeakText && <SentenceWords text={feedbackSpeakText} />
+            )}
             {ex.tip && <span style={{ fontSize: '0.84rem' }}>Tipp: {ex.tip}</span>}
             <div className="row-wrap" style={{ marginTop: 8 }}>
               {feedbackSpeakText && (
