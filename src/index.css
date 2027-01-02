@@ -963,3 +963,21 @@ dialog.app-dialog.update-dialog {
 .ai-check { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; font-size: 0.82rem; }
 .ai-check .btn-secondary { display: inline-flex; align-items: center; gap: 6px; }
 .ai-check-text { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface, #fff); color: inherit; font: inherit; }
+
+.sentence-words {
+  font-size: 0.86rem;
+  text-align: left;
+}
+
+.sentence-words summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sentence-words ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}

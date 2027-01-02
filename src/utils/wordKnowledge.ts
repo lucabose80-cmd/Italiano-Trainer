@@ -271,6 +271,24 @@ export function findVocabItems(text: string): VocabItem[] {
   return [...new Set(items)];
 }
 
+export interface TextWord {
+  /** So steht das Wort im Text, klein geschrieben. */
+  word: string;
+  item: VocabItem;
+}
+
+/** Wörter eines Satzes mit ihrer Vokabel, jede Vokabel einmal und ohne ganze Ausdrücke. */
+export function findTextWords(text: string): TextWord[] {
+  const seen = new Set<string>();
+  return tokenize(text).flatMap(({ text: word }) => {
+    if (FREE.has(word) || ARTICLES.has(word)) return [];
+    const item = lookup(word).find((s) => !s.inPhrase)?.item;
+    if (!item || seen.has(item.id)) return [];
+    seen.add(item.id);
+    return [{ word, item }];
+  });
+}
+
 /** Kommt die Vokabel im Text vor, auch gebeugt? */
 export function includesVocab(text: string, item: VocabItem): boolean {
   return tokenize(text).some(({ text: word }) => !FREE.has(word) && lookup(word).some((s) => s.item.id === item.id));
@@ -374,13 +392,12 @@ const SOUND_ONLY = 'g-aussprache';
 
 const drillIndex = new Map(GRAMMAR_BANK.flatMap((card) => card.drills.map((drill) => [drill.id, { card, drill }])));
 
-/** Was die Regelkarte selbst zeigt: Tabelle, Bildung und die italienischen Zitate in der Regel. */
+/**
+ * Was die Regelkarte selbst beibringt: Bildung und Tabelle. In der Regel zitierte Beispielsätze wie
+ * „Io mangio il pane“ zählen nicht, ihre Wörter brauchen vorher eine eigene Lernkarte.
+ */
 function getTaughtForms(card: GrammarCard): string[] {
-  return [
-    card.formation,
-    ...(card.table ?? []).flatMap((row) => [row.pronoun, row.form]),
-    ...(card.ruleDe.match(/„[^“]*“/g) ?? []),
-  ];
+  return [card.formation, ...(card.table ?? []).flatMap((row) => [row.pronoun, row.form])];
 }
 
 export function getDrillRequirement(card: GrammarCard, drill: GrammarCard['drills'][number]): Requirement | null {
